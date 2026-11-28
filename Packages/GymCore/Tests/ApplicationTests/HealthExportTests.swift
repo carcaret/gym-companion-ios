@@ -3,7 +3,7 @@ import Domain
 import GymCoreTesting
 import Testing
 
-// Lo de Salud, en el salud.json de GitHub junto al db.json (#104).
+// Lo de Salud, en el salud.json de GitHub junto al db.json (#104, #114).
 
 @Suite("Subir lo de Salud a GitHub")
 struct HealthExportTests {
@@ -13,11 +13,11 @@ struct HealthExportTests {
         let remote: InMemoryHealthRecordRemote.Storage
         let export: HealthExport
 
-        init(configured: Bool = true, samples: [HealthSample] = HealthFixtures.samples, remote: HealthRecord? = nil) async throws {
+        init(configured: Bool = true, reading: HealthReading = HealthFixtures.reading, remote: HealthRecord? = nil) async throws {
             sync = SyncHarness(configured: configured)
             let repository = sync.repository()
             _ = try await repository.start()
-            health = InMemoryHealthSampleSource(samples)
+            health = InMemoryHealthSampleSource(reading)
             self.remote = .init(remote)
             export = HealthExport(source: health, remote: InMemoryHealthRecordRemote(storage: self.remote), repository: repository,
                                   clock: FixedClock(SyncFixtures.today))
@@ -35,6 +35,13 @@ struct HealthExportTests {
         #expect(push.location == location)
         #expect(push.replacing == nil, "Aún no existía")
         #expect(push.day == SyncFixtures.today)
+    }
+
+    @Test("lo del día a día lo pide a Salud desde el 2025-04-01: lo de antes no se guarda")
+    func readsSinceTrackingStart() async throws {
+        let harness = try await Harness()
+        _ = await harness.export.run()
+        #expect(harness.health.trackingStarts == [HealthRecord.trackingStart])
     }
 
     @Test("sin GitHub no lee Salud ni sube nada")
@@ -55,7 +62,7 @@ struct HealthExportTests {
 
     @Test("Salud vacío (o sin permiso) no machaca lo que hay en GitHub")
     func empty() async throws {
-        let harness = try await Harness(samples: [], remote: HealthFixtures.record)
+        let harness = try await Harness(reading: HealthReading(), remote: HealthFixtures.record)
         #expect(await harness.export.run() == .empty)
         #expect(await harness.remote.pushes.isEmpty)
         #expect(await harness.remote.record == HealthFixtures.record)
@@ -84,7 +91,7 @@ struct HealthExportTests {
         #expect(await harness.remote.pushes.count == 1)
 
         harness.health.samples += HealthFixtures.weighing("p3", at: HealthFixtures.at(2026, 11, 2, 9, 0), weight: 73.4, fat: 19.8, lean: 58.9)
-        #expect(await harness.export.run() == .uploaded(HealthRecord(samples: harness.health.samples).summary))
+        #expect(await harness.export.run() == .uploaded(HealthRecord(reading: harness.health.reading).summary))
         #expect(await harness.remote.fetches.count == 1)
         #expect(await harness.remote.pushes.last?.replacing == RemoteVersion("sha_salud_1"))
     }
@@ -96,7 +103,7 @@ struct HealthExportTests {
         await harness.remote.replace(with: HealthRecord(), version: "sha_otro")
         harness.health.samples += HealthFixtures.weighing("p3", at: HealthFixtures.at(2026, 11, 2, 9, 0), weight: 73.4, fat: 19.8, lean: 58.9)
         #expect(await harness.export.run() == .failed(.conflict))
-        #expect(await harness.export.run() == .uploaded(HealthRecord(samples: harness.health.samples).summary))
+        #expect(await harness.export.run() == .uploaded(HealthRecord(reading: harness.health.reading).summary))
         #expect(await harness.remote.pushes.last?.replacing == RemoteVersion("sha_otro"))
     }
 

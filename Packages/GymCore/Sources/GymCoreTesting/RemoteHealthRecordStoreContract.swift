@@ -44,6 +44,7 @@ public enum RemoteHealthRecordStoreContract: String, CaseIterable, Sendable, Cus
     }
 
     /// Un poco de todo lo que guarda: una báscula con aparato y otra sin él (con un peso de día
-    /// entero), pesajes completos y a medias, cintura y nutrición con y sin macros.
+    /// entero), pesajes completos y a medias, cintura y nutrición con y sin macros, estatura,
+    /// actividad, una noche con fases y otra sin ellas, FC en reposo, VFC y el perfil.
     public static let sample: HealthRecord = HealthFixtures.record
 }

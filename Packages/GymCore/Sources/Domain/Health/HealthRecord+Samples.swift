@@ -1,24 +1,45 @@
 extension HealthRecord {
-    /// Lo que se guarda de las medidas de Salud:
+    /// Lo que se guarda de lo leído de Salud:
     ///
     /// - Pesajes: lo que una misma app (y aparato) escribió en el mismo momento es un pesaje; si
     ///   repite una medida en ese momento, son dos pesajes. Cada app (y aparato) es una báscula.
-    /// - Cintura: cada medida.
+    /// - Cintura, estatura y FC en reposo: cada medida.
     /// - Nutrición: la suma de cada día (local) y app.
-    /// - Valores redondeados a lo que mide cada cosa (kg y % con 2 decimales, cm y g con 1, kcal
-    ///   enteras), para que el fichero no cambie por ruido de los decimales.
+    /// - Actividad: los totales de cada día que da Salud, ya sin lo repetido entre el iPhone y el reloj.
+    /// - VFC: la media de cada día (local).
+    /// - Sueño: una noche por día (`SleepNight.nights`).
+    /// - Actividad, sueño, FC en reposo y VFC, solo desde `trackingStart`.
+    /// - Valores redondeados a lo que mide cada cosa (kg y % con 2 decimales; cm, g y ms con 1; kcal,
+    ///   pasos y latidos enteros), para que el fichero no cambie por ruido de los decimales.
     /// - Todo en orden (fecha y luego id), para que lo mismo dé siempre el mismo fichero.
-    public init(samples: [HealthSample]) {
-        let samples = samples.sorted { ($0.time, $0.id) < ($1.time, $1.id) }
+    public init(reading: HealthReading) {
+        let samples = reading.samples
+            .filter { !$0.quantity.isTracking || $0.start.localDate >= Self.trackingStart }
+            .sorted { ($0.time, $0.id) < ($1.time, $1.id) }
         let weighingSamples = samples.filter(\.quantity.isWeighing)
         self.init(
+            profile: reading.profile,
             scales: Self.scales(from: weighingSamples),
             weighings: Self.weighings(from: weighingSamples),
             waist: samples.filter { $0.quantity == .waistCircumference }.map {
                 WaistMeasurement(id: $0.id, time: $0.time, centimeters: Self.rounded($0.value, decimals: 1))
             },
-            nutrition: Self.nutrition(from: samples.filter(\.quantity.isNutrition))
+            height: samples.filter { $0.quantity == .height }.map {
+                HeightMeasurement(id: $0.id, time: $0.time, centimeters: Self.rounded($0.value, decimals: 1))
+            },
+            nutrition: Self.nutrition(from: samples.filter(\.quantity.isNutrition)),
+            activity: Self.activity(from: reading.dailyTotals.filter { $0.date >= Self.trackingStart }),
+            sleep: SleepNight.nights(from: reading.sleep).filter { $0.date >= Self.trackingStart },
+            restingHeartRate: samples.filter { $0.quantity == .restingHeartRate }.map {
+                RestingHeartRate(id: $0.id, time: $0.time, beatsPerMinute: Self.rounded($0.value, decimals: 0))
+            },
+            heartRateVariability: Self.heartRateVariability(from: samples.filter { $0.quantity == .heartRateVariability })
         )
+    }
+
+    /// Solo medidas sueltas, sin totales, sueño ni perfil.
+    public init(samples: [HealthSample]) {
+        self.init(reading: HealthReading(samples: samples))
     }
 
     private static func scales(from samples: [HealthSample]) -> [Scale] {
@@ -91,6 +112,28 @@ extension HealthRecord {
                 fatGrams: total[.fat].map { rounded($0, decimals: 1) },
                 carbohydrateGrams: total[.carbohydrates].map { rounded($0, decimals: 1) }
             )
+        }
+    }
+
+    private static func activity(from totals: [HealthDailyTotal]) -> [DailyActivity] {
+        var days: [LocalDate: DailyActivity] = [:]
+        for total in totals {
+            var day = days[total.date] ?? DailyActivity(date: total.date)
+            switch total.quantity {
+            case .steps: day.steps = (day.steps ?? 0) + Int(rounded(total.value, decimals: 0))
+            case .activeEnergy: day.activeKilocalories = rounded((day.activeKilocalories ?? 0) + total.value, decimals: 0)
+            }
+            days[total.date] = day
+        }
+        return days.keys.sorted().map { days[$0]! }
+    }
+
+    private static func heartRateVariability(from samples: [HealthSample]) -> [DailyHeartRateVariability] {
+        let days = Dictionary(grouping: samples) { $0.start.localDate }
+        return days.keys.sorted().map { day in
+            let values = days[day]!.map(\.value)
+            return DailyHeartRateVariability(date: day, milliseconds: rounded(values.reduce(0, +) / Double(values.count), decimals: 1),
+                                             count: values.count)
         }
     }
 
