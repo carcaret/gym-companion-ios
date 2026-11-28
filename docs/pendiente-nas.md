@@ -102,6 +102,17 @@ el iPhone:
       salieran por separado, la báscula no los escribe en el mismo segundo y habría que juntarlos
       con margen), y los pesos viejos de MacroFactor van con `fecha`, sin hora.
 
+### #114 Estatura, perfil, actividad, sueño, FC en reposo y VFC en `salud.json`
+
+Hecho y probado en Docker (las reglas y el formato, en el paquete). Falta lo que necesita el iPhone:
+
+- [ ] Al abrir la app con esta versión, la hoja de permisos de Salud pregunta solo por lo nuevo
+      (estatura, pasos, energía activa, sueño, FC en reposo, VFC, sexo y fecha de nacimiento).
+- [ ] En el `salud.json`: `perfil` con `sexo` y `nacimiento`; `actividad` con los pasos de un día
+      iguales a los que enseña Salud (no el doble por el iPhone y el reloj); `sueno` con las noches
+      del reloj y sus fases, cada una con el día en que te despiertas; `fcReposo` y `vfc` desde el
+      2025-04-01, y la `estatura`.
+
 ### #16 App del Apple Watch
 
 Hecho y probado en Docker (la lógica del reloj, en el paquete) y en el CI (compilación y capturas

@@ -1,4 +1,4 @@
-/// Lo que se lee de Salud: las medidas del cuerpo y lo comido.
+/// Las medidas sueltas que se leen de Salud: las del cuerpo, lo comido y la recuperación.
 public enum HealthQuantity: Hashable, CaseIterable, Sendable {
     /// kg.
     case bodyMass
@@ -8,6 +8,8 @@ public enum HealthQuantity: Hashable, CaseIterable, Sendable {
     case leanBodyMass
     /// cm.
     case waistCircumference
+    /// cm.
+    case height
     /// kcal.
     case dietaryEnergy
     /// g.
@@ -16,6 +18,10 @@ public enum HealthQuantity: Hashable, CaseIterable, Sendable {
     case fat
     /// g.
     case carbohydrates
+    /// Latidos por minuto (la frecuencia cardiaca en reposo que calcula el reloj, una al día).
+    case restingHeartRate
+    /// ms (la variabilidad de la frecuencia cardiaca, SDNN: el reloj la mide varias veces al día).
+    case heartRateVariability
 
     /// Lo que escribe una báscula en cada pesaje.
     public var isWeighing: Bool {
@@ -28,6 +34,14 @@ public enum HealthQuantity: Hashable, CaseIterable, Sendable {
     public var isNutrition: Bool {
         switch self {
         case .dietaryEnergy, .protein, .fat, .carbohydrates: true
+        default: false
+        }
+    }
+
+    /// Lo que mide el reloj cada día: solo se guarda desde `HealthRecord.trackingStart`.
+    public var isTracking: Bool {
+        switch self {
+        case .restingHeartRate, .heartRateVariability: true
         default: false
         }
     }

@@ -1,7 +1,7 @@
 import Domain
 
-/// Caso de uso: lo de Salud (pesajes, cintura y nutrición), en el `salud.json` de GitHub, junto al
-/// `db.json` y con el mismo token, para analizarlo (#104). Salud manda: se rehace entero cada vez y
+/// Caso de uso: lo de Salud (el cuerpo, la comida, la actividad, el sueño y la recuperación), en el
+/// `salud.json` de GitHub, junto al `db.json` y con el mismo token, para analizarlo (#104, #114). Salud manda: se rehace entero cada vez y
 /// se sube solo si ha cambiado, sin fusionar nada. No toca la sincronización de los entrenos: es
 /// otro fichero, con su propia versión.
 ///
@@ -40,7 +40,7 @@ public actor HealthExport {
         guard let target = await repository.syncTarget else { return .notConfigured }
         let record: HealthRecord
         do throws(HealthReadError) {
-            record = HealthRecord(samples: try await source.samples())
+            record = HealthRecord(reading: try await source.read(trackingSince: HealthRecord.trackingStart))
         } catch {
             return .unreadable(error)
         }

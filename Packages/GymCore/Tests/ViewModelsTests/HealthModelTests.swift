@@ -12,9 +12,9 @@ private struct HealthHarness {
     let remote: InMemoryHealthRecordRemote.Storage
     let model: HealthModel
 
-    static func make(configured: Bool = true, samples: [HealthSample] = HealthFixtures.samples) async -> HealthHarness {
+    static func make(configured: Bool = true, reading: HealthReading = HealthFixtures.reading) async -> HealthHarness {
         let base = await AppHarness.start(SyncHarness(configured: configured))
-        let health = InMemoryHealthSampleSource(samples)
+        let health = InMemoryHealthSampleSource(reading)
         let remote = InMemoryHealthRecordRemote.Storage()
         let export = HealthExport(source: health, remote: InMemoryHealthRecordRemote(storage: remote), repository: base.repository,
                                   clock: base.clock)
@@ -48,7 +48,7 @@ struct HealthModelTests {
 
     @Test("sin datos (o sin permiso) dice que revise los permisos")
     func empty() async {
-        let harness = await HealthHarness.make(samples: [])
+        let harness = await HealthHarness.make(reading: HealthReading())
         await harness.model.refresh()
         #expect(harness.model.statusText == HealthText.empty)
     }

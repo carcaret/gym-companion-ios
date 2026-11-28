@@ -34,5 +34,36 @@ public enum HealthFixtures {
             HealthSample(id: "k2", quantity: .dietaryEnergy, value: 1200, start: at(2026, 11, 1, 10, 0), source: macroFactor),
         ]
 
-    public static let record = HealthRecord(samples: samples)
+    public static let watch = HealthSource(bundleID: "com.apple.health.81C2E7A0", name: "Apple Watch")
+
+    /// Las medidas, y de todo lo demás un poco: estatura, FC en reposo y VFC (una de antes de
+    /// `HealthRecord.trackingStart`, que no se guarda), actividad, una noche del reloj y otra
+    /// apuntada a mano, y el perfil.
+    public static let reading = HealthReading(
+        samples: samples + [
+            HealthSample(id: "e1", quantity: .height, value: 178, start: at(2019, 5, 1, 10, 0),
+                         source: HealthSource(bundleID: "com.apple.Health", name: "Salud")),
+            HealthSample(id: "r1", quantity: .restingHeartRate, value: 52, start: at(2026, 11, 1, 7, 12), source: watch),
+            HealthSample(id: "v1", quantity: .heartRateVariability, value: 45.2, start: at(2026, 11, 1, 3, 10), source: watch),
+            HealthSample(id: "v2", quantity: .heartRateVariability, value: 51.4, start: at(2026, 11, 1, 14, 0), source: watch),
+            HealthSample(id: "v0", quantity: .heartRateVariability, value: 60, start: at(2025, 3, 1, 14, 0), source: watch),
+        ],
+        dailyTotals: [
+            HealthDailyTotal(date: LocalDate(year: 2026, month: 10, day: 31)!, quantity: .steps, value: 8423),
+            HealthDailyTotal(date: LocalDate(year: 2026, month: 10, day: 31)!, quantity: .activeEnergy, value: 512.3),
+            HealthDailyTotal(date: LocalDate(year: 2026, month: 11, day: 1)!, quantity: .steps, value: 3150),
+        ],
+        sleep: [
+            SleepInterval(id: "s1", stage: .core, start: at(2026, 10, 31, 23, 40), end: at(2026, 11, 1, 1, 0), source: watch),
+            SleepInterval(id: "s2", stage: .deep, start: at(2026, 11, 1, 1, 0), end: at(2026, 11, 1, 2, 0), source: watch),
+            SleepInterval(id: "s3", stage: .rem, start: at(2026, 11, 1, 2, 0), end: at(2026, 11, 1, 3, 30), source: watch),
+            SleepInterval(id: "s4", stage: .awake, start: at(2026, 11, 1, 3, 30), end: at(2026, 11, 1, 3, 45), source: watch),
+            SleepInterval(id: "s5", stage: .core, start: at(2026, 11, 1, 3, 45), end: at(2026, 11, 1, 7, 5), source: watch),
+            SleepInterval(id: "m1", stage: .asleep, start: at(2026, 11, 1, 23, 0), end: at(2026, 11, 2, 7, 0),
+                          source: HealthSource(bundleID: "com.apple.Health", name: "Salud")),
+        ],
+        profile: HealthProfile(sex: .male, birthDate: LocalDate(year: 1985, month: 3, day: 14)!)
+    )
+
+    public static let record = HealthRecord(reading: reading)
 }

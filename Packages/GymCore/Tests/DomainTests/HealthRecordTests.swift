@@ -196,3 +196,93 @@ struct HealthRecordTests {
         #expect(record.summary == HealthRecord.Summary(weighings: 1, waistMeasurements: 1, nutritionDays: 1))
     }
 }
+
+@Suite("HealthRecord: estatura, perfil, actividad, FC en reposo y VFC")
+struct HealthRecordTrackingTests {
+    private let watch = HealthSource(bundleID: "com.apple.health.reloj", name: "Apple Watch")
+
+    @Test("la actividad, el sueño, la FC en reposo y la VFC se guardan desde el 2025-04-01")
+    func trackingStart() {
+        #expect(HealthRecord.trackingStart == "2025-04-01")
+    }
+
+    @Test("la estatura, cada medida con un decimal y toda, también la de antes del 2025-04-01")
+    func height() {
+        let record = HealthRecord(samples: [sample("e2", .height, 178.04, at("2026-01-10", 10, 0)),
+                                            sample("e1", .height, 177.96, at("2019-05-01", 10, 0))])
+        #expect(record.height == [HeightMeasurement(id: "e1", time: .instant(at("2019-05-01", 10, 0)), centimeters: 178),
+                                  HeightMeasurement(id: "e2", time: .instant(at("2026-01-10", 10, 0)), centimeters: 178)])
+        #expect(record.weighings.isEmpty)
+    }
+
+    @Test("la FC en reposo, cada medida en latidos enteros, desde el 2025-04-01")
+    func restingHeartRate() {
+        let record = HealthRecord(samples: [
+            sample("r2", .restingHeartRate, 51.6, at("2026-11-02", 7, 0), source: watch),
+            sample("r1", .restingHeartRate, 53, at("2026-11-01", 7, 0), source: watch),
+            sample("viejo", .restingHeartRate, 60, at("2025-03-31", 23, 59), source: watch),
+            sample("justo", .restingHeartRate, 58, at("2025-04-01", 0, 0), source: watch),
+        ])
+        #expect(record.restingHeartRate.map(\.id) == ["justo", "r1", "r2"])
+        #expect(record.restingHeartRate.last == RestingHeartRate(id: "r2", time: .instant(at("2026-11-02", 7, 0)), beatsPerMinute: 52))
+    }
+
+    @Test("la VFC, la media de cada día local con cuántas medidas entran, desde el 2025-04-01")
+    func heartRateVariability() {
+        let record = HealthRecord(samples: [
+            sample("1", .heartRateVariability, 40, at("2026-11-01", 3, 0), source: watch),
+            sample("2", .heartRateVariability, 50.5, at("2026-11-01", 12, 0), source: watch),
+            sample("3", .heartRateVariability, 54.6, at("2026-11-01", 23, 30), source: watch),
+            sample("4", .heartRateVariability, 61, at("2026-11-02", 0, 30), source: watch),
+            sample("5", .heartRateVariability, 70, at("2025-03-31", 12, 0), source: watch),
+        ])
+        #expect(record.heartRateVariability == [
+            DailyHeartRateVariability(date: "2026-11-01", milliseconds: 48.4, count: 3),
+            DailyHeartRateVariability(date: "2026-11-02", milliseconds: 61, count: 1),
+        ])
+    }
+
+    @Test("la actividad, los pasos y la energía activa de cada día juntos, enteros y desde el 2025-04-01")
+    func activity() {
+        let record = HealthRecord(reading: HealthReading(dailyTotals: [
+            HealthDailyTotal(date: "2026-11-02", quantity: .steps, value: 9000),
+            HealthDailyTotal(date: "2026-11-01", quantity: .activeEnergy, value: 511.6),
+            HealthDailyTotal(date: "2026-11-01", quantity: .steps, value: 8423),
+            HealthDailyTotal(date: "2025-03-31", quantity: .steps, value: 12000),
+        ]))
+        #expect(record.activity == [
+            DailyActivity(date: "2026-11-01", steps: 8423, activeKilocalories: 512),
+            DailyActivity(date: "2026-11-02", steps: 9000),
+        ])
+    }
+
+    @Test("el perfil va tal cual; con solo el perfil no está vacío")
+    func profile() {
+        let profile = HealthProfile(sex: .male, birthDate: "1985-03-14")
+        let record = HealthRecord(reading: HealthReading(profile: profile))
+        #expect(record.profile == profile)
+        #expect(!record.isEmpty)
+        #expect(HealthRecord(reading: HealthReading()).isEmpty)
+        #expect(HealthProfile().isEmpty)
+        #expect(!HealthProfile(birthDate: "1985-03-14").isEmpty)
+    }
+
+    @Test("el sueño, por noches y desde el 2025-04-01")
+    func sleep() {
+        let record = HealthRecord(reading: HealthReading(sleep: [
+            SleepInterval(id: "a", stage: .asleep, start: at("2025-03-30", 23, 0), end: at("2025-03-31", 7, 0), source: watch),
+            SleepInterval(id: "b", stage: .asleep, start: at("2025-03-31", 23, 0), end: at("2025-04-01", 7, 0), source: watch),
+        ]))
+        #expect(record.sleep.map(\.date) == ["2025-04-01"])
+    }
+
+    @Test("cada colección nueva hace que no esté vacío")
+    func notEmpty() {
+        #expect(!HealthRecord(height: [HeightMeasurement(id: "e", time: .day("2026-01-01"), centimeters: 178)]).isEmpty)
+        #expect(!HealthRecord(activity: [DailyActivity(date: "2026-01-01", steps: 1)]).isEmpty)
+        #expect(!HealthRecord(sleep: [SleepNight(date: "2026-01-01", source: "x", start: at("2026-01-01", 0, 0), end: at("2026-01-01", 7, 0),
+                                                 asleepMinutes: 420)]).isEmpty)
+        #expect(!HealthRecord(restingHeartRate: [RestingHeartRate(id: "r", time: .day("2026-01-01"), beatsPerMinute: 50)]).isEmpty)
+        #expect(!HealthRecord(heartRateVariability: [DailyHeartRateVariability(date: "2026-01-01", milliseconds: 50, count: 1)]).isEmpty)
+    }
+}
