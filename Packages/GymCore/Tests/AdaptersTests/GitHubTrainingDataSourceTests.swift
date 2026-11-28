@@ -56,6 +56,40 @@ struct GitHubTrainingDataSourceTests {
         #expect(second["sha"] == .string(version.rawValue))
     }
 
+    @Test("un db.json de más de 1 MB: la API de contenidos da solo el sha y el contenido sale de su blob, en bruto")
+    func largeFile() async throws {
+        let large = PWAFormat.json(from: RemoteTrainingDataSourceContract.large)
+        #expect(large.count > FakeGitHubServer.contentsLimit)
+        let server = FakeGitHubServer()
+        await server.store(large, at: "datos/db.json")
+        let snapshot = try await GitHubTrainingDataSource(transport: server).fetch(location, token: "ghp_secreto")
+        #expect(snapshot.data == RemoteTrainingDataSourceContract.large)
+        let requests = await server.requests
+        #expect(requests.map { $0.url?.absoluteString } == [
+            "https://api.github.com/repos/u/r/contents/datos/db.json?ref=main",
+            "https://api.github.com/repos/u/r/git/blobs/\(snapshot.version.rawValue)",
+        ])
+        #expect(requests.last?.value(forHTTPHeaderField: "Accept") == "application/vnd.github.raw+json")
+        #expect(requests.last?.value(forHTTPHeaderField: "Authorization") == "Bearer ghp_secreto")
+    }
+
+    @Test("hasta 1 MB, una sola petición: el contenido y el sha llegan juntos")
+    func smallFileOneRequest() async throws {
+        let server = FakeGitHubServer()
+        await server.store(PWAFormat.json(from: TrainingData()), at: "datos/db.json")
+        _ = try await GitHubTrainingDataSource(transport: server).fetch(location, token: "t")
+        #expect(await server.requests.count == 1)
+    }
+
+    @Test("un fichero grande cuyo blob no es JSON, o que no se puede leer, no se aplica")
+    func largeFileErrors() async {
+        let contents = #"{"content": "", "sha": "s", "encoding": "none"}"#
+        let notJSON = GitHubTrainingDataSource(transport: RoutedTransport(contents: contents, blob: (200, "{corrupto")))
+        await #expect(throws: RemoteError.invalidContent) { try await notJSON.fetch(location, token: "t") }
+        let gone = GitHubTrainingDataSource(transport: RoutedTransport(contents: contents, blob: (404, #"{"message":"Not Found"}"#)))
+        await #expect(throws: RemoteError.notFound) { try await gone.fetch(location, token: "t") }
+    }
+
     @Test("códigos de error: 409 y 422 son conflicto; los demás, su código")
     func statuses() async throws {
         let source = { (status: Int) in GitHubTrainingDataSource(transport: CannedTransport(status: status, body: #"{"message":"x"}"#)) }
@@ -103,5 +137,16 @@ private struct CannedTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, Int) {
         if let failure { throw failure }
         return (Data(body.utf8), status)
+    }
+}
+
+/// La API de contenidos da `contents`; la de blobs, `blob`.
+private struct RoutedTransport: HTTPTransport {
+    var contents: String
+    var blob: (status: Int, body: String)
+
+    func send(_ request: URLRequest) async throws -> (Data, Int) {
+        if request.url?.path.contains("/git/blobs/") == true { return (Data(blob.body.utf8), blob.status) }
+        return (Data(contents.utf8), 200)
     }
 }

@@ -30,6 +30,16 @@ struct GitHubHealthRecordStoreTests {
         #expect(Data(base64Encoded: content) == HealthRecordFormat.json(from: HealthFixtures.record))
     }
 
+    @Test("un salud.json de más de 1 MB se lee de su blob")
+    func largeFile() async throws {
+        let large = HealthRecordFormat.json(from: RemoteHealthRecordStoreContract.large)
+        #expect(large.count > FakeGitHubServer.contentsLimit)
+        let server = FakeGitHubServer()
+        await server.store(large, at: "salud.json")
+        #expect(try await GitHubHealthRecordStore(transport: server).fetch(location, token: "t").record == RemoteHealthRecordStoreContract.large)
+        #expect(await server.requests.last?.url?.path.contains("/git/blobs/") == true)
+    }
+
     @Test("un fichero que no es un salud.json no se lee")
     func invalidContent() async {
         let server = FakeGitHubServer()
