@@ -46,4 +46,15 @@ public enum GitHubContents {
         else { return nil }
         return GitHubFile(content: data, sha: response.sha)
     }
+
+    /// El `sha` de un fichero de más de 1 MB: la API de contenidos no da su contenido (`encoding:
+    /// "none"`), que hay que pedir a la de blobs. `nil` si la respuesta no es eso.
+    static func largeFileSHA(_ response: Data) -> String? {
+        struct Response: Decodable {
+            var sha: String
+            var encoding: String
+        }
+        guard let response = try? JSONDecoder().decode(Response.self, from: response), response.encoding == "none" else { return nil }
+        return response.sha
+    }
 }

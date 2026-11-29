@@ -10,6 +10,7 @@ public enum RemoteTrainingDataSourceContract: String, CaseIterable, Sendable, Cu
     case replacesCurrent = "subir encima de la versión actual la sustituye"
     case staleIsConflict = "subir encima de una versión vieja es un conflicto"
     case missingVersionIsConflict = "subir sin versión encima de un fichero que existe es un conflicto"
+    case largeFile = "un fichero de más de 1 MB se lee igual y se sustituye encima de su versión"
 
     public var testDescription: String { rawValue }
 
@@ -40,8 +41,27 @@ public enum RemoteTrainingDataSourceContract: String, CaseIterable, Sendable, Cu
             await #expect(throws: RemoteError.conflict) {
                 try await source.push(TrainingData(), to: location, token: token, replacing: nil, on: day)
             }
+        case .largeFile:
+            let version = try await source.push(Self.large, to: location, token: token, replacing: nil, on: day)
+            #expect(try await source.fetch(location, token: token) == RemoteSnapshot(data: Self.large, version: version))
+            let replaced = try await source.push(sample, to: location, token: token, replacing: version, on: day)
+            #expect(try await source.fetch(location, token: token) == RemoteSnapshot(data: sample, version: replaced))
         }
     }
+
+    /// Más de 1 MB, como el `db.json` dentro de unos años: `sample` con una sesión al día durante
+    /// once años. Por encima de 1 MB, la API de contenidos de GitHub no da el contenido.
+    public static let large: TrainingData = {
+        var large = sample
+        let first = LocalDate(year: 2018, month: 1, day: 1)!
+        large.history = (0..<4000).map { day in
+            Session(date: first.adding(days: day), routineID: "DIA1", completed: true, logs: [
+                ExerciseLog(exerciseID: "press_banca", series: 3, targetReps: 10, actualReps: [10, 9, 8], weight: 50 + Double(day % 20)),
+                ExerciseLog(exerciseID: "curl", series: 3, targetReps: 12, actualReps: [12, 12, 11], weight: 12.5),
+            ])
+        }
+        return large
+    }()
 
     /// `TrainingDataStoreContract.sample` con lo que el `db.json` de la PWA puede guardar: las
     /// rutinas DIA1–DIA3 con su nombre y en su orden, y las demás detrás con el id por nombre.

@@ -10,6 +10,7 @@ public enum RemoteHealthRecordStoreContract: String, CaseIterable, Sendable, Cus
     case replacesCurrent = "subir encima de la versión actual la sustituye"
     case staleIsConflict = "subir encima de una versión vieja es un conflicto"
     case missingVersionIsConflict = "subir sin versión encima de un fichero que existe es un conflicto"
+    case largeFile = "un fichero de más de 1 MB se lee igual y se sustituye encima de su versión"
 
     public var testDescription: String { rawValue }
 
@@ -40,8 +41,20 @@ public enum RemoteHealthRecordStoreContract: String, CaseIterable, Sendable, Cus
             await #expect(throws: RemoteError.conflict) {
                 try await store.push(HealthRecord(), to: location, token: token, replacing: nil, on: day)
             }
+        case .largeFile:
+            let version = try await store.push(Self.large, to: location, token: token, replacing: nil, on: day)
+            #expect(try await store.fetch(location, token: token) == RemoteHealthSnapshot(record: Self.large, version: version))
+            let replaced = try await store.push(sample, to: location, token: token, replacing: version, on: day)
+            #expect(try await store.fetch(location, token: token) == RemoteHealthSnapshot(record: sample, version: replaced))
         }
     }
+
+    /// Más de 1 MB: una medida de cintura cada hora durante más de dos años. Por encima de 1 MB, la
+    /// API de contenidos de GitHub no da el contenido.
+    public static let large = HealthRecord(waist: (0..<20_000).map { hour in
+        WaistMeasurement(id: "c\(hour)", time: .instant(Instant(secondsSinceEpoch: 1_735_689_600 + hour * 3600, utcOffsetSeconds: 3600)),
+                         centimeters: 80 + Double(hour % 50) / 10)
+    })
 
     /// Un poco de todo lo que guarda: una báscula con aparato y otra sin él (con un peso de día
     /// entero), pesajes completos y a medias, cintura y nutrición con y sin macros, estatura,

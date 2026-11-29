@@ -7,6 +7,12 @@ import FoundationNetworking
 /// Leer y escribir un fichero de un repositorio con la API de contenidos de GitHub, como la PWA
 /// (`src/store.js`): lo comparten el `db.json` (`GitHubTrainingDataSource`) y el `salud.json`
 /// (`GitHubHealthRecordStore`), que solo traducen su contenido.
+///
+/// Por encima de 1 MB la API de contenidos solo da el `sha`, y el contenido se pide a la de blobs
+/// (hasta 100 MB) por ese `sha` (#114). No a la ruta en bruto: daría el contenido sin el `sha` y, si
+/// el fichero cambiara entre una petición y otra, la app tendría el contenido viejo con el `sha`
+/// nuevo, y el `PUT` pisaría el cambio sin dar conflicto. Un blob no cambia: contenido y `sha`
+/// siempre cuadran.
 struct GitHubAPI: Sendable {
     let transport: any HTTPTransport
 
@@ -18,8 +24,21 @@ struct GitHubAPI: Sendable {
         guard let url = components?.url else { throw .notFound }
         let (body, status) = try await send(request(url, token: token))
         guard (200..<300).contains(status) else { throw Self.error(status: status) }
-        guard let file = GitHubContents.parse(body), let sha = file.sha else { throw .invalidContent }
-        return (file.content, RemoteVersion(sha))
+        if let file = GitHubContents.parse(body), let sha = file.sha { return (file.content, RemoteVersion(sha)) }
+        guard let sha = GitHubContents.largeFileSHA(body) else { throw .invalidContent }
+        let content = try await blob(sha, in: location, token: token)
+        guard JSONValue(parsing: content) != nil else { throw .invalidContent }
+        return (content, RemoteVersion(sha))
+    }
+
+    /// El contenido de un `sha`, en bruto, con la API de blobs.
+    private func blob(_ sha: String, in location: SyncLocation, token: String) async throws(RemoteError) -> Data {
+        guard let url = URL(string: "https://api.github.com/repos/\(location.repository)/git/blobs/\(sha)") else { throw .invalidContent }
+        var request = request(url, token: token)
+        request.setValue("application/vnd.github.raw+json", forHTTPHeaderField: "Accept")
+        let (body, status) = try await send(request)
+        guard (200..<300).contains(status) else { throw Self.error(status: status) }
+        return body
     }
 
     /// Sube `content` encima de `version` (`nil` = crearlo) y devuelve la nueva.

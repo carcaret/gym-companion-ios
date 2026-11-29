@@ -32,7 +32,7 @@ Packages/GymCore/            paquete Swift, un módulo por capa (las dependencia
   Sources/Adapters/          implementaciones de los puertos que compilan en Linux (SystemClock,
                              JSONFileTrainingDataStore, JSONFileSyncSettingsStore, PWAFormat para leer y
                              escribir db.json, HealthRecordFormat para el salud.json, GitHubTrainingDataSource y
-                             GitHubHealthRecordStore con URLSession (los dos sobre GitHubAPI), WatchSnapshotCoding para
+                             GitHubHealthRecordStore con URLSession (los dos sobre GitHubAPI, que lee lo de más de 1 MB de su blob), WatchSnapshotCoding para
                              lo que viaja al reloj)
   Sources/AppleAdapters/     los que solo existen en Apple, tras `#if canImport` (KeychainCredentialStore,
                              UIKitBackgroundActivity, ConnectivityMonitor); en Linux compila vacío
