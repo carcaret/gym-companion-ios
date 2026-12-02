@@ -58,11 +58,6 @@ public enum WatchText {
         Plural.exercises(count)
     }
 
-    /// "Press Banca · Sentadilla · Remo": los ejercicios de la rutina que se va a empezar.
-    public static func exerciseNames(_ names: [String]) -> String {
-        names.joined(separator: " · ")
-    }
-
     /// "23:41", y pasada la hora, "63:23": el tiempo del entreno o del descanso, siempre en minutos
     /// y segundos (decisión del usuario, 2026-10-31; antes, "1:03:23").
     public static func duration(_ duration: Duration) -> String {

@@ -2,7 +2,7 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La rutina y «Empezar»: la elegida en la lista del reloj (con su color y sus ejercicios), o la del
+/// La rutina y «Empezar»: la elegida en la lista del reloj (con su color), o la del
 /// entreno en curso en el iPhone que el reloj aún no mide (lo normal es que lo haya abierto ya el
 /// iPhone al empezar allí).
 struct ReadyView: View {

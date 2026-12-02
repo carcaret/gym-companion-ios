@@ -2,7 +2,7 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La rutina elegida en la lista: su nombre, sus ejercicios y «Empezar» (`ReadyView`), que mide en
+/// La rutina elegida en la lista: su nombre, cuántos ejercicios tiene y «Empezar» (`ReadyView`), que mide en
 /// seguida. Con el entreno de hoy ya terminado, antes pregunta si sustituirlo, como en el iPhone.
 /// Es su propia vista, que lee el modelo: empujada, así le llegan los cambios.
 struct ChosenRoutineView: View {
