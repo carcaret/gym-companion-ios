@@ -108,8 +108,11 @@ final class WatchScreenshotTests: XCTestCase {
         dayTwo.tap()
         let start = app.buttons[AccessibilityID.watchStart]
         XCTAssertTrue(start.appears(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Sentadilla · Dominadas"].exists)
+        XCTAssertTrue(app.staticTexts["2 ejercicios"].exists)
         assertCentered(start, in: app)
+        // Sin desplazar: los nombres de los ejercicios no están, para que «Empezar» quepa (2026-12-02).
+        XCTAssertLessThanOrEqual(start.frame.maxY, app.windows.firstMatch.frame.maxY,
+                                 "«Empezar» no cabe en la pantalla: \(start.frame)")
         capture(app, "79-reloj-empezar-rutina")
 
         start.tap()
