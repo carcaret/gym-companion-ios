@@ -98,10 +98,12 @@ public final class WatchModel {
         RoutineTint.of(routine, in: startable?.routines.map(\.id) ?? [])
     }
 
-    /// La pantalla de «Empezar» de la rutina elegida: su nombre y sus ejercicios.
+    /// La pantalla de «Empezar» de la rutina elegida: su nombre y cuántos ejercicios tiene, como la
+    /// del entreno empezado en el iPhone (los nombres no se leían y obligaban a desplazar hasta
+    /// «Empezar»).
     public var chosen: Ready? {
         guard let routine = chosenPlan else { return nil }
-        return Ready(routine: routine.plan.routineName, detail: WatchText.exerciseNames(routine.plan.exercises.map(\.name)),
+        return Ready(routine: routine.plan.routineName, detail: WatchText.exerciseCount(routine.plan.exercises.count),
                      error: startError, isStarting: phase == .starting, tint: tint(of: routine.id))
     }
 

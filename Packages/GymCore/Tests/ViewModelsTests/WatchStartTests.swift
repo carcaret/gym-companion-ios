@@ -70,10 +70,10 @@ struct WatchStartTests {
 
     // MARK: - La pantalla de «Empezar»
 
-    @Test("tocar una rutina abre su pantalla de «Empezar»: el nombre y sus ejercicios, sin medir aún")
+    @Test("tocar una rutina abre su pantalla de «Empezar»: el nombre y cuántos ejercicios tiene, sin medir aún")
     func choose() async {
         let watch = await chosen("DIA1")
-        #expect(watch.model.chosen == WatchModel.Ready(routine: "Día 1", detail: "Press Banca · Remo", error: nil, isStarting: false, tint: .day1))
+        #expect(watch.model.chosen == WatchModel.Ready(routine: "Día 1", detail: "2 ejercicios", error: nil, isStarting: false, tint: .day1))
         #expect(watch.recorder.starts == 0)
         #expect(watch.phoneStarter.requests.isEmpty)
     }

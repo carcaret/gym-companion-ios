@@ -45,8 +45,7 @@ extension WatchModel {
 
     public struct Ready: Hashable, Sendable {
         public let routine: String
-        /// "7 ejercicios", o los ejercicios de la rutina elegida en el reloj
-        /// ("Press Banca · Sentadilla").
+        /// "7 ejercicios".
         public let detail: String
         /// Por qué no se ha podido empezar la última vez.
         public let error: String?
