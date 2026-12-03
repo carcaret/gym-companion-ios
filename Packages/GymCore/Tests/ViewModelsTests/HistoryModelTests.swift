@@ -711,21 +711,23 @@ struct HistoryStripE2ETests {
     @Test("tooltip en 2 líneas: \"e1RM Xkg\\n<peso>kg · <reps>\"")
     func tooltip() async throws {
         let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        guard case .session(_, _, _, let w1) = bars[4].kind, case .session(_, _, _, let w2) = bars[3].kind else {
+        guard let w1 = bars[4].session?.detail, let w2 = bars[3].session?.detail else {
             Issue.record("faltan barras")
             return
         }
         // Los kilos con espacio y coma decimal, como en el resto de la app (la PWA: "84kg",
         // "73.3kg"); cambio aprobado por el usuario, 2026-10-27.
         #expect(w1.tooltip == "e1RM 84 kg\n60 kg · 12·11·10")
-        #expect(bars[4].accessibilityText == "e1RM 84 kg · 60 kg · 12·11·10")
+        #expect(bars[4].accessibilityText == "e1RM 84 kg · 60 kg · 12·11·10 · objetivo 30 reps")
         #expect(w2.tooltip == "e1RM 73,3 kg\n55 kg · 10·10·8")
     }
 
+    // La altura son las reps hechas, no el e1RM (cambio aprobado por el usuario, 2026-12-03): aquí
+    // la de más e1RM (60 kg · 12·11·10) es también la de más reps.
     @Test("barra más alta corresponde a la sesión con mayor e1RM")
     func tallest() async throws {
         let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        guard case .session(let h1, _, _, _) = bars[4].kind, case .session(let h2, _, _, _) = bars[3].kind else {
+        guard let h1 = bars[4].session?.done, let h2 = bars[3].session?.done else {
             Issue.record("faltan barras")
             return
         }
@@ -742,11 +744,7 @@ struct HistoryStripE2ETests {
     func today() async throws {
         let bar = try #require(try await stripOfFirstCard(recentHistory()).1.bars.last)
         #expect(bar.dateLabel == DateText.short(SyncFixtures.today))
-        guard case .session(_, _, let isCurrent, _) = bar.kind else {
-            Issue.record("la última no es una sesión")
-            return
-        }
-        #expect(isCurrent)
+        #expect(bar.isCurrent)
     }
 }
 
@@ -769,29 +767,24 @@ struct BarColorsE2ETests {
         )
     }
 
-    private func color(_ bar: StripBar) -> RGB? {
-        if case .session(_, let color, _, _) = bar.kind { return color }
-        return nil
-    }
-
-    // Lo que en la PWA es verde, en la app es naranja: el color de «por debajo del objetivo» en
-    // toda la app (aprobado por el usuario el 2026-10-28, repaso de la HIG B4). En la PWA, estos
-    // dos tests esperan que domine el verde (G > B y G > R); aquí, el rojo (R > G y R > B).
+    // La tira ya no tiene colores (cambio aprobado por el usuario, 2026-12-03): cumplida es la barra
+    // que llega a su raya y por debajo, la que no llega; la de hoy lo dice también en la cabecera.
+    // En la PWA, azul y verde (naranja en la app).
     @Test("sesión cumplida → barra AZUL (B > G); sesión por debajo → barra VERDE (G > B)")
     func blueAndGreen() async throws {
         let bars = try await stripOfFirstCard(data()).1.bars
-        let blue = try #require(color(bars[4]))
-        let below = try #require(color(bars[3]))
-        #expect(blue.b > blue.g)
-        #expect(below.r > below.g)
-        #expect(below.r > below.b)
+        let met = try #require(bars[4].session)
+        let below = try #require(bars[3].session)
+        #expect(met.done >= met.target)
+        #expect(below.done < below.target)
     }
 
     @Test("barra activa con reps en objetivo (precarga [12,11,10]) → AZUL")
     func currentBlue() async throws {
-        let bar = try #require(try await stripOfFirstCard(data()).1.bars.last)
-        let c = try #require(color(bar))
-        #expect(c.b > c.g)
+        let strip = try await stripOfFirstCard(data()).1
+        let bar = try #require(strip.bars.last?.session)
+        #expect(bar.done >= bar.target)
+        #expect(strip.status == .met)
     }
 
     @Test("bajar una rep por debajo del objetivo recolorea la barra activa a VERDE en vivo")
@@ -799,10 +792,11 @@ struct BarColorsE2ETests {
         let (today, _) = try await stripOfFirstCard(data())
         today.model.focusSeries(2, at: 0)
         await today.model.chooseRep(8, series: 2, at: 0)
-        let bar = try #require(today.model.activeCards[0].strip?.bars.last)
-        let c = try #require(color(bar))
-        #expect(c.r > c.g)
-        #expect(c.r > c.b)
+        let strip = try #require(today.model.activeCards[0].strip)
+        let bar = try #require(strip.bars.last?.session)
+        #expect(bar.done < bar.target)
+        // Al editar, el objetivo sigue a la mejor serie (12): con 12·11·8 faltan 1 + 4.
+        #expect(strip.status == .short(5))
     }
 }
 

@@ -37,6 +37,11 @@ extension ExerciseLog {
         estimatedOneRepMax > 0 ? estimatedOneRepMax : volume
     }
 
+    /// Todas las series apuntadas (y al menos una serie): la sesión ya dice lo que dio de sí.
+    public var isComplete: Bool {
+        series > 0 && seriesReps.allSatisfy { $0 != nil }
+    }
+
     /// Reps realmente hechas, sumando las series rellenadas.
     public var totalReps: Int {
         actualReps.compactMap { $0 }.reduce(0, +)
@@ -71,32 +76,5 @@ extension Collection where Element == Session {
         let logs = flatMap(\.logs).filter { $0.exerciseID == exercise && !$0.skipped }
         return MaxMetrics(volume: logs.map(\.volume).max() ?? 0,
                           estimatedOneRepMax: logs.map(\.estimatedOneRepMax).max() ?? 0)
-    }
-}
-
-/// Cómo cambió una sesión respecto a la anterior.
-public enum SessionChange: Hashable, Sendable {
-    /// Una con lastre y la otra no: la diferencia de carga, en kilos.
-    case load(Double)
-    /// Las dos con lastre o las dos sin él: el % de la métrica principal.
-    case percent(Int)
-}
-
-extension ExerciseLog {
-    /// Misma unidad: % de la métrica principal; si una va con lastre y la otra no, manda la carga.
-    /// `nil` si no cambia. (`computeSessionDelta`.)
-    public func change(from previous: ExerciseLog) -> SessionChange? {
-        if (weight > 0) != (previous.weight > 0) { return .load(weight - previous.weight) }
-        return Metrics.sessionDeltaPercent(current: primaryMetric, previous: previous.primaryMetric).map(SessionChange.percent)
-    }
-}
-
-public enum Metrics {
-    /// Variación porcentual redondeada respecto a la sesión anterior; `nil` si no hay anterior
-    /// válida o si redondea a 0.
-    public static func sessionDeltaPercent(current: Double, previous: Double) -> Int? {
-        guard previous > 0 else { return nil }
-        let percent = Int(jsRound((current - previous) / previous * 100))
-        return percent == 0 ? nil : percent
     }
 }

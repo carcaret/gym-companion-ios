@@ -100,33 +100,6 @@ struct VolumeEdgeCaseTests {
     func allNull() { #expect(metricsLog(weight: 50, series: 3, expected: 10, actual: [nil, nil, nil]).volume == 0) }
 }
 
-@Suite("computeSessionDeltaPct")
-struct SessionDeltaTests {
-    @Test("mejora real → devuelve porcentaje positivo")
-    func up() { #expect(Metrics.sessionDeltaPercent(current: 110, previous: 100) == 10) }
-
-    @Test("bajada real → devuelve porcentaje negativo")
-    func down() { #expect(Metrics.sessionDeltaPercent(current: 90, previous: 100) == -10) }
-
-    @Test("sin cambio → devuelve null")
-    func same() { #expect(Metrics.sessionDeltaPercent(current: 100, previous: 100) == nil) }
-
-    @Test("prevMetric = 0 → devuelve null (evita división por cero)")
-    func zero() { #expect(Metrics.sessionDeltaPercent(current: 100, previous: 0) == nil) }
-
-    @Test("prevMetric negativo → devuelve null")
-    func negative() { #expect(Metrics.sessionDeltaPercent(current: 100, previous: -50) == nil) }
-
-    @Test("cambio menor de 0.5% que redondea a 0 → devuelve null")
-    func tiny() { #expect(Metrics.sessionDeltaPercent(current: 100.4, previous: 100) == nil) }
-
-    @Test("redondeo correcto: 10.5% → 11")
-    func rounding() {
-        // Como en la PWA: pese al nombre, el caso que se comprueba es 210 frente a 200 (5 %).
-        #expect(Metrics.sessionDeltaPercent(current: 210, previous: 200) == 5)
-    }
-}
-
 /// `makeFullLog` de metrics.test.js.
 private func fullLog(_ id: ExerciseID, weight: Double = 50, series: Int = 3, actual: [Int?] = [10, 10, 10]) -> ExerciseLog {
     makeLog(id, weight: weight, series: series, expected: 10, actual: actual)
@@ -189,8 +162,9 @@ struct MaxMetricsTests {
     }
 }
 
-/// Casos de su comentario en la PWA, además de los portados de bar-colors.test.js
-/// (PresentationTests/BarColorTests.swift, la misma suite).
+/// Portados de bar-colors.test.js (el resto de ese fichero, los colores de la tira, ya no aplica:
+/// la tira cambió de diseño, decisión del usuario del 2026-12-03) y los casos de su comentario en la
+/// PWA.
 @Suite("computeRepShortfall")
 struct RepShortfallTests {
     @Test("suma lo que faltó en cada serie rellenada")
@@ -204,4 +178,54 @@ struct RepShortfallTests {
 
     @Test("objetivo cumplido en todas → 0")
     func met() { #expect(makeLog(expected: 10, actual: [10, 11, 10]).repShortfall == 0) }
+
+    @Test("todas las series clavan el objetivo → 0")
+    func exact() { #expect(makeLog(expected: 10, actual: [10, 10, 10]).repShortfall == 0) }
+
+    @Test("todas superan el objetivo → 0 (no negativo)")
+    func above() { #expect(makeLog(expected: 10, actual: [12, 11, 13]).repShortfall == 0) }
+
+    @Test("una serie corta → déficit de esa serie")
+    func oneShort() { #expect(makeLog(expected: 10, actual: [10, 10, 9]).repShortfall == 1) }
+
+    @Test("mismo total de reps → mismo shortfall (independiente del orden)")
+    func order() {
+        let a = makeLog(expected: 10, actual: [10, 10, 9]).repShortfall
+        let b = makeLog(expected: 10, actual: [10, 9, 10]).repShortfall
+        #expect(a == b)
+        #expect(a == 1)
+    }
+
+    @Test("varias cortas → suma de faltantes")
+    func several() {
+        #expect(makeLog(expected: 10, actual: [10, 10, 8]).repShortfall == 2)
+        #expect(makeLog(expected: 10, actual: [9, 8, 8]).repShortfall == 5)
+    }
+
+    @Test("mezcla superadas y cortas → solo cuentan las cortas")
+    func mixed() { #expect(makeLog(expected: 10, actual: [12, 8, 10]).repShortfall == 2) }
+
+    @Test("series sin rellenar (null) se ignoran — entreno en curso")
+    func empty() {
+        #expect(makeLog(expected: 10, actual: [10, 9, nil]).repShortfall == 1)
+        #expect(makeLog(expected: 10, actual: [nil, nil, nil]).repShortfall == 0)
+    }
+
+    @Test("actual vacío → 0")
+    func noActual() { #expect(makeLog(expected: 10, actual: []).repShortfall == 0) }
+}
+
+@Suite("Sesión completa")
+struct CompleteLogTests {
+    @Test("todas las series apuntadas → completa")
+    func complete() { #expect(makeLog(series: 3, expected: 10, actual: [10, 8, 7]).isComplete) }
+
+    @Test("una serie vacía o que falta → no completa")
+    func incomplete() {
+        #expect(!makeLog(series: 3, expected: 10, actual: [10, nil, 7]).isComplete)
+        #expect(!makeLog(series: 3, expected: 10, actual: [10, 8]).isComplete)
+    }
+
+    @Test("sin series → no completa")
+    func noSeries() { #expect(!makeLog(series: 0, expected: 10, actual: []).isComplete) }
 }

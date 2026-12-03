@@ -1,16 +1,5 @@
 import Domain
 
-/// Cambio de una sesión frente a la anterior: "+5 kg", "-50%".
-public struct SessionDelta: Hashable, Sendable {
-    public let up: Bool
-    public let label: String
-
-    public init(up: Bool, label: String) {
-        self.up = up
-        self.label = label
-    }
-}
-
 /// El detalle de una sesión de la tira: el e1RM y lo hecho (peso y reps). Cualquiera de los dos
 /// puede faltar (sin peso no hay e1RM; sin reps, solo el peso).
 public struct BarDetail: Hashable, Sendable {
@@ -26,6 +15,34 @@ public struct BarDetail: Hashable, Sendable {
     public var tooltip: String { [e1RM, done].compactMap(\.self).joined(separator: "\n") }
 }
 
+/// Una sesión de la tira: las reps hechas (la altura) y el objetivo (la raya), en 0…1 sobre la escala
+/// común de la tira (`HistoryStrip.scale`), y el peso, escrito en la primera y donde cambia.
+public struct StripSession: Hashable, Sendable {
+    /// La altura de las reps hechas, 0…1 (0 si quedan por debajo del suelo de la escala).
+    public let done: Double
+    /// La altura de la raya del objetivo (series × objetivo), 0…1.
+    public let target: Double
+    /// La de hoy (en el Historial, la sesión que se ve).
+    public let isCurrent: Bool
+    /// «28 kg» en la primera sesión y en cada una con un peso distinto de la anterior; si no, `nil`.
+    public let weightLabel: String?
+    /// Cambia de peso respecto a la sesión anterior: lleva una separación delante.
+    public let startsNewWeight: Bool
+    /// Las reps del objetivo (series × objetivo), para VoiceOver.
+    public let targetReps: Int
+    public let detail: BarDetail
+
+    public init(done: Double, target: Double, isCurrent: Bool, weightLabel: String?, startsNewWeight: Bool, targetReps: Int, detail: BarDetail) {
+        self.done = done
+        self.target = target
+        self.isCurrent = isCurrent
+        self.weightLabel = weightLabel
+        self.startsNewWeight = startsNewWeight
+        self.targetReps = targetReps
+        self.detail = detail
+    }
+}
+
 /// Una columna de la tira.
 public struct StripBar: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
@@ -33,8 +50,7 @@ public struct StripBar: Hashable, Sendable {
         case empty
         /// Sesión saltada: una barra fantasma en su sitio.
         case skipped
-        /// Altura en % (6–100), color, si es la de hoy y el detalle al tocarla.
-        case session(height: Int, color: RGB, isCurrent: Bool, detail: BarDetail)
+        case session(StripSession)
     }
 
     public let kind: Kind
@@ -47,28 +63,43 @@ public struct StripBar: Hashable, Sendable {
     }
 
     /// Solo las sesiones tienen detalle: un toque en una vacía o saltada cuenta como fuera.
-    public var isSelectable: Bool {
-        if case .session = kind { return true }
-        return false
-    }
+    public var isSelectable: Bool { session != nil }
 
-    public var isCurrent: Bool {
-        if case .session(_, _, true, _) = kind { return true }
-        return false
+    public var isCurrent: Bool { session?.isCurrent ?? false }
+
+    public var session: StripSession? {
+        if case .session(let session) = kind { return session }
+        return nil
     }
 
     /// El bocadillo al tocarla: el peso y las reps destacados y debajo el e1RM (las dos líneas del
     /// tooltip de la PWA, al revés). `nil` si no hay detalle.
     public var bubble: (main: String, secondary: String?)? {
-        guard case .session(_, _, _, let detail) = kind else { return nil }
+        guard let detail = session?.detail else { return nil }
         if let done = detail.done { return (done, detail.e1RM) }
         return detail.e1RM.map { ($0, nil) }
     }
 
-    /// Para VoiceOver: el detalle en una línea, o la fecha.
+    /// Para VoiceOver: el detalle y el objetivo en una línea, o la fecha.
     public var accessibilityText: String {
-        if case .session(_, _, _, let detail) = kind { return [detail.e1RM, detail.done].compactMap(\.self).joined(separator: " · ") }
-        return dateLabel
+        guard let session else { return dateLabel }
+        return [session.detail.e1RM, session.detail.done, "objetivo \(session.targetReps) reps"].compactMap(\.self).joined(separator: " · ")
+    }
+}
+
+/// Lo que dice la cabecera de la tira de la sesión de hoy (en el Historial, de la que se ve).
+public enum StripStatus: Hashable, Sendable {
+    /// Todas las series apuntadas llegan al objetivo.
+    case met
+    /// Las reps que faltan, sumadas sobre las series apuntadas.
+    case short(Int)
+
+    public var text: String {
+        switch self {
+        case .met: "Objetivo cumplido"
+        case .short(1): "Falta 1 rep"
+        case .short(let reps): "Faltan \(reps) reps"
+        }
     }
 }
 
@@ -76,21 +107,19 @@ public struct StripBar: Hashable, Sendable {
 public struct HistoryStripContent: Hashable, Sendable {
     /// Siempre seis columnas.
     public let bars: [StripBar]
-    public let delta: SessionDelta?
-
-    /// "↑ +5 kg vs última".
-    public var deltaText: String? {
-        delta.map { "\($0.up ? "↑" : "↓") \($0.label) vs última" }
-    }
+    public let status: StripStatus?
 }
 
-/// La tira de historial de cada ejercicio (`buildHistoryStripHtml` y compañía en la PWA): las
-/// últimas sesiones terminadas (6 semanas, 6 como mucho) más la de hoy, con la altura según la
-/// métrica principal y el color según `BarColor`.
+/// La tira de historial de cada ejercicio: las últimas sesiones terminadas (6 semanas, 6 como mucho)
+/// más la de hoy. Cada barra son las reps hechas, con una raya en el objetivo, sobre una escala común
+/// recortada (decisión del usuario, 2026-12-03; en la PWA, `buildHistoryStripHtml`: la altura era el
+/// e1RM y el color, si se cumplió el objetivo).
 public enum HistoryStrip {
     static let columns = RecentWindow.maxSessions
-    /// Techo de las barras sin lastre cuando la tira las mezcla con lastradas.
-    static let unloadedCeiling = 0.5
+    /// Reps de margen bajo la sesión más baja.
+    static let floorMargin = 2.0
+    /// Recorrido mínimo de la escala, en reps: así 1 rep se ve, pero no llena la barra.
+    static let minimumSpan = 8.0
 
     /// `nil` si no hay ninguna sesión que pintar.
     public static func make(history: [Session], exercise: ExerciseID, current: ExerciseLog, anchor: LocalDate) -> HistoryStripContent? {
@@ -101,64 +130,52 @@ public enum HistoryStrip {
         if hasCurrent { items.append(Item(date: anchor, log: current, isCurrent: true)) }
         guard !items.isEmpty else { return nil }
 
-        var delta: SessionDelta?
-        if hasCurrent, let previous = items.dropLast().last(where: { !$0.log.skipped }) {
-            delta = Self.delta(current: current, previous: previous.log)
-        }
-
         let shown = Array(items.suffix(columns))
-        let real = shown.filter { !$0.log.skipped }
-        let levels = Self.levels(real.map(\.log))
-        var blueLevels: [Double] = []
-        var belowTargetLogs: [ExerciseLog] = []
-        for (item, level) in zip(real, levels) {
-            if BarColor.isBelowTarget(item.log, referenceWeight: current.weight) { belowTargetLogs.append(item.log) } else { blueLevels.append(level) }
+        let range = scale(shown.filter { !$0.log.skipped }.map(\.log))
+        func level(_ reps: Double) -> Double {
+            min(1, max(0, (reps - range.lowerBound) / (range.upperBound - range.lowerBound)))
         }
-        let blueRange = blueLevels.isEmpty ? 0...0 : blueLevels.min()!...blueLevels.max()!
-        let belowTargetScale = BarColor.belowTargetScale(belowTargetLogs)
 
-        var levelIndex = 0
+        var previousWeight: Double?
         let bars = Array(repeating: StripBar(kind: .empty, dateLabel: ""), count: columns - shown.count) + shown.map { item in
             let label = DateText.short(item.date)
             guard !item.log.skipped else { return StripBar(kind: .skipped, dateLabel: label) }
-            let level = levels[levelIndex]
-            levelIndex += 1
-            let color = BarColor.color(item.log, blueRange: blueRange, belowTargetScale: belowTargetScale, referenceWeight: current.weight, blueMetric: level)
-            let height = max(6, Int(jsRound(level * 100)))
-            return StripBar(kind: .session(height: height, color: color, isCurrent: item.isCurrent, detail: detail(item.log)), dateLabel: label)
+            let weight = item.log.weight
+            let changes = previousWeight != weight
+            let session = StripSession(done: level(Double(item.log.totalReps)), target: level(Double(targetReps(item.log))),
+                                       isCurrent: item.isCurrent, weightLabel: changes ? LogText.weight(weight) : nil,
+                                       startsNewWeight: changes && previousWeight != nil, targetReps: targetReps(item.log),
+                                       detail: detail(item.log))
+            previousWeight = weight
+            return StripBar(kind: .session(session), dateLabel: label)
         }
-        return HistoryStripContent(bars: bars, delta: delta)
+        return HistoryStripContent(bars: bars, status: hasCurrent ? status(current) : nil)
     }
 
-    /// "+5 kg" o "+10%": el texto del cambio respecto a la sesión anterior (`ExerciseLog.change`).
-    public static func delta(current: ExerciseLog, previous: ExerciseLog) -> SessionDelta? {
-        switch current.change(from: previous) {
-        case .load(let kilograms):
-            SessionDelta(up: kilograms > 0, label: "\(kilograms > 0 ? "+" : "")\(LogText.weight(kilograms))")
-        case .percent(let percent):
-            SessionDelta(up: percent > 0, label: "\(percent > 0 ? "+" : "")\(percent)%")
-        case nil:
-            nil
+    /// La escala de la tira, en reps: arriba, el mayor de lo hecho y de los objetivos; abajo, 2 reps
+    /// por debajo de la sesión completa más baja (una a medias no la hunde), con un recorrido de 8
+    /// reps como poco y nunca por debajo de 0.
+    public static func scale(_ logs: [ExerciseLog]) -> ClosedRange<Double> {
+        var upper = logs.map { Double(max($0.totalReps, targetReps($0))) }.max() ?? 0
+        let complete = logs.filter { $0.isComplete }.map { Double($0.totalReps) }
+        var lower = min((complete.min() ?? upper) - floorMargin, upper - minimumSpan)
+        if lower < 0 {
+            lower = 0
+            upper = max(upper, minimumSpan)
         }
+        return lower...upper
     }
 
-    /// Nivel 0…1 de cada barra (su altura). Si se mezclan sesiones sin lastre y con lastre, cada
-    /// grupo se normaliza contra su máximo y las lastradas van por encima. (`computeStripLevels`.)
-    public static func levels(_ logs: [ExerciseLog]) -> [Double] {
-        let metrics = logs.map(\.primaryMetric)
-        func ratio(_ metric: Double, _ group: (ExerciseLog) -> Bool) -> Double {
-            let maximum = zip(logs, metrics).filter { group($0.0) }.map(\.1).max() ?? 0
-            return maximum > 0 ? metric / maximum : 0
-        }
-        let loaded: (ExerciseLog) -> Bool = { $0.weight > 0 }
-        let mixed = logs.contains(where: loaded) && !logs.allSatisfy(loaded)
-        guard mixed else { return metrics.map { ratio($0, { _ in true }) } }
-        return zip(logs, metrics).map { log, metric in
-            loaded(log)
-                ? unloadedCeiling + (1 - unloadedCeiling) * ratio(metric, loaded)
-                : unloadedCeiling * ratio(metric, { !loaded($0) })
-        }
+    /// Lo que dice la cabecera: cuánto falta si alguna serie apuntada se queda corta, «cumplido» si
+    /// están todas y ninguna se queda corta, y nada a medias, sin nada apuntado o saltado.
+    public static func status(_ log: ExerciseLog) -> StripStatus? {
+        guard !log.skipped else { return nil }
+        if log.repShortfall > 0 { return .short(log.repShortfall) }
+        return log.isComplete ? .met : nil
     }
+
+    /// Las reps del objetivo de una sesión: series × objetivo.
+    static func targetReps(_ log: ExerciseLog) -> Int { max(0, log.series) * log.targetReps }
 
     /// Detalle de una barra, como la PWA (`buildBarTooltip`): "e1RM 84 kg" y "60 kg · 12·11·10".
     /// Los kilos, como en el resto de la app: con espacio y coma decimal (la PWA ponía "84kg" y

@@ -295,24 +295,8 @@ struct LookBackRulesTests {
     }
 }
 
-@Suite("Cómo cambia una sesión respecto a la anterior")
-struct SessionChangeTests {
-    @Test("las dos con lastre o las dos sin él: el % de la métrica principal")
-    func percent() {
-        let previous = makeLog(weight: 50, series: 3, expected: 10, actual: [10, 10, 10])
-        let current = makeLog(weight: 55, series: 3, expected: 10, actual: [10, 10, 10])
-        #expect(current.change(from: previous) == .percent(10))
-        #expect(previous.change(from: previous) == nil)
-    }
-
-    @Test("una con lastre y la otra no: manda la carga")
-    func load() {
-        let previous = makeLog(weight: 0, series: 3, expected: 10, actual: [10, 10, 10])
-        let current = makeLog(weight: 5, series: 3, expected: 10, actual: [10, 10, 10])
-        #expect(current.change(from: previous) == .load(5))
-        #expect(previous.change(from: current) == .load(-5))
-    }
-
+@Suite("Planificar un log")
+struct LogPlanningTests {
     @Test("planificar un log rellena las series vacías y las que faltan con el objetivo")
     func planning() {
         let log = ExerciseLog(planning: "press_banca", from: LogSeed(series: 3, targetReps: 10, weight: 50, actualReps: [8, nil]))
