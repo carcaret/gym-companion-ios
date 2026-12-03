@@ -22,48 +22,48 @@ a ser de 4). Lo anota cada test.
 
 | Test de la PWA | Test nativo | Notas |
 |---|---|---|
-| `bar-colors.test.js` › computeRepShortfall › todas las series clavan el objetivo → 0 | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › todas superan el objetivo → 0 (no negativo) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › una serie corta → déficit de esa serie | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › mismo total de reps → mismo shortfall (independiente del orden) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › varias cortas → suma de faltantes | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › mezcla superadas y cortas → solo cuentan las cortas | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › series sin rellenar (null) se ignoran — entreno en curso | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeRepShortfall › actual vacío → 0 | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › isGreenBar › objetivo cumplido → nunca verde | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, sin peso de referencia → verde | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, mismo peso que la referencia → verde | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, peso distinto de la referencia → no verde (azul) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › isGreenBar › peso 0 en ambos (corporal) → cuenta como mismo peso | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › única barra azul del grupo → azul vívido (tope), sea cual sea su e1RM | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › mínimo e1RM del grupo azul → suelo | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › máximo e1RM del grupo azul → vívido | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › e1RM intermedio → azul entre suelo y vívido | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › más e1RM relativo al grupo → azul más claro (canal G sube) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › peso distinto de la referencia (aunque no cumpla objetivo) → grupo azul | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › grupo vacío → rango neutro | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › volúmenes distintos → escala por volumen | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › todas empatan en volumen → desempata por e1RM | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › única barra verde del grupo → vívida (tope), por mal que fuera la sesión | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › caso real del jalón: más reps con objetivo más alto → la más vívida | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › un objetivo inflado no da color: manda lo ejecutado | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › más series = más trabajo = más vívida | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › empate de volumen → desempata el pico de la mejor serie (e1RM) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › mismo trabajo y mismo pico → mismo color (empate real) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › monótono: a más volumen relativo, verde más vívido (G sube, nunca baja) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › mismo peso pero objetivo cumplido → grupo azul (el peso no fuerza verde) | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › peso 0 en ambos (corporal) → cuenta como mismo peso → verde | `BarColorTests.swift` |  |
-| `bar-colors.test.js` › computeBarColor — azul vs verde son distinguibles › cumplido es azulado (B alto), no cumplido es verdoso (G domina) | `BarColorTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › todas las series clavan el objetivo → 0 | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › todas superan el objetivo → 0 (no negativo) | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › una serie corta → déficit de esa serie | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › mismo total de reps → mismo shortfall (independiente del orden) | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › varias cortas → suma de faltantes | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › mezcla superadas y cortas → solo cuentan las cortas | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › series sin rellenar (null) se ignoran — entreno en curso | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › computeRepShortfall › actual vacío → 0 | `MetricsTests.swift` |  |
+| `bar-colors.test.js` › isGreenBar › objetivo cumplido → nunca verde | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, sin peso de referencia → verde | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, mismo peso que la referencia → verde | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › isGreenBar › objetivo no cumplido, peso distinto de la referencia → no verde (azul) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › isGreenBar › peso 0 en ambos (corporal) → cuenta como mismo peso | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › única barra azul del grupo → azul vívido (tope), sea cual sea su e1RM | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › mínimo e1RM del grupo azul → suelo | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › máximo e1RM del grupo azul → vívido | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › e1RM intermedio → azul entre suelo y vívido | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › más e1RM relativo al grupo → azul más claro (canal G sube) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — objetivo cumplido (o peso distinto) → AZUL, relativo al grupo azul › peso distinto de la referencia (aunque no cumpla objetivo) → grupo azul | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › grupo vacío → rango neutro | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › volúmenes distintos → escala por volumen | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › buildGreenScale — la intensidad del verde sale del volumen, no del objetivo › todas empatan en volumen → desempata por e1RM | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › única barra verde del grupo → vívida (tope), por mal que fuera la sesión | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › caso real del jalón: más reps con objetivo más alto → la más vívida | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › un objetivo inflado no da color: manda lo ejecutado | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › más series = más trabajo = más vívida | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › empate de volumen → desempata el pico de la mejor serie (e1RM) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › mismo trabajo y mismo pico → mismo color (empate real) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › monótono: a más volumen relativo, verde más vívido (G sube, nunca baja) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › mismo peso pero objetivo cumplido → grupo azul (el peso no fuerza verde) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › peso 0 en ambos (corporal) → cuenta como mismo peso → verde | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `bar-colors.test.js` › computeBarColor — azul vs verde son distinguibles › cumplido es azulado (B alto), no cumplido es verdoso (G domina) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › buildHistoryStripHtml con saltados › pinta la sesión saltada como columna fantasma en su sitio | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildHistoryStripHtml con saltados › el delta "% vs última" ignora la sesión saltada y usa la real previa | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeSessionDelta › de peso corporal a lastrado → sube por la carga, aunque haya menos reps | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeSessionDelta › de lastrado a peso corporal → baja por la carga | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeSessionDelta › los dos a peso corporal → % de reps | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeSessionDelta › los dos lastrados → % de e1RM | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeSessionDelta › sin cambio → null | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeStripLevels › sin mezcla → métrica entre el máximo | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeStripLevels › mezcla sin lastre y lastrado → las lastradas siempre por encima | `HistoryStripTests.swift` |  |
-| `builders.test.js` › computeStripLevels › mezcla: dentro del grupo lastrado manda la proporción de e1RM | `HistoryStripTests.swift` |  |
+| `builders.test.js` › buildHistoryStripHtml con saltados › el delta "% vs última" ignora la sesión saltada y usa la real previa | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeSessionDelta › de peso corporal a lastrado → sube por la carga, aunque haya menos reps | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeSessionDelta › de lastrado a peso corporal → baja por la carga | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeSessionDelta › los dos a peso corporal → % de reps | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeSessionDelta › los dos lastrados → % de e1RM | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeSessionDelta › sin cambio → null | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeStripLevels › sin mezcla → métrica entre el máximo | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeStripLevels › mezcla sin lastre y lastrado → las lastradas siempre por encima | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `builders.test.js` › computeStripLevels › mezcla: dentro del grupo lastrado manda la proporción de e1RM | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › buildHistoryStripHtml con lastre en un ejercicio de peso corporal › primera sesión lastrada → delta en kg hacia arriba y barra actual al máximo | `HistoryStripTests.swift` |  |
 | `builders.test.js` › buildChipValues › centra ventana de 5 alrededor del valor | `HistoryStripTests.swift` |  |
 | `builders.test.js` › buildChipValues › current=1 → borde inferior clampado a 0, desliza hacia arriba | `HistoryStripTests.swift` |  |
@@ -305,13 +305,13 @@ a ser de 4). Lo anota cada test.
 | `metrics.test.js` › computeAvgReps (edge cases) › actual vacío [] → cae al else, retorna expected | `MetricsTests.swift` |  |
 | `metrics.test.js` › computeVolume (edge cases) › series=0 → volumen 0 | `MetricsTests.swift` |  |
 | `metrics.test.js` › computeVolume (edge cases) › reps all null (avgReps=0) → volumen 0 | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › mejora real → devuelve porcentaje positivo | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › bajada real → devuelve porcentaje negativo | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › sin cambio → devuelve null | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › prevMetric = 0 → devuelve null (evita división por cero) | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › prevMetric negativo → devuelve null | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › cambio menor de 0.5% que redondea a 0 → devuelve null | `MetricsTests.swift` |  |
-| `metrics.test.js` › computeSessionDeltaPct › redondeo correcto: 10.5% → 11 | `MetricsTests.swift` |  |
+| `metrics.test.js` › computeSessionDeltaPct › mejora real → devuelve porcentaje positivo | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › bajada real → devuelve porcentaje negativo | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › sin cambio → devuelve null | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › prevMetric = 0 → devuelve null (evita división por cero) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › prevMetric negativo → devuelve null | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › cambio menor de 0.5% que redondea a 0 → devuelve null | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
+| `metrics.test.js` › computeSessionDeltaPct › redondeo correcto: 10.5% → 11 | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `metrics.test.js` › getMaxMetrics › devuelve máximos de volumen y e1RM para un ejercicio | `MetricsTests.swift` |  |
 | `metrics.test.js` › getMaxMetrics › ignora ejercicios que no coinciden | `MetricsTests.swift` |  |
 | `metrics.test.js` › getMaxMetrics › historial vacío → maxVolume=0, maxE1RM=0 | `MetricsTests.swift` |  |
@@ -852,4 +852,4 @@ a ser de 4). Lo anota cada test.
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 765 portados, 64 no aplican, 0 sin portar, de 829.
+**Total:** 725 portados, 104 no aplican, 0 sin portar, de 829.

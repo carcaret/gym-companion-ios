@@ -11,6 +11,9 @@ enum LaunchArgument: String {
     /// Avisos de 10 s: XCUITest espera a que la app se quede quieta, y tras una animación larga
     /// (tirar para sincronizar) el aviso de 2,5 s ya se había ido.
     case longNotices = "-avisos-largos"
+    /// Bocadillos de las gráficas de 10 s: lo mismo que los avisos. Con la máquina del CI cargada,
+    /// entre el toque y la captura pasaban 4 s y el de 3 s ya se había ido (2026-12-03).
+    case longBubbles = "-bocadillos-largos"
 
     func isPresent(in arguments: [String]) -> Bool {
         arguments.contains(rawValue)

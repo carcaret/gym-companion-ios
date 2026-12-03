@@ -27,7 +27,8 @@ final class ScreenshotTests: XCTestCase {
     /// entreno terminado.
     @MainActor
     func testHoy() {
-        let app = XCUIApplication.launchDemo()
+        // El bocadillo de la tira, 10 s: con la máquina cargada, a los 3 s ya no salía en la captura.
+        let app = XCUIApplication.launchDemo(.longBubbles)
         app.tabBars.buttons["Rutinas"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
         capture(app, "10-hoy-selector")
