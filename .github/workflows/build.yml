@@ -47,10 +47,10 @@ jobs:
         run: scripts/ci-gate.sh
 
   core-linux:
+    if: false   # PRUEBA DE DISEÑO (rama diseno-tira): solo las capturas
     # El paquete entero se prueba también en Linux, con la misma imagen que en el NAS: solo
     # AppleAdapters y WatchAdapters, tras `#if canImport`, tocan frameworks de Apple.
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     container: swift:6.3.3
     steps:
@@ -69,11 +69,11 @@ jobs:
         run: swift test
 
   pwa-tests:
+    if: false   # PRUEBA DE DISEÑO (rama diseno-tira): solo las capturas
     # Cada test de la PWA (unitarios y e2e) tiene su gemelo en Swift (mismo describe y nombre) o
     # un motivo en docs/pwa-tests-no-aplican.tsv, y la tabla de docs/paridad.md está al día. Ver
     # CLAUDE.md.
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1]
     env:
       TESTED: ${{ needs.gate.outputs.tested }}
       # Medido el 2026-10-26: unos 230-250 s de tests en cada parte. Cada parte corre sus clases por
@@ -137,53 +137,48 @@ jobs:
         with:
           kind: iphone
 
-      - name: Compilar la app y los tests
+      # PRUEBA DE DISEÑO (ver CLAUDE.md, PR de pruebas visuales): sin tests. Se compila la app y
+      # cada captura sale abriendo la app en la tarjeta con simctl.
+      - name: Compilar la app
         run: |
-          scripts/ci-xcodebuild.sh build.log 40 "app compilada" build-for-testing \
+          scripts/ci-xcodebuild.sh build.log 40 "app compilada" build \
             -project GymCompanion.xcodeproj \
             -scheme GymCompanion \
             -destination "id=$SIM_UDID" \
             -derivedDataPath build \
-            -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO
 
       - name: Esperar al simulador
         run: scripts/ci-simulator.sh wait
 
-      - name: Tests de la app en el simulador
-        if: env.TESTED != 'true'
+      - name: Capturas
         run: |
-          # Primero a una variable: así, si el script falla, falla el paso.
-          classes=$(scripts/ci-ui-selection.sh "${{ matrix.part }}")
-          selection=()
-          while IFS= read -r arg; do selection+=("$arg"); done <<< "$classes"
-          scripts/ci-timeline.sh mark "tests: empiezan"
-          scripts/ci-xcodebuild.sh test.log 60 "tests: terminan" test-without-building \
-            -project GymCompanion.xcodeproj \
-            -scheme GymCompanion \
-            -destination "id=$SIM_UDID" \
-            -derivedDataPath build \
-            -resultBundlePath Tests.xcresult \
-            -retry-tests-on-failure -test-iterations 2 \
-            "${selection[@]}"
+          xcrun simctl status_bar "$SIM_UDID" override --time 9:41 --batteryLevel 100 --batteryState charged
+          xcrun simctl install "$SIM_UDID" build/Build/Products/Debug-iphonesimulator/GymCompanion.app
+          mkdir -p capturas
+          for design in barras historia pilas; do
+            for screen in tarjeta foco; do
+              xcrun simctl launch --terminate-running-process "$SIM_UDID" com.carcaret.gymcompanion \
+                -demo -tira "$design" -pantalla "$screen" > /dev/null
+              sleep 6
+              xcrun simctl io "$SIM_UDID" screenshot "capturas/90-$design-$screen.png"
+            done
+          done
+          ls capturas
 
-      - name: Fin
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: ./.github/actions/simulator-finish
         with:
-          sim-key: ${{ steps.sim.outputs.key }}
-          xcresult: Tests.xcresult
-          title: app (${{ matrix.part }})
-          tests-title: Tests de app (${{ matrix.part }})
-          capturas: capturas-${{ matrix.part }}
-          diagnostico: diagnostico-app-${{ matrix.part }}
+          name: capturas
+          path: capturas
+          if-no-files-found: ignore
 
   watch:
+    if: false   # PRUEBA DE DISEÑO (rama diseno-tira): solo las capturas
     # La app del reloj, con su propio esquema y su simulador (capturas del reloj), y al final los
     # tests del paquete en macOS: este job acaba mucho antes que los del iPhone, y así no hacen
     # falta más de 5 máquinas a la vez.
     needs: gate
-    if: ${{ !cancelled() }}
     runs-on: macos-26
     env:
       TESTED: ${{ needs.gate.outputs.tested }}
@@ -268,9 +263,9 @@ jobs:
         run: swift test
 
   capturas:
+    if: false   # PRUEBA DE DISEÑO (rama diseno-tira): solo las capturas
     # Las capturas de las tres partes y del reloj, juntas en un solo artefacto "capturas".
     needs: [app, watch]
-    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/upload-artifact/merge@v4
@@ -281,6 +276,7 @@ jobs:
         continue-on-error: true   # sin capturas (falló la compilación) no hay nada que juntar
 
   release-build:
+    if: false   # PRUEBA DE DISEÑO (rama diseno-tira): solo las capturas
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que
     # compila en Release) y solo se publica, en el job publish, si todo pasa en master.
     runs-on: macos-26

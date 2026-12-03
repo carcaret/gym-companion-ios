@@ -31,6 +31,10 @@ public struct StripSession: Hashable, Sendable {
     /// Las reps del objetivo (series × objetivo), para VoiceOver.
     public let targetReps: Int
     public let detail: BarDetail
+    /// PRUEBA DE DISEÑO (rama `diseno-tira`): las reps de cada serie y el objetivo de cada una.
+    public var reps: [Int?] = []
+    public var seriesTarget: Int = 0
+    public var weightText: String = ""
 
     public init(done: Double, target: Double, isCurrent: Bool, weightLabel: String?, startsNewWeight: Bool, targetReps: Int, detail: BarDetail) {
         self.done = done
@@ -142,10 +146,13 @@ public enum HistoryStrip {
             guard !item.log.skipped else { return StripBar(kind: .skipped, dateLabel: label) }
             let weight = item.log.weight
             let changes = previousWeight != weight
-            let session = StripSession(done: level(Double(item.log.totalReps)), target: level(Double(targetReps(item.log))),
+            var session = StripSession(done: level(Double(item.log.totalReps)), target: level(Double(targetReps(item.log))),
                                        isCurrent: item.isCurrent, weightLabel: changes ? LogText.weight(weight) : nil,
                                        startsNewWeight: changes && previousWeight != nil, targetReps: targetReps(item.log),
                                        detail: detail(item.log))
+            session.reps = item.log.seriesReps
+            session.seriesTarget = item.log.targetReps
+            session.weightText = LogText.weight(weight)
             previousWeight = weight
             return StripBar(kind: .session(session), dateLabel: label)
         }
