@@ -59,6 +59,14 @@ struct HistoryStripView: View {
                     .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         if selection.selected == index { bubble(bar) }
                     }
+                // La raya del objetivo, una marca más y no del overlay: así el bocadillo queda encima.
+                if let session = bar.session {
+                    RectangleMark(x: .value("Sesión", Self.key(index)), y: .value("Altura", session.target),
+                                  width: .inset(2), height: .fixed(Self.targetThickness))
+                        .foregroundStyle(Theme.text)
+                        .opacity(opacity(index))
+                        .accessibilityHidden(true)
+                }
             }
         }
         .chartXScale(domain: keys)
@@ -82,13 +90,9 @@ struct HistoryStripView: View {
                     let plot = geometry[anchor]
                     currentOutline(proxy, plot)
                         .allowsHitTesting(false)
-                    // Con un bocadillo abierto, las rayas, el peso y la separación se van: el overlay
-                    // va encima de las anotaciones y lo taparían, y el bocadillo ya dice el peso y las
-                    // reps. (Con la raya como `RectangleMark`, la captura 15 del 2026-12-03 salió sin
-                    // bocadillo.)
+                    // Con un bocadillo abierto, el peso y la separación se van: el overlay va encima de
+                    // las anotaciones y lo taparían, y el bocadillo ya dice el peso.
                     if selection.selected == nil {
-                        targets(proxy, plot)
-                            .allowsHitTesting(false)
                         weights(proxy, plot)
                             .allowsHitTesting(false)
                     }
@@ -112,18 +116,6 @@ struct HistoryStripView: View {
                 .stroke(Theme.text.opacity(0.6), lineWidth: 1)
                 .frame(width: columnWidth(plot) - 4, height: plot.height - top)
                 .position(x: plot.minX + x, y: plot.minY + (top + plot.height) / 2)
-        }
-    }
-
-    /// La raya del objetivo de cada sesión, del ancho de su barra.
-    private func targets(_ proxy: ChartProxy, _ plot: CGRect) -> some View {
-        ForEach(Array(strip.bars.enumerated()), id: \.offset) { index, bar in
-            if let session = bar.session, let x = proxy.position(forX: Self.key(index)), let y = proxy.position(forY: session.target) {
-                Rectangle()
-                    .fill(Theme.text)
-                    .frame(width: columnWidth(plot) - 4, height: Self.targetThickness)
-                    .position(x: plot.minX + x, y: plot.minY + y)
-            }
         }
     }
 
