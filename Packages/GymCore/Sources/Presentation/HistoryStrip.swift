@@ -153,11 +153,12 @@ public enum HistoryStrip {
     }
 
     /// La escala de la tira, en reps: arriba, el mayor de lo hecho y de los objetivos; abajo, 2 reps
-    /// por debajo de la sesión completa más baja (una a medias no la hunde), con un recorrido de 8
-    /// reps como poco y nunca por debajo de 0.
+    /// por debajo de lo más bajo (hecho o raya) de las sesiones completas (una a medias no lo hunde),
+    /// con un recorrido de 8 reps como poco y nunca por debajo de 0.
     public static func scale(_ logs: [ExerciseLog]) -> ClosedRange<Double> {
         var upper = logs.map { Double(max($0.totalReps, targetReps($0))) }.max() ?? 0
-        let complete = logs.filter { $0.isComplete }.map { Double($0.totalReps) }
+        // Lo más bajo de cada sesión completa, lo hecho o su raya: así la raya nunca cae bajo el suelo.
+        let complete = logs.filter { $0.isComplete }.map { Double(min($0.totalReps, targetReps($0))) }
         var lower = min((complete.min() ?? upper) - floorMargin, upper - minimumSpan)
         if lower < 0 {
             lower = 0

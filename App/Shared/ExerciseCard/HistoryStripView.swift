@@ -59,6 +59,14 @@ struct HistoryStripView: View {
                     .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         if selection.selected == index { bubble(bar) }
                     }
+                // La raya del objetivo, una marca más y no del overlay: así el bocadillo queda encima.
+                if let session = bar.session {
+                    RectangleMark(x: .value("Sesión", Self.key(index)), y: .value("Altura", session.target),
+                                  width: .inset(2), height: .fixed(Self.targetThickness))
+                        .foregroundStyle(Theme.text)
+                        .opacity(opacity(index))
+                        .accessibilityHidden(true)
+                }
             }
         }
         .chartXScale(domain: keys)
@@ -82,10 +90,12 @@ struct HistoryStripView: View {
                     let plot = geometry[anchor]
                     currentOutline(proxy, plot)
                         .allowsHitTesting(false)
-                    targets(proxy, plot)
-                        .allowsHitTesting(false)
-                    weights(proxy, plot)
-                        .allowsHitTesting(false)
+                    // Con un bocadillo abierto, el peso y la separación se van: lo taparían, y el
+                    // bocadillo ya dice el peso.
+                    if selection.selected == nil {
+                        weights(proxy, plot)
+                            .allowsHitTesting(false)
+                    }
                     // Un toque normal: no compite con el desplazamiento de la lista.
                     Rectangle().fill(.clear).contentShape(.rect)
                         .onTapGesture { location in tap(proxy.value(atX: location.x - plot.minX, as: String.self)) }
@@ -109,19 +119,6 @@ struct HistoryStripView: View {
         }
     }
 
-    /// La raya del objetivo de cada sesión, del ancho de su barra.
-    private func targets(_ proxy: ChartProxy, _ plot: CGRect) -> some View {
-        ForEach(Array(strip.bars.enumerated()), id: \.offset) { index, bar in
-            if let session = bar.session, let x = proxy.position(forX: Self.key(index)), let y = proxy.position(forY: session.target) {
-                Rectangle()
-                    .fill(Theme.text)
-                    .frame(width: columnWidth(plot) - 4, height: Self.targetThickness)
-                    .position(x: plot.minX + x, y: plot.minY + y)
-                    .opacity(opacity(index))
-            }
-        }
-    }
-
     /// El peso encima de la primera sesión y de cada una donde cambia, y una línea fina entre la
     /// barra de antes y la del peso nuevo.
     private func weights(_ proxy: ChartProxy, _ plot: CGRect) -> some View {
@@ -131,6 +128,7 @@ struct HistoryStripView: View {
                     .scaledFont(11)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize()
+                    .accessibilityHidden(true)  // ya lo dice cada barra
                     .position(x: plot.minX + x, y: plot.minY - Self.weightRowHeight / 2)
                 if session.startsNewWeight {
                     Rectangle()

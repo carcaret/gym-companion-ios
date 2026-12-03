@@ -166,6 +166,11 @@ struct StripScaleTests {
         #expect(HistoryStrip.scale([done(30, 9, [9, 9, 9, 9]), done(30, 9, [9, nil, nil, nil])]) == 28...36)
     }
 
+    @Test("una raya por debajo de lo hecho también cabe en la escala")
+    func targetBelowDone() {
+        #expect(HistoryStrip.scale([done(20, 8, [12, 12, 12])]) == 22...36)
+    }
+
     @Test("el suelo nunca baja de 0, y el recorrido sigue siendo de 8")
     func neverBelowZero() {
         #expect(HistoryStrip.scale([done(10, 3, [3])]) == 0...8)
@@ -212,6 +217,18 @@ struct StripScaleTests {
         let today = try #require(session(strip.bars.last))
         #expect(today.weightLabel == nil)
         #expect(!today.startsNewWeight)
+    }
+
+    @Test("un cambio de peso con una saltada en medio se marca en la sesión del peso nuevo")
+    func skippedThenNewWeight() throws {
+        let sessions = history([
+            ("2026-11-11", done(28, 12, [12, 11, 9, 8])),
+            ("2026-11-18", log(series: 4, expected: 12, actual: [nil, nil, nil, nil], weight: 0, skipped: true)),
+        ])
+        let strip = try #require(HistoryStrip.make(history: sessions, exercise: "press", current: done(30, 9, [9, 8, 7, 8]), anchor: day("2026-11-25")))
+        let today = try #require(session(strip.bars.last))
+        #expect(today.weightLabel == "30 kg")
+        #expect(today.startsNewWeight)
     }
 
     @Test("una sola sesión: barra y raya dentro de la escala")
