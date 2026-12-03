@@ -12,6 +12,7 @@ struct SeriesCellView: View {
     let index: Int
     let targetReps: Int
     let onTap: (() -> Void)?
+    var showsLabel = true  // PRUEBA DE DISEÑO
 
     var body: some View {
         // Se toca la celda entera, con su «S1»: así la zona de toque pasa de 44 pt sin que la
@@ -36,7 +37,7 @@ struct SeriesCellView: View {
 
     private var cellContent: some View {
         VStack(spacing: 3) {
-            Text(cell.label).scaledFont(11).foregroundStyle(Theme.textSecondary)
+            if showsLabel { Text(cell.label).scaledFont(11).foregroundStyle(Theme.textSecondary) }
             valueText
         }
     }
