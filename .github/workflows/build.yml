@@ -93,6 +93,8 @@ jobs:
     needs: gate
     if: ${{ !cancelled() }}
     runs-on: macos-26
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -185,6 +187,8 @@ jobs:
     needs: gate
     if: ${{ !cancelled() }}
     runs-on: macos-26
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
+    timeout-minutes: 30
     env:
       TESTED: ${{ needs.gate.outputs.tested }}
     steps:
