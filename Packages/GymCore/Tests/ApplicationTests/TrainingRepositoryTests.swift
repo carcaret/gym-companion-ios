@@ -193,17 +193,114 @@ struct TrainingRepositoryTests {
         #expect(await repository.status == SyncStatus(state: .ok, conflict: false))
     }
 
-    @Test("configurar GitHub con datos locales los sube, como la PWA")
+    // Revisión del 2026-12-05 (I2): antes subía encima del sha que acababa de pedir, sin mirar qué
+    // había, y este test lo daba por bueno («los sube, como la PWA»).
+    @Test("I2: configurar GitHub con datos locales y otros en GitHub no pisa nada: abre el conflicto")
     func configureWithData() async throws {
         let harness = SyncHarness(remote: F.base, configured: false)
         let repository = harness.repository()
         _ = try await repository.start()
         try await repository.update(F.finishedWorkout())
 
-        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .uploading)
-        await repository.nextAutoSave()
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .conflict)
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await harness.remote.data == F.base)
+        #expect(await harness.savedLocally == F.finishedWorkout())
+        #expect(await repository.status == SyncStatus(state: .pending, conflict: true))
+        // Y no se sube solo después.
+        #expect(await repository.synchronize() == .nothing)
+        try await repository.update(F.adding(Exercise(id: "dominadas", name: "Dominadas"), to: F.finishedWorkout()))
+        await repository.flush()
+        #expect(await harness.remote.pushAttempts == 0)
+    }
+
+    @Test("configurar GitHub con datos locales y sin el fichero en GitHub los sube y lo crea")
+    func configureWithDataCreates() async throws {
+        let harness = SyncHarness(remote: nil, configured: false)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        try await repository.update(F.finishedWorkout())
+
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .uploaded)
         #expect(await harness.remote.data == F.finishedWorkout())
-        #expect(await repository.status.state == .ok)
+        #expect(await harness.remote.pushes.first?.replacing == nil)
+        #expect(await repository.status == SyncStatus(state: .ok))
+    }
+
+    @Test("configurar GitHub con datos locales y lo mismo en GitHub: al día sin subir nada")
+    func configureWithSameData() async throws {
+        let harness = SyncHarness(remote: F.base, configured: false)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .uploaded)
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await harness.hasPendingUpload == false)
+        #expect(await harness.settings.settings.version == RemoteVersion("sha_remote"))
+        #expect(await repository.status == SyncStatus(state: .ok))
+    }
+
+    @Test("configurar GitHub con datos locales durante el entreno no sube nada: espera a terminarlo")
+    func configureDuringWorkout() async throws {
+        let harness = SyncHarness(local: F.activeWorkout(), remote: nil, configured: false)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .waitingForWorkout)
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await repository.status == SyncStatus(state: .pending, waitingForWorkout: true))
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .uploaded)
+        #expect(await harness.remote.data == F.finishedWorkout())
+    }
+
+    @Test("configurar GitHub con la app vacía y sin el fichero en GitHub lo crea con lo del iPhone")
+    func configureFreshCreates() async throws {
+        let harness = SyncHarness(local: nil, remote: nil, configured: false)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .uploaded)
+        #expect(await harness.remote.data == TrainingData())
+        #expect(await repository.status == SyncStatus(state: .ok))
+    }
+
+    // Revisión del 2026-12-05 (C1): un cambio sin GitHub configurado deja algo pendiente; configurar
+    // sin poder bajar decía «al día» y, al volver la red, se subían los datos iniciales encima del
+    // db.json de verdad.
+    @Test("C1: con la app vacía, algo pendiente y la bajada fallida, al volver la red no pisa GitHub: conflicto")
+    func configureFreshPendingNeverOverwrites() async throws {
+        var touched = TrainingData()
+        touched.routines[0].name = "Renombrada"
+        #expect(touched.isEmpty)
+        let harness = SyncHarness(local: touched, remote: F.finishedWorkout(), configured: false, pending: true)
+        let repository = harness.repositoryWithoutTimer()
+        _ = try await repository.start()
+        await harness.remote.fail(fetch: .unreachable, push: .unreachable)
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .downloadFailed)
+        #expect(await repository.status.state == .unverified)
+
+        await harness.remote.fail()
+        _ = await repository.synchronize()
+        await repository.flush()
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await harness.remote.data == F.finishedWorkout())
+        #expect(await repository.status.conflict)
+        #expect(await harness.savedLocally == touched)
+    }
+
+    @Test("C1: con la bajada fallida y un entreno apuntado después, tampoco pisa GitHub")
+    func configureFreshThenWorkoutNeverOverwrites() async throws {
+        let harness = SyncHarness(local: nil, remote: F.finishedWorkout(), configured: false)
+        let repository = harness.repositoryWithoutTimer()
+        _ = try await repository.start()
+        await harness.remote.fail(fetch: .unreachable, push: .unreachable)
+        #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .downloadFailed)
+        var data = TrainingData()
+        data.history = [Session(date: F.today, routineID: "DIA1", completed: true)]
+        _ = try await repository.saveAndUpload(data)
+
+        await harness.remote.fail()
+        _ = await repository.synchronize()
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await harness.remote.data == F.finishedWorkout())
+        #expect(await repository.status.conflict)
     }
 
     @Test("cambiar de repositorio olvida el sha del anterior")
@@ -219,7 +316,7 @@ struct TrainingRepositoryTests {
         #expect(await harness.remote.pushes.first?.replacing == RemoteVersion("sha_otro_repo"))
     }
 
-    @Test("configurar con la app recién instalada y GitHub caído deja la configuración guardada")
+    @Test("configurar con la app recién instalada y GitHub caído deja la configuración guardada, sin comprobar")
     func configureFreshOffline() async throws {
         let harness = SyncHarness(local: nil, configured: false)
         let repository = harness.repository()
@@ -228,6 +325,97 @@ struct TrainingRepositoryTests {
         #expect(try await repository.configure(SyncFixtures.location, token: SyncFixtures.token) == .downloadFailed)
         #expect(await harness.settings.settings.location == SyncFixtures.location)
         #expect(await harness.remote.pushAttempts == 0)
+        // No dice «al día»: no se ha podido comparar.
+        #expect(await repository.status == SyncStatus(state: .unverified))
+    }
+
+    // MARK: - El sha y el conflicto sobreviven a cerrar la app (revisión del 2026-12-05, I1)
+
+    @Test("I1: con cambios pendientes y GitHub cambiado mientras la app estaba cerrada, conflicto, no pisa")
+    func pendingAfterRemoteChange() async throws {
+        let harness = SyncHarness(local: F.finishedWorkout(), remote: F.base, pending: true)
+        await harness.remote.replace(with: F.adding(Exercise(id: "a_mano", name: "A mano")), version: "sha_a_mano")
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(await repository.synchronize() == .failed)
+        #expect(await harness.remote.data == F.adding(Exercise(id: "a_mano", name: "A mano")))
+        #expect(await repository.status == SyncStatus(state: .pending, conflict: true))
+    }
+
+    @Test("I1: un conflicto abierto sigue al reabrir la app: no se sube nada hasta que se elija")
+    func conflictSurvivesRestart() async throws {
+        let harness = SyncHarness()
+        await harness.remote.fail(push: .conflict)
+        let first = harness.repositoryWithoutTimer()
+        _ = try await first.start()
+        #expect(try await first.saveAndUpload(F.finishedWorkout()) == .conflict)
+
+        // iOS cierra la app; GitHub vuelve a aceptar subidas.
+        await harness.remote.fail()
+        let second = harness.repository()
+        _ = try await second.start()
+        #expect(await second.status == SyncStatus(state: .pending, conflict: true))
+        #expect(await second.synchronize() == .nothing)
+        try await second.update(F.adding(Exercise(id: "dominadas", name: "Dominadas"), to: F.finishedWorkout()))
+        await second.flush()
+        #expect(try await second.saveAndUpload(F.finishedWorkout()) == .conflict)
+        #expect(await harness.remote.pushes.isEmpty)
+        #expect(await harness.remote.data == F.base)
+
+        #expect(await second.keepLocal() == .uploaded)
+        #expect(await harness.remote.data == F.finishedWorkout())
+        #expect(await second.status == SyncStatus(state: .ok))
+        #expect(await harness.settings.settings.hasConflict == false)
+    }
+
+    @Test("la versión conocida se guarda en sync.json al subir y al bajar")
+    func versionPersisted() async throws {
+        let harness = SyncHarness()
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .uploaded)
+        let uploaded = await harness.remote.version
+        #expect(await harness.settings.settings.version == uploaded)
+
+        await harness.remote.replace(with: F.adding(Exercise(id: "dominadas", name: "Dominadas")), version: "sha_nuevo")
+        _ = await repository.synchronize()
+        #expect(await harness.settings.settings.version == RemoteVersion("sha_nuevo"))
+    }
+
+    @Test("sin versión conocida arranca «sin comprobar» y queda al día al comparar con GitHub")
+    func unverifiedUntilCompared() async throws {
+        let harness = SyncHarness(synced: false)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(await repository.status == SyncStatus(state: .unverified))
+        await harness.remote.fail(fetch: .unreachable)
+        #expect(await repository.synchronize() == .nothing)
+        #expect(await repository.status == SyncStatus(state: .unverified))
+        await harness.remote.fail()
+        #expect(await repository.synchronize() == .nothing)
+        #expect(await repository.status == SyncStatus(state: .ok))
+        #expect(await harness.settings.settings.version == RemoteVersion("sha_remote"))
+    }
+
+    // Revisión del 2026-12-05: un 409/422 que no es de versión (una rama protegida) deja el
+    // conflicto; se sale sin perder lo local cambiando la rama en los ajustes.
+    @Test("conflicto → Subir local que vuelve a chocar: sigue el conflicto y lo del iPhone se queda")
+    func keepLocalRejected() async throws {
+        let harness = SyncHarness()
+        await harness.remote.fail(push: .conflict)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        _ = try await repository.saveAndUpload(F.finishedWorkout())
+        #expect(await repository.keepLocal() == .conflict)
+        #expect(await repository.status == SyncStatus(state: .pending, conflict: true))
+        #expect(await harness.savedLocally == F.finishedWorkout())
+        #expect(await harness.settings.settings.hasConflict)
+
+        await harness.remote.fail()
+        await harness.remote.replace(with: F.finishedWorkout(), version: "sha_otra_rama")
+        let other = SyncLocation(repository: "u/r", branch: "otra", path: "db.json")
+        #expect(try await repository.configure(other, token: SyncFixtures.token) == .uploaded)
+        #expect(await repository.status == SyncStatus(state: .ok))
     }
 
     // MARK: - Volver a tener red o volver a la app

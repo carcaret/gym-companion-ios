@@ -107,6 +107,8 @@ public final class SyncModel {
         case .pending: SyncText.uploadFailed
         case .ok: SyncText.synced
         case .disabled: SyncText.notConfigured
+        // No se pudo ni mirar qué hay en GitHub.
+        case .unverified: SyncText.downloadFailed
         }
     }
 
@@ -117,6 +119,7 @@ public final class SyncModel {
         case .pending where status.waitingForWorkout: SyncText.waitingForWorkout.text
         case .pending: SyncText.pendingStatus
         case .ok: SyncText.synced.text
+        case .unverified: SyncText.unverifiedStatus
         case .disabled: SyncText.notConfigured.text
         }
     }
@@ -125,7 +128,7 @@ public final class SyncModel {
         switch status.state {
         case .disabled: .configure
         case .pending where status.conflict: .resolveConflict
-        case .ok, .pending: .syncNow
+        case .ok, .pending, .unverified: .syncNow
         }
     }
 
@@ -165,7 +168,9 @@ public final class SyncModel {
         case .uploaded: notice = SyncText.uploaded
         case .unreachable: notice = SyncText.offline
         case .notConfigured: notice = SyncText.notConfigured
-        case .conflict, .failed: notice = SyncText.uploadFailed
+        // Vuelve a chocar con la versión recién leída: GitHub no deja escribir ahí (una rama protegida).
+        case .conflict: notice = SyncText.writeRejected
+        case .failed: notice = SyncText.uploadFailed
         }
         await refresh()
     }
@@ -221,8 +226,10 @@ public final class SyncModel {
                 app.replace(with: remote)
                 notice = SyncText.remoteApplied
             case .downloadFailed: notice = SyncText.downloadFailed
+            // GitHub tiene otros datos: se elige al momento (antes se subían encima sin preguntar).
+            case .conflict: isConflictPresented = true
             // Lo que pase con la subida lo dice el indicador.
-            case .uploading: break
+            case .uploaded, .uploadFailed, .waitingForWorkout: break
             }
         } catch {
             notice = SyncText.configureFailed

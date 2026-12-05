@@ -232,20 +232,35 @@ struct SyncCanonicalTests {
         #expect(await harness.savedLocally == F.base)
     }
 
+    // Cambiado en la revisión de la sincronización del 2026-12-05 (lo decidido en la app gemela,
+    // bread-companion-ios 6ca3760): sin sha, la PWA pedía el actual y subía encima, y eso pisaba lo
+    // que hubiera en GitHub. Ahora el GET sigue poblando el sha, pero antes de subir se mira qué
+    // hay: con lo mismo no hace falta el PUT; con otra cosa, conflicto.
     @Test("Canónico M: needsUpload=true sin sha → GET pobla sha antes del PUT")
     func canonicalM() async throws {
-        let harness = SyncHarness(remoteVersion: "sha_from_get", pending: true)
+        let harness = SyncHarness(remoteVersion: "sha_from_get", pending: true, synced: false)
         let repository = harness.repository()
         _ = try await repository.start()
         #expect(await repository.synchronize() == .uploaded)
         #expect(await repository.status.state == .ok)
         #expect(await harness.remote.fetches == 1)
-        #expect(await harness.remote.pushes.first?.replacing == RemoteVersion("sha_from_get"))
+        #expect(await harness.remote.pushAttempts == 0)
+        #expect(await harness.settings.settings.version == RemoteVersion("sha_from_get"))
+        #expect(await harness.hasPendingUpload == false)
+
+        // Con otra cosa en GitHub, no pisa: conflicto.
+        let other = SyncHarness(local: F.finishedWorkout(), pending: true, synced: false)
+        let second = other.repository()
+        _ = try await second.start()
+        #expect(await second.synchronize() == .failed)
+        #expect(await other.remote.pushAttempts == 0)
+        #expect(await other.remote.data == F.base)
+        #expect(await second.status == SyncStatus(state: .pending, conflict: true))
     }
 
     @Test("Canónico N: sin sha + GET falla → no hay PUT, queda en pending")
     func canonicalN() async throws {
-        let harness = SyncHarness(pending: true)
+        let harness = SyncHarness(pending: true, synced: false)
         await harness.remote.fail(fetch: .unreachable, push: .unreachable)
         let repository = harness.repository()
         _ = try await repository.start()

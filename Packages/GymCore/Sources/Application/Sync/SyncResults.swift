@@ -21,10 +21,16 @@ public enum DownloadResult: Hashable, Sendable {
 public enum ConfigureResult: Hashable, Sendable {
     /// La app estaba vacía: se han bajado los datos de GitHub.
     case downloaded(TrainingData)
-    /// La app estaba vacía y no se pudo bajar nada (se queda configurada).
+    /// La app estaba vacía y no se pudo bajar nada (se queda configurada, sin comprobar).
     case downloadFailed
-    /// Había datos locales: se suben, como hacía la PWA.
-    case uploading
+    /// Los datos del iPhone ya están en GitHub (subidos, o GitHub ya tenía lo mismo).
+    case uploaded
+    /// GitHub tiene otros datos: el usuario elige cuáles se quedan (la PWA subía los locales encima).
+    case conflict
+    /// No se pudieron subir: siguen pendientes.
+    case uploadFailed
+    /// Hay un entreno en curso: lo del iPhone se sube (o se compara) al terminarlo.
+    case waitingForWorkout
 }
 
 public enum SyncOutcome: Hashable, Sendable {
