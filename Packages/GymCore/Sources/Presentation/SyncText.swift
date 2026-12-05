@@ -10,6 +10,9 @@ public enum SyncText {
     public static let configureLabel = "Configurar GitHub…"
     public static let settingsLabel = "Ajustes de sincronización…"
     public static let pendingStatus = "Hay cambios pendientes de subir a GitHub"
+    /// Configurada, pero sin haber podido comparar con GitHub (revisión del 2026-12-05: antes decía
+    /// «Sincronizado» sin haber bajado ni subido nada).
+    public static let unverifiedStatus = "Sin comprobar con GitHub"
 
     // Avisos (2026-10-27, con la aprobación del usuario: de los de la PWA quedan solo los que
     // dicen algo que no se ve; lo demás lo dicen los botones, el formulario o el indicador)
@@ -23,6 +26,11 @@ public enum SyncText {
     public static let uploadFailed = Notice("No se pudo subir a GitHub — sigue pendiente", .error)
     public static let downloadFailed = Notice("No se pudo descargar de GitHub", .error)
     public static let configureFailed = Notice("No se pudo guardar la configuración", .error)
+    /// «Usar los de este iPhone» vuelve a chocar con la versión recién leída: no es otra versión, es
+    /// que GitHub no deja escribir ahí (una rama protegida). Se sale cambiando la rama en los
+    /// ajustes (revisión del 2026-12-05).
+    public static let writeRejected = Notice(
+        "GitHub no deja guardar en esa rama. Revisa que no esté protegida o elige otra. Los datos de este iPhone no se pierden.", .error)
 
     // «Sustituir por los datos de GitHub» (2026-10-27; antes «Descargar de GitHub» con el
     // «¿Continuar?» del `confirm()` de la PWA)

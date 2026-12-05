@@ -36,16 +36,19 @@ struct SyncIndicator: View {
         switch sync.status.state {
         case .ok: "checkmark.icloud"
         case .pending: sync.status.conflict ? "exclamationmark.icloud" : "icloud.and.arrow.up"
+        // Configurada, pero sin haber podido comparar con GitHub: ni la marca de al día ni la flecha
+        // de pendiente.
+        case .unverified: "icloud"
         case .disabled: "icloud.slash"
         }
     }
 
-    /// Verde sincronizado, dorado pendiente, gris sin configurar (`.sync-indicator`).
+    /// Verde sincronizado, dorado pendiente, gris sin configurar o sin comprobar (`.sync-indicator`).
     private var color: Color {
         switch sync.status.state {
         case .ok: Theme.green
         case .pending: Theme.gold
-        case .disabled: Theme.textSecondary
+        case .unverified, .disabled: Theme.textSecondary
         }
     }
 

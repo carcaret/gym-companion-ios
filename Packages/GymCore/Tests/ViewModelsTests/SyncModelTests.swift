@@ -295,6 +295,49 @@ struct SyncModelTests {
         #expect(await harness.credentials.token == "ghp_x")
     }
 
+    // Revisión del 2026-12-05 (I2): antes subía lo del iPhone encima de lo de GitHub sin preguntar.
+    @Test("configurar con datos en el iPhone y otros en GitHub abre la elección al momento y no pisa nada")
+    func configureConflict() async {
+        let harness = SyncHarness(configured: false)
+        let (app, sync) = await models(harness)
+        await app.update(F.finishedWorkout())
+        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x")
+        #expect(sync.isConflictPresented)
+        #expect(sync.status.conflict)
+        #expect(await harness.remote.data == F.base)
+        #expect(app.data == F.finishedWorkout())
+    }
+
+    // Revisión del 2026-12-05 (C1): antes decía «Sincronizado con GitHub» sin haber comparado nada.
+    @Test("configurar con la app vacía sin poder bajar lo dice y la nube no dice que está sincronizado")
+    func configureUnverified() async {
+        let harness = SyncHarness(local: nil, configured: false)
+        await harness.remote.fail(fetch: .unauthorized)
+        let (_, sync) = await models(harness)
+        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x")
+        #expect(sync.notice == SyncText.downloadFailed)
+        #expect(sync.statusText == SyncText.unverifiedStatus)
+        #expect(sync.menuAction == .syncNow)
+        #expect(!sync.indicatorPulses)
+    }
+
+    // Revisión del 2026-12-05: el 409/422 que vuelve a salir con la versión recién leída es que
+    // GitHub no deja escribir ahí (una rama protegida).
+    @Test("conflicto → Subir local que vuelve a chocar: lo dice, sigue el conflicto y lo del iPhone se queda")
+    func keepLocalRejected() async {
+        let harness = SyncHarness()
+        await harness.remote.fail(push: .conflict)
+        let (app, sync) = await models(harness)
+        _ = await app.finishWorkout(F.finishedWorkout())
+        await sync.refresh()
+        sync.resolveConflict()
+        await sync.keepLocal()
+        #expect(sync.notice == SyncText.writeRejected)
+        #expect(sync.status.conflict)
+        #expect(sync.menuAction == .resolveConflict)
+        #expect(app.data == F.finishedWorkout())
+    }
+
     // Antes enseñaba el texto interno del error (2026-10-27).
     @Test("configurar sin poder guardar (el Llavero) lo dice con palabras de la app")
     func configureFails() async {
@@ -392,10 +435,21 @@ struct SyncPullToRefreshTests {
     @Test("sin red dice que hay cambios pendientes")
     func offline() async {
         let harness = SyncHarness(pending: true)
-        await harness.remote.fail(fetch: .unreachable)
+        await harness.remote.fail(fetch: .unreachable, push: .unreachable)
         let (_, sync) = await models(harness)
         await sync.pullToRefresh()
         // Antes «Hay cambios pendientes…» (2026-10-27): se pidió subir y no se pudo, es un error.
         #expect(sync.notice == SyncText.uploadFailed)
+    }
+
+    // Revisión del 2026-12-05: sin haber podido comparar con GitHub no dice «Sincronizado».
+    @Test("sin poder comparar con GitHub dice que no se pudo descargar")
+    func unverified() async {
+        let harness = SyncHarness(synced: false)
+        await harness.remote.fail(fetch: .unreachable)
+        let (_, sync) = await models(harness)
+        await sync.pullToRefresh()
+        #expect(sync.status.state == .unverified)
+        #expect(sync.notice == SyncText.downloadFailed)
     }
 }

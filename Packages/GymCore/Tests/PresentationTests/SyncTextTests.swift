@@ -27,6 +27,23 @@ struct SyncTextTests {
         #expect(!SyncText.downloadWarning.contains("¿Continuar?"))
     }
 
+    // Revisión del 2026-12-05: «Al día» solo tras bajar o subir de verdad; si no se pudo comparar
+    // con GitHub, lo dice.
+    @Test("configurada pero sin haber podido comparar con GitHub, no dice que está sincronizada")
+    func unverified() {
+        #expect(SyncText.unverifiedStatus == "Sin comprobar con GitHub")
+        #expect(SyncText.unverifiedStatus != SyncText.synced.text)
+    }
+
+    // Revisión del 2026-12-05: «Usar los de este iPhone» que vuelve a chocar con la versión recién
+    // leída no es otra versión: GitHub no deja escribir ahí (una rama protegida).
+    @Test("si GitHub no deja guardar en la rama, lo dice, qué revisar y que no se pierde nada")
+    func writeRejected() {
+        #expect(SyncText.writeRejected == Notice(
+            "GitHub no deja guardar en esa rama. Revisa que no esté protegida o elige otra. Los datos de este iPhone no se pierden.", .error))
+        #expect(!SyncText.writeRejected.text.contains(where: \.isNumber) && !SyncText.writeRejected.text.contains("db.json"))
+    }
+
     @Test("los fallos se avisan como error y los éxitos como éxito")
     func kinds() {
         #expect(SyncText.uploadFailed.kind == .error)

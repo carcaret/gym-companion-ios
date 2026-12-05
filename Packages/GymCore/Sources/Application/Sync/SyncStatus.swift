@@ -2,6 +2,9 @@
 public enum SyncState: Hashable, Sendable {
     /// GitHub sin configurar.
     case disabled
+    /// Configurada, pero aún sin haber podido comparar con GitHub (falló la bajada al configurar, o
+    /// no se conoce la versión de GitHub y aún no se ha podido mirar): no está «al día».
+    case unverified
     /// Todo subido.
     case ok
     /// Hay cambios sin subir (o subiéndose).
