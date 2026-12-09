@@ -10,6 +10,7 @@ struct ExerciseCardView: View {
     let card: ExerciseCard
     let toggle: () -> Void
     var actions: CardActions?
+    @Environment(\.stripDesign) private var design  // PRUEBA DE DISEÑO
 
     struct CardActions {
         let adjust: (LogParameter, Int) -> Void
@@ -56,8 +57,11 @@ struct ExerciseCardView: View {
     @ViewBuilder
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let strip = card.strip {
-                HistoryStripView(strip: strip).padding(.bottom, 10)
+            if let strip = card.strip, design != .historia {
+                Group {
+                    if design == .pilas { HistoryPillsView(strip: strip) } else { HistoryStripView(strip: strip) }
+                }
+                .padding(.bottom, 10)
                 divider
             }
             // Sin hueco entre filas: cada zona de toque de 44 pt ya deja 8 pt entre los círculos de
@@ -70,12 +74,16 @@ struct ExerciseCardView: View {
             .padding(.vertical, 10)
             divider
             VStack(alignment: .leading, spacing: 8) {
+                if design == .historia {
+                    SeriesHistoryView(card: card, onTap: actions.map { a in { a.focusSeries($0) } })
+                } else {
                 Text(TodayText.seriesSectionLabel).sectionLabelStyle()
                 HStack(spacing: 6) {
                     ForEach(Array(card.cells.enumerated()), id: \.offset) { series, cell in
                         SeriesCellView(cell: cell, index: series, targetReps: card.targetReps,
                                        onTap: actions.map { a in { a.focusSeries(series) } })
                     }
+                }
                 }
                 if !card.chips.isEmpty, let actions, let focused = card.cells.firstIndex(where: \.isFocused) {
                     HStack(spacing: 6) {

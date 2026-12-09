@@ -32,7 +32,10 @@ struct GymCompanionApp: App {
         WindowGroup {
             RootView(root: root)
                 .dismissesKeyboardOnTapOutside()
-                .task { await lifecycle.launch() }
+                .task {
+                    await lifecycle.launch()
+                    await DesignScreen.launch?.open(in: root)  // PRUEBA DE DISEÑO
+                }
                 .task { await root.sync.observe() }
                 .task {
                     for await _ in root.reconnections() {

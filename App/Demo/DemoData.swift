@@ -26,22 +26,28 @@ enum DemoData {
             ],
             history: [
                 Session(date: today.adding(days: -95), routineID: "DIA1", completed: true, logs: [
-                    log("press_banca", 3, 10, [10, 10, 8], 50), log("curl_biceps", 3, 12, [12, 10, 9], 12), log("jalon_al_pecho", 4, 10, [10, 10, 9, 8], 60),
+                    log("press_banca", 4, 10, [10, 10, 9, 8], 26), log("curl_biceps", 3, 12, [12, 10, 9], 12), log("jalon_al_pecho", 4, 10, [10, 10, 9, 8], 60),
                 ]),
                 Session(date: today.adding(days: -49), routineID: "DIA1", completed: true, logs: [
-                    log("press_banca", 3, 10, [10, 10, 9], 52.5), log("curl_biceps", 3, 12, [12, 10, 10], 14), log("jalon_al_pecho", 4, 10, [11, 10, 10, 9], 68),
+                    log("press_banca", 4, 10, [10, 10, 10, 9], 26), log("curl_biceps", 3, 12, [12, 10, 10], 14), log("jalon_al_pecho", 4, 10, [11, 10, 10, 9], 68),
+                ]),
+                Session(date: today.adding(days: -35), routineID: "DIA1", completed: true, logs: [
+                    log("press_banca", 4, 11, [11, 11, 10, 10], 28),
+                ]),
+                Session(date: today.adding(days: -28), routineID: "DIA1", completed: true, logs: [
+                    log("press_banca", 4, 12, [12, 11, 9, 8], 28),
                 ]),
                 Session(date: today.adding(days: -21), routineID: "DIA1", completed: true, logs: [
-                    log("press_banca", 3, 10, [10, 10, 9], 55), log("curl_biceps", 3, 12, [12, 11, 10], 14), log("jalon_al_pecho", 4, 10, [12, 10, 9, 8], 68),
+                    log("press_banca", 4, 12, [12, 12, 9, 8], 28), log("curl_biceps", 3, 12, [12, 11, 10], 14), log("jalon_al_pecho", 4, 10, [12, 10, 9, 8], 68),
                 ]),
                 Session(date: today.adding(days: -14), routineID: "DIA1", completed: true, logs: [
-                    log("press_banca", 3, 10, [10, 10, 10], 57.5), log("curl_biceps", 3, 12, [12, 12, 10], 15), log("jalon_al_pecho", 4, 10, [11, 10, 9, 8], 68),
+                    log("press_banca", 4, 9, [9, 8, 7, 8], 30), log("curl_biceps", 3, 12, [12, 12, 10], 15), log("jalon_al_pecho", 4, 10, [11, 10, 9, 8], 68),
                 ]),
                 Session(date: today.adding(days: -10), routineID: "DIA2", completed: true, logs: [
                     log("sentadilla", 3, 8, [8, 8, 8], 100), log("dominadas", 4, 10, [10, 10, 9, 8], 0),
                 ]),
                 Session(date: today.adding(days: -7), routineID: "DIA1", completed: true, logs: [
-                    log("press_banca", 3, 10, [10, 10, 8], 60), log("curl_biceps", 3, 12, [12, 12, 12], 15), log("jalon_al_pecho", 4, 10, [12, 10, 9, 7], 68),
+                    log("press_banca", 4, 9, [9, 9, 8, 8], 30), log("curl_biceps", 3, 12, [12, 12, 12], 15), log("jalon_al_pecho", 4, 10, [12, 10, 9, 7], 68),
                 ]),
             ]
         )
