@@ -481,3 +481,59 @@ struct KeepAliveUploadTests {
         #expect(await harness.hasPendingUpload == false)
     }
 }
+
+// El 22 dic 2026 la app pidió elegir versión sin que nadie hubiera tocado el db.json: GitHub también
+// da 409 si el repo cambia mientras se sube (el salud.json, a la vez).
+@Suite("Falsos conflictos: un 409 sin que el db.json haya cambiado", .timeLimit(.minutes(1)))
+struct FalseConflictTests {
+    @Test("409 con el db.json sin tocar: se vuelve a subir, sin preguntar")
+    func retriesWhenUnchanged() async throws {
+        let harness = SyncHarness()
+        await harness.remote.failNextPush(.conflict)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .uploaded)
+        #expect(await repository.status == SyncStatus(state: .ok))
+        #expect(await harness.remote.data == F.finishedWorkout())
+        #expect(await harness.hasPendingUpload == false)
+    }
+
+    @Test("la subida llegó pero se perdió la respuesta: a la siguiente se ve que GitHub ya lo tiene, sin preguntar")
+    func acceptsWhatAlreadyArrived() async throws {
+        let harness = SyncHarness()
+        await harness.remote.loseNextPushResponse()
+        let first = harness.repository()
+        _ = try await first.start()
+        #expect(try await first.saveAndUpload(F.finishedWorkout()) == .unreachable)
+
+        let second = harness.repository()
+        _ = try await second.start()
+        #expect(await second.synchronize() == .uploaded)
+        #expect(await second.status == SyncStatus(state: .ok))
+        #expect(await harness.remote.pushes.count == 1)
+        #expect(await harness.settings.settings.version == (await harness.remote.version))
+    }
+
+    @Test("409 con el db.json cambiado por otro: conflicto, y no se sube nada encima")
+    func realConflict() async throws {
+        let harness = SyncHarness()
+        let repository = harness.repository()
+        _ = try await repository.start()
+        let other = F.adding(Exercise(id: "dominadas", name: "Dominadas"))
+        await harness.remote.replace(with: other, version: "sha_otro")
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .conflict)
+        #expect(await repository.status == SyncStatus(state: .pending, conflict: true))
+        #expect(await harness.remote.data == other)
+    }
+
+    @Test("409 y sin red al mirar si ha cambiado: queda pendiente, sin conflicto")
+    func unreachableWhileChecking() async throws {
+        let harness = SyncHarness()
+        await harness.remote.fail(fetch: .unreachable, push: .conflict)
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .unreachable)
+        #expect(await repository.status == SyncStatus(state: .pending))
+        #expect(await harness.hasPendingUpload)
+    }
+}

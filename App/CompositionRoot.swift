@@ -36,11 +36,13 @@ struct CompositionRoot {
             build: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         )
         let clock = SystemClock()
+        // El `db.json` y el `salud.json` van al mismo repo: sus subidas, de una en una.
+        let uploads = GitHubUploadQueue()
         repository = TrainingRepository(
             store: demo.isDemo ? demo.store(today: clock.today()) : Self.store(),
             settings: demo.isDemo ? demo.settings() : Self.settings(),
             credentials: KeychainCredentialStore(),
-            remote: GitHubTrainingDataSource(),
+            remote: GitHubTrainingDataSource(uploads: uploads),
             clock: clock,
             background: UIKitBackgroundActivity()
         )
@@ -63,7 +65,7 @@ struct CompositionRoot {
         catalog = CatalogModel(app: model)
         // Lo de Salud va al `salud.json`, junto al `db.json` (en la demo no: no toca Salud ni GitHub).
         health = demo.isDemo ? nil : HealthModel(export: HealthExport(
-            source: HealthKitSampleSource(), remote: GitHubHealthRecordStore(), repository: repository, clock: clock
+            source: HealthKitSampleSource(), remote: GitHubHealthRecordStore(uploads: uploads), repository: repository, clock: clock
         ))
         settings = SettingsModel(sync: sync, repository: repository, version: appVersion, health: health)
     }

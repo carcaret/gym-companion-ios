@@ -22,6 +22,8 @@ public struct InMemoryRemote: RemoteTrainingDataSource {
         public private(set) var pushAttempts = 0
         private var fetchFailure: RemoteError?
         private var pushFailure: RemoteError?
+        private var nextPushFailure: RemoteError?
+        private var losesNextPushResponse = false
         private var counter = 0
         private let fetchGate = Gate()
         private let pushGate = Gate()
@@ -35,6 +37,16 @@ public struct InMemoryRemote: RemoteTrainingDataSource {
         public func fail(fetch: RemoteError? = nil, push: RemoteError? = nil) {
             fetchFailure = fetch
             pushFailure = push
+        }
+
+        /// Solo falla la siguiente subida (el 409 de GitHub si el repo cambia mientras se sube).
+        public func failNextPush(_ error: RemoteError) {
+            nextPushFailure = error
+        }
+
+        /// La siguiente subida llega, pero su respuesta se pierde (`.unreachable`).
+        public func loseNextPushResponse() {
+            losesNextPushResponse = true
         }
 
         /// Alguien cambia el fichero por su cuenta.
@@ -62,11 +74,19 @@ public struct InMemoryRemote: RemoteTrainingDataSource {
             await pushGate.pass()
             pushAttempts += 1
             if let pushFailure { throw pushFailure }
+            if let error = nextPushFailure {
+                nextPushFailure = nil
+                throw error
+            }
             guard replacing == (data == nil ? nil : version) else { throw .conflict }
             counter += 1
             data = new
             version = RemoteVersion("sha_\(counter)")
             pushes.append(Push(data: new, replacing: replacing, day: day))
+            if losesNextPushResponse {
+                losesNextPushResponse = false
+                throw .unreachable
+            }
             return version
         }
     }

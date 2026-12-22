@@ -253,8 +253,7 @@ public actor TrainingRepository {
         let snapshot = data
         let snapshotRevision = revision
         do {
-            settings.version = try await remote.push(snapshot, to: target.location, token: target.token, replacing: settings.version,
-                                                     on: clock.today())
+            settings.version = try await push(snapshot, to: target, replacing: settings.version)
         } catch .conflict {
             await openConflict()
             return .conflict
@@ -267,6 +266,28 @@ public actor TrainingRepository {
         await saveSettings()
         setStatus(state: settings.hasPendingUpload ? .pending : .ok)
         return .uploaded
+    }
+
+    /// Sube y, si GitHub lo rechaza por conflicto, mira si el `db.json` ha cambiado de verdad: GitHub
+    /// también da 409 si otro fichero del repo cambia mientras se sube (el `salud.json`). Con la misma
+    /// versión, se sube otra vez; si ya tiene estos datos (una subida anterior que llegó sin que
+    /// volviera la respuesta), no hay nada que subir. Solo si tiene otra cosa, o si vuelve a chocar
+    /// (una rama protegida), es un conflicto.
+    private func push(_ snapshot: TrainingData, to target: (location: SyncLocation, token: String),
+                      replacing version: RemoteVersion?) async throws(RemoteError) -> RemoteVersion {
+        do {
+            return try await remote.push(snapshot, to: target.location, token: target.token, replacing: version, on: clock.today())
+        } catch .conflict {
+            let current: RemoteSnapshot
+            do {
+                current = try await remote.fetch(target.location, token: target.token)
+            } catch .notFound {
+                throw .conflict
+            }
+            if current.data == snapshot { return current.version }
+            guard current.version == version else { throw .conflict }
+            return try await remote.push(snapshot, to: target.location, token: target.token, replacing: version, on: clock.today())
+        }
     }
 
     // MARK: - Bajar
