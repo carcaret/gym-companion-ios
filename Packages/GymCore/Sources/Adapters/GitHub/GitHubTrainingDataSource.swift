@@ -7,8 +7,9 @@ import Foundation
 public struct GitHubTrainingDataSource: RemoteTrainingDataSource {
     private let api: GitHubAPI
 
-    public init(transport: any HTTPTransport = URLSessionTransport()) {
-        api = GitHubAPI(transport: transport)
+    /// `uploads`: la misma para todo lo que sube al mismo repo.
+    public init(transport: any HTTPTransport = URLSessionTransport(), uploads: GitHubUploadQueue = GitHubUploadQueue()) {
+        api = GitHubAPI(transport: transport, uploads: uploads)
     }
 
     public func fetch(_ location: SyncLocation, token: String) async throws(RemoteError) -> RemoteSnapshot {

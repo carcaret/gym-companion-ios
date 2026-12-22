@@ -15,6 +15,7 @@ import FoundationNetworking
 /// siempre cuadran.
 struct GitHubAPI: Sendable {
     let transport: any HTTPTransport
+    let uploads: GitHubUploadQueue
 
     /// El fichero, con su `sha`. `.invalidContent` si no es JSON.
     func fetch(_ location: SyncLocation, token: String) async throws(RemoteError) -> (content: Data, version: RemoteVersion) {
@@ -49,7 +50,8 @@ struct GitHubAPI: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let payload = GitHubContents.payload(for: content, sha: version?.rawValue, branch: location.branch, message: message)
         request.httpBody = try? JSONEncoder().encode(payload)
-        let (body, status) = try await send(request)
+        let upload = request
+        let (body, status) = try await uploads.run { () async throws(RemoteError) in try await send(upload) }
         guard (200..<300).contains(status) else { throw Self.error(status: status) }
         struct Response: Decodable {
             struct Content: Decodable { var sha: String }
