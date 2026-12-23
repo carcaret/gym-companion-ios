@@ -514,6 +514,51 @@ struct FalseConflictTests {
         #expect(await harness.settings.settings.version == (await harness.remote.version))
     }
 
+    // Bajo el #122 aún era un conflicto (en la app del pan pasó el 23 dic 2026): GitHub ya no tenía ni
+    // la versión conocida ni los mismos datos, aunque lo que había lo hubiera subido este iPhone.
+    @Test("se perdió la respuesta y hubo otro cambio después, también tras reiniciar: se sube encima, sin preguntar", arguments: [false, true])
+    func changeAfterLostResponse(restarting: Bool) async throws {
+        let harness = SyncHarness()
+        await harness.remote.loseNextPushResponse()
+        var repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .unreachable)
+        if restarting {
+            repository = harness.repository()
+            _ = try await repository.start()
+        }
+        let later = F.adding(Exercise(id: "dominadas", name: "Dominadas"))
+        #expect(try await repository.saveAndUpload(later) == .uploaded)
+        #expect(await repository.status == SyncStatus(state: .ok))
+        #expect(await harness.remote.data == later)
+        #expect(await harness.settings.settings == SyncSettings(location: F.location, version: await harness.remote.version))
+    }
+
+    @Test("la respuesta perdida era la de crear el fichero: el cambio siguiente se sube encima, sin preguntar")
+    func changeAfterLostCreation() async throws {
+        let harness = SyncHarness(remote: nil)
+        await harness.remote.loseNextPushResponse()
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .unreachable)
+        let later = F.adding(Exercise(id: "dominadas", name: "Dominadas"))
+        #expect(try await repository.saveAndUpload(later) == .uploaded)
+        #expect(await harness.remote.data == later)
+    }
+
+    @Test("se perdió la respuesta y después alguien cambió el db.json: conflicto, y no se sube nada encima")
+    func otherChangeAfterLostResponse() async throws {
+        let harness = SyncHarness()
+        await harness.remote.loseNextPushResponse()
+        let repository = harness.repository()
+        _ = try await repository.start()
+        #expect(try await repository.saveAndUpload(F.finishedWorkout()) == .unreachable)
+        let other = F.adding(Exercise(id: "dominadas", name: "Dominadas"))
+        await harness.remote.replace(with: other, version: "sha_otro")
+        #expect(try await repository.saveAndUpload(F.adding(Exercise(id: "remo", name: "Remo"))) == .conflict)
+        #expect(await harness.remote.data == other)
+    }
+
     @Test("409 con el db.json cambiado por otro: conflicto, y no se sube nada encima")
     func realConflict() async throws {
         let harness = SyncHarness()

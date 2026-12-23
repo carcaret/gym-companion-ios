@@ -20,6 +20,6 @@ public struct GitHubHealthRecordStore: RemoteHealthRecordStore {
     public func push(_ record: HealthRecord, to location: SyncLocation, token: String, replacing version: RemoteVersion?,
                      on day: LocalDate) async throws(RemoteError) -> RemoteVersion {
         try await api.push(HealthRecordFormat.json(from: record), to: location, token: token, replacing: version,
-                           message: "Salud update \(day.iso)")
+                           message: "Salud update \(day.iso)", announcing: { _ in })
     }
 }
