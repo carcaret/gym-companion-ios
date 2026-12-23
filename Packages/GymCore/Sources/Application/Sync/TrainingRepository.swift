@@ -9,9 +9,10 @@ import Domain
 /// - Al arrancar o volver a la app (`synchronize`): si hay algo pendiente, se sube; si no, y no
 ///   hay entreno en curso, lo remoto distinto sustituye a lo local (alguien editó `db.json`).
 /// - Solo se sube encima de la versión de GitHub que se conoce (el `sha`, guardado en `sync.json`).
-///   Subir encima de otra es un conflicto, y sin versión conocida se mira antes qué hay: sin fichero
-///   se crea, con lo mismo no se sube nada y con otra cosa también es un conflicto. Con un conflicto
-///   abierto (que también se guarda) no se sube nada hasta que el usuario elige qué versión se queda
+///   Subir encima de otra es un conflicto, salvo que la subiera este iPhone sin que volviera la
+///   respuesta (cada versión se apunta antes de enviarla), y sin versión conocida se mira antes qué
+///   hay: sin fichero se crea, con lo mismo no se sube nada y con otra cosa también es un conflicto.
+///   Con un conflicto abierto (que también se guarda) no se sube nada hasta que el usuario elige qué versión se queda
 ///   (`keepLocal` o `download`). (Revisión del 2026-12-05: el `sha` vivía solo en memoria, como en
 ///   la PWA; sin él se pedía el actual y se subía encima, y tras reiniciar o configurar se pisaba
 ///   lo de GitHub.)
@@ -224,24 +225,25 @@ public actor TrainingRepository {
         if settings.version == nil, !overwriting {
             // Sin versión conocida no se sube encima de nada sin mirar qué hay (Canónico M, cambiado
             // en la revisión del 2026-12-05): si GitHub ya tiene lo mismo, no hay nada que subir; si
-            // tiene otra cosa, elige el usuario.
+            // tiene otra cosa que no subió este iPhone, elige el usuario.
             let compared = data
             let comparedRevision = revision
             do {
                 let snapshot = try await remote.fetch(target.location, token: target.token)
+                let isOwn = settings.isOwn(snapshot.version)
                 await remember(snapshot.version)
-                guard snapshot.data == compared else {
+                guard isOwn || snapshot.data == compared else {
                     await openConflict()
                     return .conflict
                 }
-                if revision == comparedRevision {
+                if snapshot.data == compared, revision == comparedRevision {
                     settings.hasPendingUpload = false
                     await saveSettings()
                     setStatus(state: .ok)
                     return .uploaded
                 }
-                // Lo del iPhone cambió mientras se miraba: se sube encima de la versión que se acaba
-                // de conocer, que tenía lo de antes del cambio.
+                // Lo del iPhone cambió mientras se miraba, o después de la subida que creó el fichero
+                // sin que volviera la respuesta: se sube encima de la versión que se acaba de conocer.
             } catch .notFound {
                 // El fichero aún no existe: se crea.
             } catch .unreachable {
@@ -253,7 +255,7 @@ public actor TrainingRepository {
         let snapshot = data
         let snapshotRevision = revision
         do {
-            settings.version = try await push(snapshot, to: target, replacing: settings.version)
+            settings.confirm(try await push(snapshot, to: target))
         } catch .conflict {
             await openConflict()
             return .conflict
@@ -268,15 +270,16 @@ public actor TrainingRepository {
         return .uploaded
     }
 
-    /// Sube y, si GitHub lo rechaza por conflicto, mira si el `db.json` ha cambiado de verdad: GitHub
-    /// también da 409 si otro fichero del repo cambia mientras se sube (el `salud.json`). Con la misma
-    /// versión, se sube otra vez; si ya tiene estos datos (una subida anterior que llegó sin que
-    /// volviera la respuesta), no hay nada que subir. Solo si tiene otra cosa, o si vuelve a chocar
-    /// (una rama protegida), es un conflicto.
-    private func push(_ snapshot: TrainingData, to target: (location: SyncLocation, token: String),
-                      replacing version: RemoteVersion?) async throws(RemoteError) -> RemoteVersion {
+    /// Sube y, si GitHub lo rechaza por conflicto, mira si el `db.json` lo ha cambiado alguien de verdad
+    /// (GitHub también da 409 si otro fichero del repo cambia mientras se sube, el `salud.json`). Si ya
+    /// tiene estos datos, no hay nada que subir; si lo que tiene es de este iPhone (la versión conocida,
+    /// o una subida anterior que llegó sin que volviera la respuesta), se sube encima. Solo si tiene
+    /// otra cosa, o si vuelve a chocar (una rama protegida), es un conflicto.
+    private func push(_ snapshot: TrainingData, to target: (location: SyncLocation, token: String)) async throws(RemoteError) -> RemoteVersion {
+        // Los de antes de subir: bajar de GitHub mientras tanto no hace propia la versión bajada.
+        let known = settings
         do {
-            return try await remote.push(snapshot, to: target.location, token: target.token, replacing: version, on: clock.today())
+            return try await send(snapshot, to: target, replacing: known.version)
         } catch .conflict {
             let current: RemoteSnapshot
             do {
@@ -285,9 +288,22 @@ public actor TrainingRepository {
                 throw .conflict
             }
             if current.data == snapshot { return current.version }
-            guard current.version == version else { throw .conflict }
-            return try await remote.push(snapshot, to: target.location, token: target.token, replacing: version, on: clock.today())
+            guard known.isOwn(current.version) else { throw .conflict }
+            return try await send(snapshot, to: target, replacing: current.version)
         }
+    }
+
+    /// Un envío, con su versión apuntada antes de que salga: así se reconoce aunque la respuesta se
+    /// pierda o iOS cierre la app.
+    private func send(_ snapshot: TrainingData, to target: (location: SyncLocation, token: String),
+                      replacing version: RemoteVersion?) async throws(RemoteError) -> RemoteVersion {
+        try await remote.push(snapshot, to: target.location, token: target.token, replacing: version, on: clock.today(),
+                              announcing: { await self.noteSent($0) })
+    }
+
+    private func noteSent(_ version: RemoteVersion) async {
+        settings.noteSent(version)
+        await saveSettings()
     }
 
     // MARK: - Bajar
@@ -310,7 +326,7 @@ public actor TrainingRepository {
         try? await store.save(snapshot.data)
         settings.hasPendingUpload = false
         settings.hasConflict = false
-        settings.version = snapshot.version
+        settings.confirm(snapshot.version)
         await saveSettings()
         setStatus(state: .ok)
     }
@@ -344,7 +360,7 @@ public actor TrainingRepository {
         token = newToken
         cancelScheduledUpload()
         settings.location = location
-        settings.version = nil
+        settings.confirm(nil)
         settings.hasConflict = false
         try await settingsStore.save(settings)
         setStatus(state: .unverified)
@@ -387,7 +403,7 @@ public actor TrainingRepository {
     /// La versión de GitHub que se conoce, guardada para el próximo arranque.
     private func remember(_ version: RemoteVersion?) async {
         guard settings.version != version else { return }
-        settings.version = version
+        settings.confirm(version)
         await saveSettings()
     }
 

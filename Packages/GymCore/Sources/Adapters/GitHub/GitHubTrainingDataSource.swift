@@ -19,8 +19,9 @@ public struct GitHubTrainingDataSource: RemoteTrainingDataSource {
     }
 
     public func push(_ data: TrainingData, to location: SyncLocation, token: String, replacing version: RemoteVersion?,
-                     on day: LocalDate) async throws(RemoteError) -> RemoteVersion {
+                     on day: LocalDate, announcing announce: @Sendable (RemoteVersion) async -> Void)
+        async throws(RemoteError) -> RemoteVersion {
         try await api.push(PWAFormat.json(from: data), to: location, token: token, replacing: version,
-                           message: "Gym Companion update \(day.iso)")
+                           message: "Gym Companion update \(day.iso)", announcing: announce)
     }
 }
