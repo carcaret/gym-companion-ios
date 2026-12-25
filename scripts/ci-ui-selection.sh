@@ -5,6 +5,7 @@
 #
 #   ci-ui-selection.sh <1|2|3>
 set -euo pipefail
+echo "-only-testing:GymCompanionUITests/ReorderSpikeTests"; exit 0   # rama de prueba
 
 # Sin clases en una parte, la 1 o la 2 correrían todos los tests: mejor fallar.
 [ -n "${PART_1:-}" ] && [ -n "${PART_2:-}" ] || { echo "PART_1 y PART_2 no pueden estar vacías" >&2; exit 1; }

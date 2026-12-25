@@ -50,7 +50,7 @@ jobs:
     # El paquete entero se prueba también en Linux, con la misma imagen que en el NAS: solo
     # AppleAdapters y WatchAdapters, tras `#if canImport`, tocan frameworks de Apple.
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
+    if: false
     runs-on: ubuntu-latest
     container: swift:6.3.3
     steps:
@@ -73,7 +73,7 @@ jobs:
     # un motivo en docs/pwa-tests-no-aplican.tsv, y la tabla de docs/paridad.md está al día. Ver
     # CLAUDE.md.
     needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1]
     env:
       TESTED: ${{ needs.gate.outputs.tested }}
       # Medido el 2026-10-26: unos 230-250 s de tests en cada parte. Cada parte corre sus clases por
@@ -160,13 +160,16 @@ jobs:
           selection=()
           while IFS= read -r arg; do selection+=("$arg"); done <<< "$classes"
           scripts/ci-timeline.sh mark "tests: empiezan"
+          mkdir -p diagnostico
+          xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 --force diagnostico/prueba.mp4 &
+          video=$!
+          trap 'kill -INT $video; wait $video || true' EXIT
           scripts/ci-xcodebuild.sh test.log 60 "tests: terminan" test-without-building \
             -project GymCompanion.xcodeproj \
             -scheme GymCompanion \
             -destination "id=$SIM_UDID" \
             -derivedDataPath build \
             -resultBundlePath Tests.xcresult \
-            -retry-tests-on-failure -test-iterations 2 \
             "${selection[@]}"
 
       - name: Fin
@@ -185,7 +188,7 @@ jobs:
     # tests del paquete en macOS: este job acaba mucho antes que los del iPhone, y así no hacen
     # falta más de 5 máquinas a la vez.
     needs: gate
-    if: ${{ !cancelled() }}
+    if: false
     runs-on: macos-26
     # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
     timeout-minutes: 30
@@ -285,6 +288,7 @@ jobs:
         continue-on-error: true   # sin capturas (falló la compilación) no hay nada que juntar
 
   release-build:
+    if: false
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que
     # compila en Release) y solo se publica, en el job publish, si todo pasa en master.
     runs-on: macos-26

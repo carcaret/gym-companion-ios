@@ -17,10 +17,12 @@ enum DemoData {
                 Exercise(id: "curl_biceps", name: "Curl Bíceps", group: .biceps),
                 Exercise(id: "sentadilla", name: "Sentadilla", group: .cuadriceps),
                 Exercise(id: "jalon_al_pecho", name: "Jalón al pecho", group: .espalda),
+                Exercise(id: "prensa", name: "Prensa", group: .cuadriceps),
+                Exercise(id: "gemelos", name: "Gemelos", group: .gemelos),
                 Exercise(id: "dominadas", name: "Dominadas", group: .espalda),
             ]),
             routines: [
-                Routine(id: "DIA1", name: "Full Body - Día 1", exerciseIDs: ["press_banca", "curl_biceps", "jalon_al_pecho"]),
+                Routine(id: "DIA1", name: "Full Body - Día 1", exerciseIDs: ["press_banca", "curl_biceps", "jalon_al_pecho", "sentadilla", "dominadas", "prensa", "gemelos"]),
                 Routine(id: "DIA2", name: "Full Body - Día 2", exerciseIDs: ["sentadilla", "dominadas"]),
                 Routine(id: "DIA3", name: "Full Body - Día 3", exerciseIDs: ["press_banca", "sentadilla"]),
             ],
