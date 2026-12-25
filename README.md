@@ -7,5 +7,5 @@ App nativa (SwiftUI) de [gym-companion](https://github.com/carcaret/gym-companio
 
 Despliegue sin cuenta de pago de Apple:
 
-1. Cada PR pasa los tests en GitHub Actions (Linux y `macos-26`, con el simulador). Al fusionarla, `master` no los repite (ya pasaron con el mismo árbol): compila la app **sin firmar** y la publica como release `latest` (`GymCompanion.ipa`). Un push directo, o una PR que no estaba al día, pasa antes todos los tests.
+1. Cada PR pasa los tests en GitHub Actions (Linux y `macos-26`, con el simulador). Al fusionarla, `master` no los repite (ya pasaron con el mismo árbol): publica como release `latest` la app **sin firmar** que compiló la PR (`GymCompanion.ipa`). Un push directo, o una PR que no estaba al día, pasa antes todos los tests.
 2. El NAS (contenedor `ios-signer` del repo `home-nas`, sección ios-signer de su README) la firma con un Apple ID gratuito (perfil de 7 días, renovado a los 5) y la instala en el iPhone por WiFi en cuanto está en casa.
