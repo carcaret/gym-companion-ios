@@ -9,12 +9,14 @@ import Foundation
 struct DemoEnvironment {
     let isDemo: Bool
     let isDataUnreadable: Bool
+    let hasLongWorkout: Bool
     let noticeDuration: Duration
     let bubbleDuration: Duration
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         isDemo = LaunchArgument.demo.isPresent(in: arguments)
         isDataUnreadable = LaunchArgument.unreadableData.isPresent(in: arguments)
+        hasLongWorkout = LaunchArgument.longWorkout.isPresent(in: arguments)
         noticeDuration = LaunchArgument.longNotices.isPresent(in: arguments) ? .seconds(10) : .seconds(2.5)
         bubbleDuration = LaunchArgument.longBubbles.isPresent(in: arguments) ? .seconds(10) : ChartBubbleDuration.standard
     }
@@ -29,7 +31,7 @@ struct DemoEnvironment {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? Data("esto no es un training-data.json".utf8).write(to: file)
         } else {
-            try? store.write(DemoData.make(today: today))
+            try? store.write(DemoData.make(today: today, extraExercises: hasLongWorkout ? 10 : 0))
         }
         return store
     }

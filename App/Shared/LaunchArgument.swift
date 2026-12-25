@@ -8,6 +8,9 @@ enum LaunchArgument: String {
     case demoWithoutWorkout = "-demo-sin-entreno"
     /// Con `demo`, el fichero de los datos estropeado (la pantalla de error).
     case unreadableData = "-datos-ilegibles"
+    /// Con `demo`, el Día 1 con diez ejercicios más: no cabe en la pantalla ni con las tarjetas
+    /// encogidas (ordenar desplazando).
+    case longWorkout = "-entreno-largo"
     /// Avisos de 10 s: XCUITest espera a que la app se quede quieta, y tras una animación larga
     /// (tirar para sincronizar) el aviso de 2,5 s ya se había ido.
     case longNotices = "-avisos-largos"

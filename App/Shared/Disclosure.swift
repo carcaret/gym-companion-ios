@@ -14,13 +14,15 @@ struct CardDisclosure<Label: View, Content: View>: View {
     var identifier: String?
     /// El margen de la cabecera, dentro de su zona de toque (en Progreso, el de la fila).
     var headerPadding = EdgeInsets()
+    var headerActions: [HeaderAction] = []
     let toggle: () -> Void
     @ViewBuilder let label: Label
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DisclosureHeader(isExpanded: isExpanded, chevronSize: chevronSize, identifier: identifier, padding: headerPadding, toggle: toggle) {
+            DisclosureHeader(isExpanded: isExpanded, chevronSize: chevronSize, identifier: identifier, padding: headerPadding,
+                             actions: headerActions, toggle: toggle) {
                 label
             }
             if isExpanded {
@@ -42,6 +44,14 @@ extension EnvironmentValues {
     @Entry var disclosureAnimates = true
 }
 
+/// Lo que VoiceOver ofrece en una cabecera además de abrirla y cerrarla.
+struct HeaderAction: Identifiable {
+    let label: String
+    let perform: () -> Void
+
+    var id: String { label }
+}
+
 /// La cabecera de `CardDisclosure`, también suelta para lo que al abrirse enseña más de lo mismo
 /// en vez de algo escondido (la lista de ejercicios de Progreso).
 struct DisclosureHeader<Label: View>: View {
@@ -51,6 +61,7 @@ struct DisclosureHeader<Label: View>: View {
     /// Dentro del botón: la fila entera se toca, no solo el texto.
     var padding = EdgeInsets()
     var minHeight = TouchTarget.minimum
+    var actions: [HeaderAction] = []
     let toggle: () -> Void
     @ViewBuilder let label: Label
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -82,6 +93,9 @@ struct DisclosureHeader<Label: View>: View {
         }
         .buttonStyle(DimmedButtonStyle())
         .accessibilityValue(isExpanded ? CardAccessibilityText.expanded : CardAccessibilityText.collapsed)
+        .accessibilityActions {
+            ForEach(actions) { Button($0.label, action: $0.perform) }
+        }
         if let identifier {
             button.accessibilityIdentifier(identifier)
         } else {

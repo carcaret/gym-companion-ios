@@ -7,7 +7,9 @@ import Domain
 /// semanas de las que sale el plan: el entreno de las capturas copia la sesión del 21, así que su
 /// 1.ª serie sube y la última baja, y Progreso enseña qué cambió. Nunca se usan en el iPhone.
 enum DemoData {
-    static func make(today: LocalDate) -> TrainingData {
+    /// `extraExercises`: cuántos ejercicios más lleva el Día 1, sin historial.
+    static func make(today: LocalDate, extraExercises: Int = 0) -> TrainingData {
+        let extra = (0..<extraExercises).map { Exercise(id: ExerciseID("extra_\($0 + 1)"), name: "Ejercicio \($0 + 1)", group: .core) }
         func log(_ id: ExerciseID, _ series: Int, _ target: Int, _ actual: [Int?], _ weight: Double) -> ExerciseLog {
             ExerciseLog(exerciseID: id, series: series, targetReps: target, actualReps: actual, weight: weight)
         }
@@ -18,9 +20,9 @@ enum DemoData {
                 Exercise(id: "sentadilla", name: "Sentadilla", group: .cuadriceps),
                 Exercise(id: "jalon_al_pecho", name: "Jalón al pecho", group: .espalda),
                 Exercise(id: "dominadas", name: "Dominadas", group: .espalda),
-            ]),
+            ] + extra),
             routines: [
-                Routine(id: "DIA1", name: "Full Body - Día 1", exerciseIDs: ["press_banca", "curl_biceps", "jalon_al_pecho"]),
+                Routine(id: "DIA1", name: "Full Body - Día 1", exerciseIDs: ["press_banca", "curl_biceps", "jalon_al_pecho"] + extra.map(\.id)),
                 Routine(id: "DIA2", name: "Full Body - Día 2", exerciseIDs: ["sentadilla", "dominadas"]),
                 Routine(id: "DIA3", name: "Full Body - Día 3", exerciseIDs: ["press_banca", "sentadilla"]),
             ],
