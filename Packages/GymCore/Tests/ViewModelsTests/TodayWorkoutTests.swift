@@ -604,6 +604,24 @@ struct TodayViewContentTests {
         #expect(today.model.activeCards.map(\.exerciseID) == before)
     }
 
+    // Con VoiceOver no se arrastra: la cabecera ofrece subir y bajar la tarjeta (2026-12-25).
+    @Test("subir y bajar una tarjeta sin arrastrarla: la primera no sube y la última no baja")
+    func moveCardStep() async {
+        let today = await TodayHarness.make()
+        await today.start()
+        let before = today.model.activeCards.map(\.exerciseID)
+        let last = before.count - 1
+        #expect(today.model.cardMoves(at: 0) == [.down])
+        #expect(today.model.cardMoves(at: last) == [.up])
+        await today.model.moveCard(at: 0, .down)
+        #expect(today.model.activeCards.map(\.exerciseID) == [before[1], before[0]] + before.dropFirst(2))
+        await today.model.moveCard(at: 1, .up)
+        #expect(today.model.activeCards.map(\.exerciseID) == before)
+        await today.model.moveCard(at: 0, .up)
+        await today.model.moveCard(at: last, .down)
+        #expect(today.model.activeCards.map(\.exerciseID) == before)
+    }
+
     @Test("crear un ejercicio pide un nombre que no esté vacío")
     func canCreateExercise() async {
         let today = await TodayHarness.make()

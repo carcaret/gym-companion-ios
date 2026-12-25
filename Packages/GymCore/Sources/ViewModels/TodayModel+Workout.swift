@@ -73,6 +73,17 @@ extension TodayModel {
         await reorder(from: source, to: offset > source ? offset - 1 : offset)
     }
 
+    /// Lo que ofrece VoiceOver en la cabecera, sin arrastrar: subirla o bajarla un puesto.
+    public func cardMoves(at index: Int) -> [CardMove] {
+        guard let logs = activeSession?.logs else { return [] }
+        return CardMove.allCases.filter { logs.indices.contains(index + $0.step) }
+    }
+
+    public func moveCard(at index: Int, _ move: CardMove) async {
+        guard cardMoves(at: index).contains(move) else { return }
+        await reorder(from: index, to: index + move.step)
+    }
+
     /// «Finalizar entreno»: si falta algo, se marca y se abre la primera tarjeta con errores; si no,
     /// pregunta antes de terminar (`confirmFinish`).
     public func requestFinish() async {

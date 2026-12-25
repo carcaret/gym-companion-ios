@@ -53,6 +53,12 @@ Falta lo que necesita el iPhone o el NAS:
       tirarlos y no cambia nada.
 - [ ] Deslizar una sesión a la izquierda para borrarla pide confirmación.
 
+### Ordenar el entreno (2026-12-25)
+
+- [ ] En el iPhone: mantener pulsada una tarjeta abierta y moverla. Ver si el tiempo hasta que se
+      levanta (0,4 s, `HoldAndDragGesture`) y la vibración van bien, y si una llamada a mitad lo
+      deja como estaba.
+
 ### #11 Gráficas
 
 - [ ] En el iPhone: elegir un ejercicio y ver las dos gráficas (1RM estimado y peso); tocar la

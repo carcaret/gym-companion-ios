@@ -65,6 +65,20 @@ extension TodayModel {
         public var id: ExerciseID { exercise.id }
     }
 
+    /// Cambiar una tarjeta de sitio sin arrastrarla.
+    public enum CardMove: CaseIterable, Hashable, Sendable {
+        case up, down
+
+        var step: Int { self == .up ? -1 : 1 }
+
+        public var label: String {
+            switch self {
+            case .up: CardAccessibilityText.moveUp
+            case .down: CardAccessibilityText.moveDown
+            }
+        }
+    }
+
     public struct RemovalPrompt: Hashable, Sendable {
         public let exerciseID: ExerciseID
         public let title: String

@@ -7,6 +7,10 @@ public enum CardAccessibilityText {
     public static let expanded = "Desplegado"
     public static let collapsed = "Plegado"
 
+    /// Ordenar el entreno sin arrastrar: acciones de la cabecera de la tarjeta.
+    public static let moveUp = "Subir ejercicio"
+    public static let moveDown = "Bajar ejercicio"
+
     public static func name(_ parameter: LogParameter) -> String {
         switch parameter {
         case .weight: "Peso"

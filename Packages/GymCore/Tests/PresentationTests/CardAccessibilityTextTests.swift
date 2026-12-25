@@ -15,6 +15,12 @@ struct CardAccessibilityTextTests {
         #expect(CardAccessibilityText.decrease(.targetReps) == "Bajar repeticiones objetivo")
     }
 
+    @Test("ordenar sin arrastrar dice qué se mueve: «Subir peso» ya es otra cosa")
+    func moves() {
+        #expect(CardAccessibilityText.moveUp == "Subir ejercicio")
+        #expect(CardAccessibilityText.moveDown == "Bajar ejercicio")
+    }
+
     @Test("el peso dice sus kilos, y el valor de un parámetro con error lo dice")
     func parameterValue() {
         #expect(CardAccessibilityText.value(.weight, "62,5", hasError: false) == "62,5 kilos")

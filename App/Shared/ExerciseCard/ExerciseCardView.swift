@@ -10,6 +10,8 @@ struct ExerciseCardView: View {
     let card: ExerciseCard
     let toggle: () -> Void
     var actions: CardActions?
+    /// Lo que VoiceOver ofrece en la cabecera (ordenar sin arrastrar).
+    var headerActions: [HeaderAction] = []
 
     struct CardActions {
         let adjust: (LogParameter, Int) -> Void
@@ -23,8 +25,9 @@ struct ExerciseCardView: View {
     var body: some View {
         // El identificador, en el botón de la cabecera: puesto en toda la tarjeta pisaba el de cada
         // control de dentro (`weight-plus`, `series-0`…; `.xcresult` del CI, 2026-10-27).
-        CardDisclosure(isExpanded: card.isOpen, identifier: AccessibilityID.card(card.exerciseID.rawValue), toggle: toggle) {
-            header
+        CardDisclosure(isExpanded: card.isOpen, identifier: AccessibilityID.card(card.exerciseID.rawValue),
+                       headerActions: headerActions, toggle: toggle) {
+            ExerciseCardHeader(card: card)
         } content: {
             content
                 .padding(.top, 14)
@@ -33,24 +36,6 @@ struct ExerciseCardView: View {
                 .opacity(card.isSkipped ? 0.7 : 1)
         }
         .card(background: card.isSkipped ? Theme.skipTint : Theme.surface)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(card.title)
-                    .scaledFont(15, .semibold)
-                    .foregroundStyle(card.isSkipped ? Theme.textSecondary : Theme.text)
-                if card.isVolumeRecord { RecordBadge(text: TodayText.volumeRecord) }
-                if card.isE1RMRecord { RecordBadge(text: TodayText.e1rmRecord) }
-            }
-            // Lo cambiado al editar el historial, en amarillo de pendiente, como la nube, hasta la ✓
-            // o la ✕.
-            Text(card.subtitle)
-                .scaledFont(12)
-                .foregroundStyle(card.isDirty ? Theme.gold : Theme.textSecondary)
-                .lineLimit(2)
-        }
     }
 
     @ViewBuilder

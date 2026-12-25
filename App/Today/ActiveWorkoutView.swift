@@ -3,16 +3,26 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// El entreno en curso: una tarjeta por ejercicio (acordeón), arrastrables para cambiar el orden,
-/// deslizables para quitarlas (izquierda) o cambiarlas y saltarlas (derecha), y abajo terminar
-/// (con confirmación) o añadir.
+/// El entreno en curso: una tarjeta por ejercicio (acordeón). Manteniéndolas
+/// pulsadas se arrastran para cambiar el orden, encogidas mientras tanto (`Reorderable`), y
+/// deslizando se quitan (izquierda) o se cambian y se saltan (derecha). Abajo, terminar (con
+/// confirmación) o añadir.
 struct ActiveWorkoutView: View {
     @Bindable var model: TodayModel
+    @State private var reorder = ReorderModel<ExerciseID>()
+    /// Lo que mide una tarjeta encogida, con su hueco; crece con la letra.
+    @ScaledMetric(relativeTo: .subheadline) private var compactHeight: CGFloat = 68
 
     var body: some View {
+        let cards = model.activeCards
+        let exercises = cards.map(\.exerciseID)
         List {
-            ForEach(Array(model.activeCards.enumerated()), id: \.element.id) { index, card in
-                ExerciseCardView(card: card, toggle: { model.toggleCard(card.exerciseID) }, actions: actions(index))
+            ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+                ExerciseCardView(card: card, toggle: { model.toggleCard(card.exerciseID) }, actions: actions(index),
+                                 headerActions: headerActions(index))
+                    .reorderable(card.exerciseID, among: exercises, rowHeight: compactHeight, in: reorder) { source, offset in
+                        await model.moveCard(from: source, toOffset: offset)
+                    }
                     .cardRow()
                     // A la izquierda, quitar, como borrar en el historial. Sin `role: .destructive`:
                     // con ese rol la lista quita la fila antes de que se confirme.
@@ -41,15 +51,14 @@ struct ActiveWorkoutView: View {
                         Text(prompt.message)
                     }
             }
-            .onMove { source, destination in
-                guard let from = source.first else { return }
-                Task { await model.moveCard(from: from, toOffset: destination) }
-            }
         }
         .listStyle(.plain)
         // Las tarjetas se abren sin animación: en una `List` la animación las descuadraba.
         .environment(\.disclosureAnimates, false)
         .screenBackground()
+        .reorderLayer(reorder, items: exercises, rowHeight: compactHeight) { exercise in
+            if let card = cards.first(where: { $0.exerciseID == exercise }) { CompactExerciseCard(card: card) }
+        }
         .keyboardDismissal()
         // El título dice la rutina («Entreno …») y el subtítulo, que está en curso (en la PWA, un
         // recuadro encima de las tarjetas) y si hay récord, con el trofeo plano de SF Symbols. En su
@@ -81,6 +90,12 @@ struct ActiveWorkoutView: View {
             Button(offer.acceptLabel) { Task { await model.acceptReciprocal(offer) } }
         } message: { offer in
             Text(offer.message)
+        }
+    }
+
+    private func headerActions(_ index: Int) -> [HeaderAction] {
+        model.cardMoves(at: index).map { move in
+            HeaderAction(label: move.label) { Task { await model.moveCard(at: index, move) } }
         }
     }
 
