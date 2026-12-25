@@ -209,6 +209,104 @@ struct WorkoutSwapOrderTests {
     }
 }
 
+// Propio de la app (decisión del usuario, 2026-12-25): cambiar solo hoy o para siempre.
+@MainActor
+@Suite("Cambiar un ejercicio para siempre")
+struct PermanentSwapTests {
+    @Test("arranca en solo hoy; para siempre cambia la rutina y no ofrece el cambio recíproco")
+    func always() async {
+        let today = await TodayHarness.started(routine: "DIA2")
+        today.model.openSwapPicker(at: 0)
+        #expect(today.model.picker?.offersScope == true)
+        #expect(today.model.pickerScope == .today)
+        today.model.pickerScope = .always
+        await today.model.choose("curl_biceps")
+        #expect(today.model.activeCards[0].title == "Curl Bíceps")
+        #expect(await today.saved?.routines[1].exerciseIDs.first == "curl_biceps")
+        #expect(today.model.reciprocalOffer == nil)
+    }
+
+    @Test("cada selector se abre con lo suyo, sin recordar lo elegido antes")
+    func resets() async {
+        let today = await TodayHarness.started()
+        today.model.openSwapPicker(at: 0)
+        today.model.pickerScope = .always
+        today.model.closePicker()
+        today.model.openSwapPicker(at: 0)
+        #expect(today.model.pickerScope == .today)
+        today.model.openAddPicker()
+        #expect(today.model.pickerScope == .always)
+    }
+
+    @Test("uno ya cambiado por hoy se puede dejar para siempre; buscando, no estorba")
+    func keep() async throws {
+        let today = await TodayHarness.started()
+        await swap(today, at: 0, to: "sentadilla")
+        today.model.openSwapPicker(at: 0)
+        #expect(today.model.picker?.keptSwap == nil, "Solo hoy ya lo está")
+        today.model.pickerScope = .always
+        let kept = try #require(today.model.picker?.keptSwap)
+        #expect(kept.label == "Dejar Sentadilla para siempre")
+        today.model.pickerQuery = "press"
+        #expect(today.model.picker?.keptSwap == nil)
+        today.model.pickerQuery = ""
+        await today.model.choose(kept.exercise)
+        #expect(today.model.picker == nil)
+        #expect(await today.savedToday?.logs[0].swappedFrom == nil)
+        #expect(await today.saved?.routines[0].exerciseIDs == ["sentadilla", "curl_biceps", "ejercicio_sin_historial"])
+    }
+
+    @Test("solo hoy, los de otros días primero; para siempre, por orden alfabético en cada sección")
+    func order() async {
+        var data = PWATestDB.data
+        data.catalog = Catalog(data.catalog.all + [Exercise(id: "abdominales", name: "Abdominales", group: .core)])
+        let today = await TodayHarness.started(data)
+        today.model.openSwapPicker(at: 1)
+        #expect(today.model.picker?.exercises.map(\.id) == ["sentadilla", "abdominales"])
+        today.model.pickerScope = .always
+        #expect(today.model.picker?.exercises.map(\.id) == ["abdominales", "sentadilla"])
+    }
+
+    @Test("un ejercicio nuevo se puede crear al cambiar, solo hoy o para siempre")
+    func create() async {
+        for scope in ExerciseScope.allCases {
+            let today = await TodayHarness.started()
+            today.model.openSwapPicker(at: 0)
+            #expect(today.model.picker?.offersNewExercise == true)
+            today.model.pickerScope = scope
+            today.model.pickerQuery = "Press Arnold"
+            await today.model.createFromSearch()
+            #expect(await today.saved?.catalog["press_arnold"] != nil)
+            #expect(today.model.activeCards.map(\.title) == ["Press Arnold", "Curl Bíceps", "Ejercicio Sin Historial"])
+            #expect(await today.saved?.routines[0].exerciseIDs.first == (scope == .always ? "press_arnold" : "press_banca"))
+        }
+    }
+
+    @Test("crear al añadir solo hoy no toca la rutina")
+    func createOneOff() async {
+        let today = await TodayHarness.started()
+        today.model.openAddPicker()
+        today.model.pickerScope = .today
+        today.model.pickerQuery = "Press Arnold"
+        await today.model.createFromSearch()
+        #expect(await today.savedToday?.logs.last?.oneOff == true)
+        #expect(await today.saved?.routines[0].exerciseIDs == ["press_banca", "curl_biceps", "ejercicio_sin_historial"])
+    }
+
+    @Test("al cambiar uno puntual no se elige: no está en la rutina")
+    func oneOff() async {
+        var data = PWATestDB.data
+        data.catalog = Catalog(data.catalog.all + [Exercise(id: "abdominales", name: "Abdominales", group: .core)])
+        let today = await TodayHarness.started(data)
+        today.model.openAddPicker()
+        today.model.pickerScope = .today
+        await today.model.choose("sentadilla")
+        today.model.openSwapPicker(at: 3)
+        #expect(today.model.picker != nil)
+        #expect(today.model.picker?.offersScope == false)
+    }
+}
+
 // tests/e2e/workout-reciprocal-swap.spec.js
 @MainActor
 @Suite("swap recíproco entre días de rutina")
@@ -475,8 +573,9 @@ struct OneOffExerciseTests {
     func chipOff() async {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        #expect(today.model.picker?.offersOneOff == true)
-        #expect(today.model.picker?.isOneOff == false)
+        // Dos opciones en vez del chip (decisión del usuario, 2026-12-25): «Siempre» es el chip apagado.
+        #expect(today.model.picker?.offersScope == true)
+        #expect(today.model.pickerScope == .always)
     }
 
     @Test("2 — chip apagado: el ejercicio entra en la rutina (comportamiento de siempre)")
@@ -495,8 +594,7 @@ struct OneOffExerciseTests {
     func on() async throws {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        today.model.toggleOneOff()
-        #expect(today.model.picker?.isOneOff == true)
+        today.model.pickerScope = .today
         await today.model.choose("sentadilla")
         // Sin aviso: la tarjeta nueva ya se ve, y «Solo esta sesión» lo eligió el usuario (quitado con la aprobación del usuario, 2026-10-26).
         #expect(today.app.notice == nil)
@@ -511,18 +609,17 @@ struct OneOffExerciseTests {
     func createHidden() async {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        #expect(today.model.picker?.canCreate == true)
-        today.model.toggleOneOff()
-        #expect(today.model.picker?.canCreate == false)
-        today.model.toggleOneOff()
-        #expect(today.model.picker?.canCreate == true)
+        #expect(today.model.picker?.offersNewExercise == true)
+        // Cambiado con la aprobación del usuario (2026-12-25): solo hoy también se puede crear.
+        today.model.pickerScope = .today
+        #expect(today.model.picker?.offersNewExercise == true)
     }
 
     @Test("5 — la card puntual dice \"Quitar\" y se borra sin modal ni tocar la rutina")
     func removeOneOff() async {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        today.model.toggleOneOff()
+        today.model.pickerScope = .today
         await today.model.choose("sentadilla")
         #expect(today.model.activeCards[3].removeLabel == "Quitar")
         await today.model.requestRemoval(at: 3)
@@ -535,7 +632,7 @@ struct OneOffExerciseTests {
     func reorderWithOneOff() async {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        today.model.toggleOneOff()
+        today.model.pickerScope = .today
         await today.model.choose("sentadilla")
         await today.model.reorder(from: 0, to: 1)
         // Sin aviso: la tarjeta ya se ve en su sitio (quitado con la aprobación del usuario, 2026-10-26).
@@ -548,7 +645,7 @@ struct OneOffExerciseTests {
     func finish() async {
         let today = await TodayHarness.started()
         today.model.openAddPicker()
-        today.model.toggleOneOff()
+        today.model.pickerScope = .today
         await today.model.choose("sentadilla")
         await today.finish()
         #expect(today.model.stage == .selector)

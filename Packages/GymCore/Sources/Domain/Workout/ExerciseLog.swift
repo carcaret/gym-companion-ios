@@ -14,6 +14,8 @@ public struct ExerciseLog: Hashable, Sendable {
     public var skipped: Bool
     /// Si se cambió por otro ejercicio en esta sesión, el de la rutina original.
     public var swappedFrom: ExerciseID?
+    /// El de la rutina en ese puesto: el original si está cambiado, o él mismo.
+    public var routineExerciseID: ExerciseID { swappedFrom ?? exerciseID }
     /// Añadido solo para esta sesión, fuera de la rutina.
     public var oneOff: Bool
 

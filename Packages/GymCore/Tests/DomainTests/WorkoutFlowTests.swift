@@ -45,7 +45,7 @@ struct WorkoutFlowTests {
     @Test("añadir un ejercicio lo pone al final del entreno y de la rutina")
     func add() {
         var data = data(history: [active([makeLog("press_banca")])])
-        let added = data.addToWorkout("curl", oneOff: false, on: today)
+        let added = data.addToWorkout("curl", scope: .always, on: today)
         #expect(added)
         #expect(data.history.session(on: today)?.logs.map(\.exerciseID) == ["press_banca", "curl"])
         #expect(data.routines[0].exerciseIDs == ["press_banca", "remo", "curl"])
@@ -54,7 +54,7 @@ struct WorkoutFlowTests {
     @Test("un ejercicio puntual entra en el entreno, no en la rutina")
     func addOneOff() {
         var data = data(history: [active([makeLog("press_banca")])])
-        let added = data.addToWorkout("curl", oneOff: true, on: today)
+        let added = data.addToWorkout("curl", scope: .today, on: today)
         #expect(added)
         #expect(data.history.session(on: today)?.logs.last?.oneOff == true)
         #expect(data.routines[0].exerciseIDs == ["press_banca", "remo"])
@@ -64,9 +64,93 @@ struct WorkoutFlowTests {
     func addWithoutWorkout() {
         var data = data(history: [makeSession(today, completed: true)])
         let before = data
-        let added = data.addToWorkout("curl", oneOff: false, on: today)
+        let added = data.addToWorkout("curl", scope: .always, on: today)
         #expect(!added)
         #expect(data == before)
+    }
+
+    /// Sin el original, reordenar ese entreno metía en la rutina el cambio de una semana.
+    @Test("el cambio pendiente aplicado al empezar recuerda el de la rutina, también al reordenar")
+    func startKeepsOriginal() {
+        var data = data(pending: ["DIA1": PendingSwap(from: "remo", to: "curl", weekStart: today.weekStart)])
+        data.startWorkout(routine: "DIA1", on: today)
+        #expect(data.history.session(on: today)?.logs.map(\.swappedFrom) == [nil, "remo"])
+        data.reorderWorkout(from: 1, to: 0, on: today)
+        #expect(data.routines[0].exerciseIDs == ["remo", "press_banca"])
+    }
+
+    @Test("cambiar solo hoy: el entreno lleva el nuevo y la rutina no cambia")
+    func swapToday() {
+        var data = data(history: [active([makeLog("press_banca"), makeLog("remo")])])
+        let log = data.swapInWorkout(at: 0, to: "curl", scope: .today, on: today)
+        #expect(log?.exerciseID == "curl")
+        #expect(log?.swappedFrom == "press_banca")
+        #expect(data.history.session(on: today)?.logs.map(\.exerciseID) == ["curl", "remo"])
+        #expect(data.routines[0].exerciseIDs == ["press_banca", "remo"])
+    }
+
+    @Test("cambiar para siempre: el nuevo ocupa el puesto del viejo también en la rutina")
+    func swapAlways() {
+        var data = data(history: [active([makeLog("press_banca"), makeLog("remo")])])
+        let log = data.swapInWorkout(at: 0, to: "curl", scope: .always, on: today)
+        #expect(log?.exerciseID == "curl")
+        #expect(log?.swappedFrom == nil)
+        #expect(data.routines[0].exerciseIDs == ["curl", "remo"])
+        #expect(data.routines[1].exerciseIDs == ["curl"], "Las demás rutinas no cambian")
+    }
+
+    @Test("dejar para siempre el cambiado por hoy conserva lo apuntado")
+    func keepSwap() {
+        var swapped = makeLog("curl", actual: [9, 8, 7])
+        swapped.swappedFrom = "press_banca"
+        var data = data(history: [active([swapped, makeLog("remo")])])
+        #expect(data.canKeepSwap(at: 0, on: today))
+        #expect(!data.canKeepSwap(at: 1, on: today), "Sin cambiar, no hay nada que dejar")
+        let log = data.swapInWorkout(at: 0, to: "curl", scope: .always, on: today)
+        #expect(log?.swappedFrom == nil)
+        #expect(log?.actualReps == [9, 8, 7])
+        #expect(data.routines[0].exerciseIDs == ["curl", "remo"])
+        #expect(!data.canKeepSwap(at: 0, on: today))
+    }
+
+    @Test("volver al original para siempre deja la rutina como estaba")
+    func swapAlwaysBack() {
+        var swapped = makeLog("curl")
+        swapped.swappedFrom = "press_banca"
+        var data = data(history: [active([swapped, makeLog("remo")])])
+        let log = data.swapInWorkout(at: 0, to: "press_banca", scope: .always, on: today)
+        #expect(log?.exerciseID == "press_banca")
+        #expect(log?.swappedFrom == nil)
+        #expect(data.routines[0].exerciseIDs == ["press_banca", "remo"])
+    }
+
+    /// «remo» está cambiado por hoy: sigue en la rutina aunque no esté en el entreno.
+    @Test("para siempre no se ofrece ni se acepta uno que ya está en la rutina; solo hoy, sí")
+    func swapAlwaysNoDuplicates() {
+        var swapped = makeLog("press_militar")
+        swapped.swappedFrom = "remo"
+        var data = data(history: [active([makeLog("press_banca"), swapped])])
+        func ids(at index: Int, _ scope: ExerciseScope) -> Set<ExerciseID> {
+            let candidates = data.swapCandidates(at: index, scope: scope, on: today)
+            return Set((candidates.map { $0.sameGroup + $0.others } ?? []).map(\.id))
+        }
+        #expect(ids(at: 0, .today) == ["remo", "curl"])
+        #expect(ids(at: 0, .always) == ["curl"])
+        #expect(ids(at: 1, .always) == ["remo", "curl"], "En su puesto, el original sí")
+        let before = data
+        #expect(data.swapInWorkout(at: 0, to: "remo", scope: .always, on: today) == nil)
+        #expect(data == before)
+    }
+
+    @Test("cambiar uno puntual es solo de hoy, se pida lo que se pida")
+    func swapOneOff() {
+        var oneOff = makeLog("press_militar")
+        oneOff.oneOff = true
+        var data = data(history: [active([makeLog("press_banca"), oneOff])])
+        let log = data.swapInWorkout(at: 1, to: "curl", scope: .always, on: today)
+        #expect(log?.oneOff == true)
+        #expect(data.routines[0].exerciseIDs == ["press_banca", "remo"])
+        #expect(!data.canKeepSwap(at: 1, on: today))
     }
 
     @Test("quitar un ejercicio, del entreno o también de la rutina")

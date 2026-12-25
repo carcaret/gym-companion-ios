@@ -4,8 +4,8 @@ import SwiftUI
 import ViewModels
 
 /// Elegir un ejercicio para añadir o cambiar: una hoja con búsqueda y, al cambiar, una sección para
-/// el grupo del ejercicio y otra para el resto. Al añadir, además, "Solo esta sesión" y crear uno
-/// nuevo.
+/// el grupo del ejercicio y otra para el resto. Arriba, fijo, si es solo hoy o siempre; abajo, crear
+/// uno nuevo.
 struct ExercisePickerSheet: View {
     @Bindable var model: TodayModel
 
@@ -13,8 +13,11 @@ struct ExercisePickerSheet: View {
         NavigationStack {
             List {
                 if let picker = model.picker {
-                    if picker.offersOneOff {
-                        Toggle(TodayText.oneOffToggle, isOn: Binding(get: { picker.isOneOff }, set: { _ in model.toggleOneOff() }))
+                    if let kept = picker.keptSwap {
+                        Section(TodayText.keepSwapSection) {
+                            Button(kept.label) { Task { await model.choose(kept.exercise) } }
+                                .accessibilityIdentifier(AccessibilityID.keepSwap)
+                        }
                     }
                     ForEach(picker.sections, id: \.title) { section in
                         Section {
@@ -44,6 +47,19 @@ struct ExercisePickerSheet: View {
                     }
                 }
             }
+            // «Solo hoy» y «Siempre» ordenan distinto: las filas se recolocan, la hoja no se mueve.
+            .animation(.default, value: model.pickerScope)
+            // Fuera de la lista: elegido antes de tocar un ejercicio, tiene que verse siempre.
+            .safeAreaBar(edge: .top) {
+                if model.picker?.offersScope == true {
+                    Picker(TodayText.scopeLabel, selection: $model.pickerScope) {
+                        ForEach(ExerciseScope.allCases, id: \.self) { Text(TodayText.scope($0)) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                }
+            }
             .searchable(text: $model.pickerQuery, prompt: FormText.searchExercise)
             .screenBackground()
             .keyboardDismissal()
@@ -63,7 +79,7 @@ struct ExercisePickerSheet: View {
 }
 
 /// Crear un ejercicio nuevo sin nada buscado, empujado en el selector: el nombre y el grupo, como el
-/// editor del catálogo. Se vuelve con la flecha; la ✓ lo crea y lo añade.
+/// editor del catálogo. Se vuelve con la flecha; la ✓ lo crea y lo pone en el entreno.
 struct CreateExerciseForm: View {
     @Bindable var model: TodayModel
     @FocusState private var nameFocused: Bool

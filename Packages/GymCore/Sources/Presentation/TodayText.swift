@@ -1,3 +1,5 @@
+import Domain
+
 /// Los textos de la pestaña Rutinas. Salen de la PWA (`views/hoy.js`), con los cambios que anota cada
 /// uno.
 public enum TodayText {
@@ -59,7 +61,18 @@ public enum TodayText {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
     public static func addTitle(_ routine: String) -> String { "Añadir a \(routine)" }
-    public static let oneOffToggle = "Solo esta sesión"
+    /// Las dos opciones de añadir y de cambiar, siempre a la vista (decisión del usuario, 2026-12-25;
+    /// antes, un interruptor «Solo esta sesión» solo al añadir).
+    public static let scopeLabel = "Hasta cuándo"
+    public static func scope(_ scope: ExerciseScope) -> String {
+        switch scope {
+        case .today: "Solo hoy"
+        case .always: "Siempre"
+        }
+    }
+    /// Al cambiar para siempre uno que ya está cambiado por hoy.
+    public static let keepSwapSection = "El que has puesto hoy"
+    public static func keepSwap(_ exercise: String) -> String { "Dejar \(exercise) para siempre" }
     /// La fila del selector y el título de su pantalla.
     public static let createExercise = "Crear nuevo ejercicio"
     public static func createNamed(_ name: String) -> String { "Crear «\(name)»" }

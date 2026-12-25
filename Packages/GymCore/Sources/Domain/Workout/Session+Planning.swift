@@ -37,7 +37,7 @@ extension Session {
         guard !logs.enumerated().contains(where: { $0.offset != index && $0.element.exerciseID == newExercise }) else {
             throw .duplicate
         }
-        let original = current.swappedFrom ?? current.exerciseID
+        let original = current.routineExerciseID
         var log = ExerciseLog(planning: newExercise, from: seed)
         log.swappedFrom = newExercise == original ? nil : original
         log.oneOff = current.oneOff

@@ -39,16 +39,21 @@ extension TodayModel {
         public let sections: [PickerSection]
         /// Todos los de las secciones, en orden.
         public var exercises: [Exercise] { sections.flatMap { $0.rows.map(\.exercise) } }
-        /// El chip "Solo esta sesión" (solo al añadir con entreno en curso).
-        public let offersOneOff: Bool
-        public let isOneOff: Bool
-        /// "Crear nuevo ejercicio" (al añadir, y no si es puntual: lo nuevo entra en la rutina).
-        public let canCreate: Bool
+        /// "Solo hoy" o "Siempre". No al cambiar uno puntual, que no está en la rutina.
+        public let offersScope: Bool
+        /// "Dejar Press Banca para siempre", con uno ya cambiado por hoy y "Siempre" elegido.
+        public let keptSwap: KeptSwap?
         /// "Crear «Press Arnold»": lo buscado, si no existe, se crea de un toque, sin alerta (con el
         /// teclado abierto, la alerta se perdía al cerrarse la búsqueda; 2026-10-27).
         public let searchCreateLabel: String?
         /// "Crear nuevo ejercicio", que abre su pantalla: solo sin nada buscado.
         public let offersNewExercise: Bool
+    }
+
+    /// Dejar para siempre el ejercicio que ya se cambió solo por hoy.
+    public struct KeptSwap: Hashable, Sendable {
+        public let exercise: ExerciseID
+        public let label: String
     }
 
     /// Una sección del selector; sin título cuando es la única.
