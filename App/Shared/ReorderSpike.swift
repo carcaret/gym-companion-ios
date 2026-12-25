@@ -64,37 +64,52 @@ struct HoldAndDragGesture: UIGestureRecognizerRepresentable {
     }
 }
 
+/// Cada fila lleva su gesto: así se sabe cuál se coge sin mirar posiciones (las de las filas que la
+/// lista ya no pinta se quedan viejas). Mientras se arrastra, sus botones están apagados: soltar no
+/// cuenta como toque.
+struct ReorderSpikeRow: ViewModifier {
+    let index: Int
+    let count: Int
+    let rowHeight: CGFloat
+    @Binding var frames: [Int: CGRect]
+    @Binding var drag: ReorderSpikeDrag?
+    let move: (Int, Int) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(drag != nil)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[index] = $0 }
+            .onDisappear { frames[index] = nil }
+            .gesture(HoldAndDragGesture(
+                began: { drag = ReorderSpikeDrag(source: index, count: count, rowHeight: rowHeight, finger: $0.y) },
+                moved: { drag?.finger = $0.y },
+                ended: { completed in
+                    if completed, let drag, drag.target != drag.source { move(drag.source, drag.target) }
+                    drag = nil
+                }))
+    }
+}
+
 struct ReorderSpikeModifier<Row: View>: ViewModifier {
     let count: Int
     let frames: [Int: CGRect]
     let rowHeight: CGFloat
-    let move: (Int, Int) -> Void
     @ViewBuilder let row: (Int) -> Row
-    @State private var drag: ReorderSpikeDrag?
+    @Binding var drag: ReorderSpikeDrag?
     /// Un instante después de levantar: las filas van de donde estaban sus tarjetas a encogidas.
     @State private var isCollapsed = false
 
     func body(content: Content) -> some View {
         content
-            .gesture(HoldAndDragGesture(began: began, moved: { drag?.finger = $0.y }, ended: ended))
             .overlay {
                 if let drag { layer(drag).allowsHitTesting(false).accessibilityHidden(true) }
             }
+            .onChange(of: drag == nil) { _, isIdle in
+                isCollapsed = false
+                if !isIdle { withAnimation(.snappy) { isCollapsed = true } }
+            }
             .sensoryFeedback(.impact, trigger: drag == nil) { _, isIdle in !isIdle }
             .sensoryFeedback(.selection, trigger: drag?.target)
-    }
-
-    private func began(_ point: CGPoint) {
-        guard let source = frames.first(where: { $0.value.contains(point) })?.key, source < count else { return }
-        isCollapsed = false
-        drag = ReorderSpikeDrag(source: source, count: count, rowHeight: rowHeight, finger: point.y)
-        withAnimation(.snappy) { isCollapsed = true }
-    }
-
-    private func ended(_ completed: Bool) {
-        guard let drag else { return }
-        if completed, drag.target != drag.source { move(drag.source, drag.target) }
-        self.drag = nil
     }
 
     private func layer(_ drag: ReorderSpikeDrag) -> some View {

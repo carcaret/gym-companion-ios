@@ -73,4 +73,25 @@ final class ReorderSpikeTests: XCTestCase {
         XCTAssertEqual(app.textFields.firstMatch.value as? String, before, "Arrastrar desde + no cambia el peso")
         XCTAssertLessThan(card(app, "jalon_al_pecho").frame.minY, card(app, "press_banca").frame.minY)
     }
+
+    @MainActor func test6MantenerElBotonSinMoverNoSuma() {
+        let app = start()
+        card(app, "press_banca").tap()
+        let plus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weight-plus'")).firstMatch
+        XCTAssertTrue(plus.appears(timeout: 5))
+        let before = app.textFields.firstMatch.value as? String
+        plus.press(forDuration: 1.2)
+        XCTAssertEqual(app.textFields.firstMatch.value as? String, before)
+        plus.tap()
+        XCTAssertNotEqual(app.textFields.firstMatch.value as? String, before, "Un toque normal sigue sumando")
+    }
+
+    @MainActor func test7ConLaListaDesplazada() {
+        let app = start()
+        card(app, "press_banca").tap()
+        app.swipeUp()
+        drag(card(app, "prensa"), by: -140)
+        capture(app, "7-desplazada")
+        XCTAssertLessThan(card(app, "prensa").frame.minY, card(app, "sentadilla").frame.minY)
+    }
 }
