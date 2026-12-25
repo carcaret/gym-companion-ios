@@ -54,28 +54,26 @@ final class ReorderTests: XCTestCase {
         XCTAssertEqual(card(app, "curl_biceps").value as? String, "Desplegado", "Después, un toque la abre")
     }
 
-    /// Con la letra más grande no caben ni encogidas: con el dedo quieto en el borde de abajo, la
-    /// lista se desplaza hasta la última.
+    /// Trece ejercicios no caben ni encogidos: con el dedo quieto en el borde de abajo, la lista se
+    /// desplaza hasta el último puesto.
     @MainActor
     func testSiNoCabenSeDesplazaAlLlegarAlBorde() {
-        let app = XCUIApplication.launchDemo(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        app.startWorkout()
-        let first = card(app, "press_banca")
-        XCTAssertTrue(first.appears(timeout: 10))
-        let finger = first.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+        let (app, _) = startWorkout(.longWorkout)
         let edge = app.buttons[AccessibilityID.addExercise].frame.minY - 15
-        finger.press(forDuration: 0.9, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: edge - finger.screenPoint.y)), withVelocity: 200, thenHoldForDuration: 2)
 
-        capture(app, "80-letra-grande-ordenado")
-        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.cardPrefix))
-        XCTAssertEqual(cards.element(boundBy: 0).identifier, AccessibilityID.card("curl_biceps"))
-        XCTAssertEqual(cards.element(boundBy: 1).identifier, AccessibilityID.card("jalon_al_pecho"))
+        drag(card(app, "press_banca"), toY: edge, holding: 3)
+
+        XCTAssertLessThan(card(app, "curl_biceps").frame.minY, card(app, "jalon_al_pecho").frame.minY)
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertTrue(card(app, "press_banca").appears(timeout: 5))
+        XCTAssertLessThan(card(app, "extra_10").frame.minY, card(app, "press_banca").frame.minY, "Llega al último puesto")
     }
 
     /// La app con el entreno empezado y dónde empieza la lista, con la primera tarjeta en su sitio.
     @MainActor
-    private func startWorkout() -> (app: XCUIApplication, top: CGFloat) {
-        let app = XCUIApplication.launchDemo()
+    private func startWorkout(_ extra: LaunchArgument...) -> (app: XCUIApplication, top: CGFloat) {
+        let app = XCUIApplication.launchDemo(arguments: extra.map(\.rawValue))
         app.startWorkout()
         XCTAssertTrue(card(app, "press_banca").appears(timeout: 10))
         return (app, card(app, "press_banca").frame.midY - rowHeight / 2)
@@ -89,8 +87,13 @@ final class ReorderTests: XCTestCase {
     /// Mantiene pulsado y arrastra hasta el centro del puesto `slot` de la lista encogida.
     @MainActor
     private func drag(_ element: XCUIElement, toSlot slot: Int, top: CGFloat) {
+        drag(element, toY: top + (CGFloat(slot) + 0.5) * rowHeight, holding: 0.5)
+    }
+
+    @MainActor
+    private func drag(_ element: XCUIElement, toY y: CGFloat, holding seconds: TimeInterval) {
         let finger = element.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
-        let distance = top + (CGFloat(slot) + 0.5) * rowHeight - finger.screenPoint.y
-        finger.press(forDuration: 0.9, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: 160, thenHoldForDuration: 0.5)
+        finger.press(forDuration: 0.9, thenDragTo: finger.withOffset(CGVector(dx: 0, dy: y - finger.screenPoint.y)),
+                     withVelocity: 160, thenHoldForDuration: seconds)
     }
 }
