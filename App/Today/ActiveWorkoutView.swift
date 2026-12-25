@@ -10,12 +10,13 @@ struct ActiveWorkoutView: View {
     @Bindable var model: TodayModel
     @State private var frames: [Int: CGRect] = [:]
     @State private var drag: ReorderSpikeDrag?
+    @State private var listTop: CGFloat = 0
 
     var body: some View {
         List {
             ForEach(Array(model.activeCards.enumerated()), id: \.element.id) { index, card in
                 ExerciseCardView(card: card, toggle: { model.toggleCard(card.exerciseID) }, actions: actions(index))
-                    .modifier(ReorderSpikeRow(index: index, count: model.activeCards.count, rowHeight: 68, frames: $frames, drag: $drag,
+                    .modifier(ReorderSpikeRow(index: index, count: model.activeCards.count, rowHeight: 68, listTop: listTop, frames: $frames, drag: $drag,
                                               move: { from, to in Task { await model.reorder(from: from, to: to) } }))
                     .cardRow()
                     // A la izquierda, quitar, como borrar en el historial. Sin `role: .destructive`:
@@ -50,7 +51,7 @@ struct ActiveWorkoutView: View {
         // Las tarjetas se abren sin animación: en una `List` la animación las descuadraba.
         .environment(\.disclosureAnimates, false)
         .screenBackground()
-        .modifier(ReorderSpikeModifier(count: model.activeCards.count, frames: frames, rowHeight: 68, drag: $drag) { index in
+        .modifier(ReorderSpikeModifier(count: model.activeCards.count, frames: frames, rowHeight: 68, listTop: $listTop, drag: $drag) { index in
             let card = model.activeCards[index]
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).scaledFont(15, .semibold).foregroundStyle(Theme.text)

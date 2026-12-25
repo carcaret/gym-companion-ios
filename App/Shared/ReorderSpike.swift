@@ -9,18 +9,40 @@ struct ReorderSpikeDrag {
     let source: Int
     let count: Int
     let rowHeight: CGFloat
+    /// Donde empieza la primera fila encogida: arriba del todo de la lista, sin hueco.
     let origin: CGFloat
-    var finger: CGFloat
+    let start: CGFloat
+    /// Hasta que el dedo no se mueve, el sitio es el suyo; después, el que tenga debajo.
+    private(set) var hasMoved = false
+    private(set) var finger: CGFloat
 
-    init(source: Int, count: Int, rowHeight: CGFloat, finger: CGFloat) {
+    init(source: Int, count: Int, rowHeight: CGFloat, origin: CGFloat, finger: CGFloat) {
         self.source = source
         self.count = count
         self.rowHeight = rowHeight
+        self.origin = origin
         self.finger = finger
-        origin = finger - (CGFloat(source) + 0.5) * rowHeight
+        start = finger
     }
 
-    var target: Int { min(max(Int(((finger - origin) / rowHeight).rounded(.down)), 0), count - 1) }
+    mutating func move(to finger: CGFloat) {
+        self.finger = finger
+        if abs(finger - start) > 8 { hasMoved = true }
+    }
+
+    var target: Int {
+        guard hasMoved else { return source }
+        return min(max(Int(((finger - origin) / rowHeight).rounded(.down)), 0), count - 1)
+    }
+
+    /// De dónde sale cada fila al encogerse: de su tarjeta o, si la lista no la pinta, a
+    /// continuación de la última (o antes de la primera) que se ve.
+    func startCenter(of index: Int, frames: [Int: CGRect]) -> CGFloat {
+        if let frame = frames[index] { return frame.minY + rowHeight / 2 }
+        if let last = frames.keys.filter({ $0 < index }).max() { return frames[last]!.maxY + (CGFloat(index - last) - 0.5) * rowHeight }
+        if let first = frames.keys.filter({ $0 > index }).min() { return frames[first]!.minY - (CGFloat(first - index) - 0.5) * rowHeight }
+        return center(of: index)
+    }
 
     /// El centro de una fila que no es la cogida, con el hueco ya abierto en `target`.
     func center(of index: Int) -> CGFloat {
@@ -71,6 +93,7 @@ struct ReorderSpikeRow: ViewModifier {
     let index: Int
     let count: Int
     let rowHeight: CGFloat
+    let listTop: CGFloat
     @Binding var frames: [Int: CGRect]
     @Binding var drag: ReorderSpikeDrag?
     let move: (Int, Int) -> Void
@@ -81,8 +104,8 @@ struct ReorderSpikeRow: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[index] = $0 }
             .onDisappear { frames[index] = nil }
             .gesture(HoldAndDragGesture(
-                began: { drag = ReorderSpikeDrag(source: index, count: count, rowHeight: rowHeight, finger: $0.y) },
-                moved: { drag?.finger = $0.y },
+                began: { drag = ReorderSpikeDrag(source: index, count: count, rowHeight: rowHeight, origin: listTop, finger: $0.y) },
+                moved: { drag?.move(to: $0.y) },
                 ended: { completed in
                     if completed, let drag, drag.target != drag.source { move(drag.source, drag.target) }
                     drag = nil
@@ -94,6 +117,7 @@ struct ReorderSpikeModifier<Row: View>: ViewModifier {
     let count: Int
     let frames: [Int: CGRect]
     let rowHeight: CGFloat
+    @Binding var listTop: CGFloat
     @Binding var drag: ReorderSpikeDrag?
     @ViewBuilder let row: (Int) -> Row
     /// Un instante después de levantar: las filas van de donde estaban sus tarjetas a encogidas.
@@ -101,6 +125,7 @@ struct ReorderSpikeModifier<Row: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { listTop = $0 }
             .overlay {
                 if let drag { layer(drag).allowsHitTesting(false).accessibilityHidden(true) }
             }
@@ -119,7 +144,7 @@ struct ReorderSpikeModifier<Row: View>: ViewModifier {
                 Theme.background
                 ForEach(0..<count, id: \.self) { index in
                     let isLifted = index == drag.source
-                    let started = frames[index].map { $0.minY + rowHeight / 2 } ?? drag.center(of: index)
+                    let started = drag.startCenter(of: index, frames: frames)
                     let center = isLifted ? drag.finger : (isCollapsed ? drag.center(of: index) : started)
                     row(index)
                         .frame(height: rowHeight)

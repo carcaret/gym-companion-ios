@@ -15,16 +15,22 @@ final class ReorderSpikeTests: XCTestCase {
         app.buttons[AccessibilityID.card(id)].firstMatch
     }
 
-    @MainActor private func drag(_ element: XCUIElement, by points: CGFloat) {
+    /// Donde empieza la lista: se mide al empezar, con la primera tarjeta en su sitio.
+    @MainActor private func listTop(_ app: XCUIApplication) -> CGFloat { card(app, "press_banca").frame.midY - 34 }
+
+    /// Arrastra hasta el centro del puesto `slot` de la lista encogida.
+    @MainActor private func drag(_ app: XCUIApplication, _ element: XCUIElement, toSlot slot: Int, top: CGFloat) {
         let from = element.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
-        from.press(forDuration: 0.9, thenDragTo: from.withOffset(CGVector(dx: 0, dy: points)), withVelocity: 120, thenHoldForDuration: 0.8)
+        let distance = top + (CGFloat(slot) + 0.5) * 68 - from.screenPoint.y
+        from.press(forDuration: 0.9, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: 160, thenHoldForDuration: 0.8)
     }
 
     @MainActor func test1AbiertaHaciaAbajo() {
         let app = start()
+        let top = listTop(app)
         card(app, "press_banca").tap()
         XCTAssertEqual(card(app, "press_banca").value as? String, "Desplegado")
-        drag(card(app, "press_banca"), by: 145)
+        drag(app, card(app, "press_banca"), toSlot: 2, top: top)
         capture(app, "1-abierta-abajo")
         XCTAssertLessThan(card(app, "jalon_al_pecho").frame.minY, card(app, "press_banca").frame.minY, "Baja dos puestos")
         XCTAssertEqual(card(app, "press_banca").value as? String, "Desplegado", "Sigue abierta")
@@ -32,8 +38,9 @@ final class ReorderSpikeTests: XCTestCase {
 
     @MainActor func test2CerradaConOtraAbiertaEncima() {
         let app = start()
+        let top = listTop(app)
         card(app, "press_banca").tap()
-        drag(card(app, "curl_biceps"), by: -75)
+        drag(app, card(app, "curl_biceps"), toSlot: 0, top: top)
         capture(app, "2-cerrada-arriba")
         XCTAssertLessThan(card(app, "curl_biceps").frame.minY, card(app, "press_banca").frame.minY)
         XCTAssertEqual(card(app, "press_banca").value as? String, "Desplegado")
@@ -63,12 +70,13 @@ final class ReorderSpikeTests: XCTestCase {
 
     @MainActor func test5MantenerEnUnBotonDeDentro() {
         let app = start()
+        let top = listTop(app)
         card(app, "press_banca").tap()
         let plus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weight-plus'")).firstMatch
         XCTAssertTrue(plus.appears(timeout: 5))
         let field = app.textFields.firstMatch
         let before = field.value as? String
-        drag(plus, by: 145)
+        drag(app, plus, toSlot: 2, top: top)
         capture(app, "5-desde-el-boton")
         XCTAssertEqual(app.textFields.firstMatch.value as? String, before, "Arrastrar desde + no cambia el peso")
         XCTAssertLessThan(card(app, "jalon_al_pecho").frame.minY, card(app, "press_banca").frame.minY)
@@ -88,10 +96,37 @@ final class ReorderSpikeTests: XCTestCase {
 
     @MainActor func test7ConLaListaDesplazada() {
         let app = start()
+        let top = listTop(app)
         card(app, "press_banca").tap()
         app.swipeUp()
-        drag(card(app, "prensa"), by: -140)
+        drag(app, card(app, "prensa"), toSlot: 3, top: top)
         capture(app, "7-desplazada")
         XCTAssertLessThan(card(app, "prensa").frame.minY, card(app, "sentadilla").frame.minY)
+    }
+
+    @MainActor func test8DesdeElBotonHastaElUltimoPuesto() {
+        let app = start()
+        let top = listTop(app)
+        card(app, "press_banca").tap()
+        let plus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weight-plus'")).firstMatch
+        XCTAssertTrue(plus.appears(timeout: 5))
+        drag(app, plus, toSlot: 6, top: top)
+        capture(app, "8-al-ultimo")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.cardPrefix))
+        XCTAssertEqual(rows.element(boundBy: 0).identifier, AccessibilityID.card("curl_biceps"))
+        app.swipeUp()
+        XCTAssertLessThan(card(app, "gemelos").frame.minY, card(app, "press_banca").frame.minY, "Se queda la última")
+    }
+
+    @MainActor func test9DesdeElBotonHastaElPrimeroNoCambiaNada() {
+        let app = start()
+        let top = listTop(app)
+        card(app, "press_banca").tap()
+        let plus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weight-plus'")).firstMatch
+        XCTAssertTrue(plus.appears(timeout: 5))
+        drag(app, plus, toSlot: 0, top: top)
+        capture(app, "9-al-primero")
+        XCTAssertLessThan(card(app, "press_banca").frame.minY, card(app, "curl_biceps").frame.minY)
+        XCTAssertEqual(card(app, "press_banca").value as? String, "Desplegado")
     }
 }
