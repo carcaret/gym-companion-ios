@@ -13,36 +13,40 @@ extension TodayModel {
     }
 
     private func addPicker(_ session: Session) -> Picker {
-        let candidates = data.addCandidates(on: today)
-        let canCreate = !pickerOneOff
-        let typed = pickerQuery.trimmingWhitespace()
-        let creatable = canCreate && !typed.isEmpty && !data.catalog.hasExercise(named: typed)
-        return Picker(purpose: .add, title: TodayText.addTitle(data.routines.name(of: session.routineID)), subtitle: nil,
-                      sections: [section(nil, candidates, showsGroup: true, in: session)].compactMap(\.self),
-                      offersOneOff: true, isOneOff: pickerOneOff, canCreate: canCreate,
-                      searchCreateLabel: creatable ? TodayText.createNamed(typed) : nil,
-                      offersNewExercise: canCreate && typed.isEmpty)
+        makePicker(.add, title: TodayText.addTitle(data.routines.name(of: session.routineID)),
+                   sections: [section(nil, data.addCandidates(on: today), showsGroup: true, in: session)])
     }
 
-    private func swapPicker(_ session: Session, at index: Int) -> Picker {
-        let replaced = session.logs[index].exerciseID
-        let present = Set(session.logs.map(\.exerciseID))
-        let candidates = data.catalog.swapCandidates(data.catalog.all.filter { !present.contains($0.id) }, replacing: replaced,
-                                                     routines: data.routines, currentRoutine: session.routineID)
+    private func swapPicker(_ session: Session, at index: Int) -> Picker? {
+        guard let candidates = data.swapCandidates(at: index, scope: pickerScope, on: today) else { return nil }
+        let replaced = session.logs[index]
         // Sin grupo propio no hay "mismo grupo": una sola sección, sin título.
         let sections = candidates.group.map { group in
             [section(GroupText.name(group), candidates.sameGroup, showsGroup: false, in: session),
              section(TodayText.otherGroupsSection, candidates.others, showsGroup: true, in: session)]
         } ?? [section(nil, candidates.others, showsGroup: true, in: session)]
-        return Picker(purpose: .swap(index: index), title: TodayText.swapTitle,
-                      subtitle: TodayText.swapSubtitle(data.catalog.name(of: replaced)),
-                      sections: sections.compactMap(\.self), offersOneOff: false, isOneOff: false, canCreate: false,
-                      searchCreateLabel: nil, offersNewExercise: false)
+        let name = data.catalog.name(of: replaced.exerciseID)
+        let canKeep = pickerScope == .always && pickerTyped.isEmpty && data.canKeepSwap(at: index, on: today)
+        return makePicker(.swap(index: index), title: TodayText.swapTitle, subtitle: TodayText.swapSubtitle(name),
+                          sections: sections, offersScope: !replaced.oneOff,
+                          keptSwap: canKeep ? KeptSwap(exercise: replaced.exerciseID, label: TodayText.keepSwap(name)) : nil)
     }
+
+    /// Lo común a añadir y cambiar: también se puede crear uno nuevo, con lo buscado o en su pantalla.
+    private func makePicker(_ purpose: PickerPurpose, title: String, subtitle: String? = nil, sections: [PickerSection?],
+                            offersScope: Bool = true, keptSwap: KeptSwap? = nil) -> Picker {
+        let typed = pickerTyped
+        let isNew = !typed.isEmpty && !data.catalog.hasExercise(named: typed)
+        return Picker(purpose: purpose, title: title, subtitle: subtitle, sections: sections.compactMap(\.self),
+                      offersScope: offersScope, keptSwap: keptSwap,
+                      searchCreateLabel: isNew ? TodayText.createNamed(typed) : nil, offersNewExercise: typed.isEmpty)
+    }
+
+    private var pickerTyped: String { pickerQuery.trimmingWhitespace() }
 
     /// Los de `exercises` que casan con lo buscado; `nil` si no queda ninguno.
     private func section(_ title: String?, _ exercises: [Exercise], showsGroup: Bool, in session: Session) -> PickerSection? {
-        let needle = pickerQuery.trimmingWhitespace().searchFolded
+        let needle = pickerTyped.searchFolded
         let matching = needle.isEmpty ? exercises : exercises.filter { $0.name.searchFolded.contains(needle) }
         let rows = matching.map { exercise in
             let routines = data.routines.others(than: session.routineID, containing: exercise.id).map(\.name)
@@ -55,7 +59,7 @@ extension TodayModel {
     /// "+ Ejercicio".
     public func openAddPicker() {
         guard activeSession != nil else { return }
-        openPicker(.add)
+        openPicker(.add, scope: .always)
     }
 
     /// Hay algún ejercicio del catálogo fuera del entreno: si no, «Cambiar por otro» no se ofrece.
@@ -64,17 +68,14 @@ extension TodayModel {
     /// "Cambiar por otro".
     public func openSwapPicker(at index: Int) {
         guard canSwap, let session = activeSession, session.logs.indices.contains(index) else { return }
-        openPicker(.swap(index: index))
+        openPicker(.swap(index: index), scope: .today)
     }
 
-    private func openPicker(_ purpose: PickerPurpose) {
+    /// Con lo habitual elegido: lo que se añade se queda en la rutina y lo que se cambia, no.
+    private func openPicker(_ purpose: PickerPurpose, scope: ExerciseScope) {
         pickerPurpose = purpose
         pickerQuery = ""
-        pickerOneOff = false
-    }
-
-    public func toggleOneOff() {
-        pickerOneOff.toggle()
+        pickerScope = scope
     }
 
     public func closePicker() {
@@ -85,15 +86,21 @@ extension TodayModel {
         await commitTyping()
         guard let purpose = pickerPurpose else { return }
         pickerPurpose = nil
+        await put(exercise, for: purpose, in: data)
+    }
+
+    /// El ejercicio elegido o recién creado entra en el entreno (y para siempre, en la rutina):
+    /// añadido al final o en el puesto del que se cambia.
+    private func put(_ exercise: ExerciseID, for purpose: PickerPurpose, in data: TrainingData) async {
         switch purpose {
-        case .add: await add(exercise, oneOff: pickerOneOff)
-        case .swap(let index): await swap(at: index, to: exercise)
+        case .add: await add(exercise, in: data)
+        case .swap(let index): await swap(at: index, to: exercise, in: data)
         }
     }
 
-    private func add(_ exercise: ExerciseID, oneOff: Bool) async {
+    private func add(_ exercise: ExerciseID, in data: TrainingData) async {
         var data = data
-        guard data.addToWorkout(exercise, oneOff: oneOff, on: today) else { return }
+        guard data.addToWorkout(exercise, scope: pickerScope, on: today) else { return }
         await app.update(data)
     }
 
@@ -114,19 +121,20 @@ extension TodayModel {
     /// "Crear «Press Arnold»": lo buscado, de un toque.
     public func createFromSearch() async {
         guard picker?.searchCreateLabel != nil else { return }
-        createName = pickerQuery.trimmingWhitespace()
+        createName = pickerTyped
         createGroup = nil
         await createExercise()
     }
 
-    /// "Crear": siempre entra en la rutina. Si ya existe, la pantalla sigue abierta con el nombre y
-    /// lo dice.
+    /// "Crear": entra como uno elegido, añadido o cambiado, solo hoy o siempre. Si ya existe, la
+    /// pantalla sigue abierta con el nombre y lo dice.
     public func createExercise() async {
         let name = createName.trimmingWhitespace()
         guard !name.isEmpty else {
             isCreatePresented = false
             return
         }
+        guard let purpose = pickerPurpose else { return }
         var data = data
         guard let id = data.createExercise(named: name, group: createGroup) else {
             createMessage = TodayText.alreadyExists
@@ -138,27 +146,20 @@ extension TodayModel {
         pickerPurpose = nil
         createName = ""
         createGroup = nil
-        guard data.addToWorkout(id, oneOff: false, on: today) else { return }
-        await app.update(data)
+        await put(id, for: purpose, in: data)
     }
 
     // MARK: - Cambiar por otro
 
-    private func swap(at index: Int, to exercise: ExerciseID) async {
-        guard var session = activeSession, session.logs.indices.contains(index) else { return }
+    private func swap(at index: Int, to exercise: ExerciseID, in data: TrainingData) async {
+        guard let session = activeSession, session.logs.indices.contains(index) else { return }
         let outgoing = session.logs[index].exerciseID
-        let swapped: ExerciseLog
-        do {
-            swapped = try session.swapExercise(at: index, to: exercise, seed: data.history.bestRecentSeed(for: exercise, today: today))
-        } catch {
-            // `.duplicate` no llega: el selector ya quita los ejercicios del entreno.
-            return
-        }
         var data = data
-        data.history.replace(session)
+        guard let swapped = data.swapInWorkout(at: index, to: exercise, scope: pickerScope, on: today) else { return }
         openExercise = exercise
         editing.unfocus()
         await app.update(data)
+        // Para siempre no queda original (`swappedFrom`): el otro día no cambia.
         if swapped.swappedFrom != nil { offerReciprocal(from: session.routineID, new: exercise, outgoing: outgoing) }
     }
 

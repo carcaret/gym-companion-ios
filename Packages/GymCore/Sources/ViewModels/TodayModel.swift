@@ -22,7 +22,8 @@ public final class TodayModel {
     var editing = LogEditing()
     var pickerPurpose: PickerPurpose?
     public var pickerQuery = ""
-    var pickerOneOff = false
+    /// Solo hoy o siempre, en el selector abierto.
+    public var pickerScope = ExerciseScope.today
     public var isCreatePresented = false
     public var createName = ""
     /// El grupo del ejercicio nuevo, en su pantalla (como en el editor del catálogo).

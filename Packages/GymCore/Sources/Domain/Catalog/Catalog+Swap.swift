@@ -28,8 +28,8 @@ extension Catalog {
     }
 }
 
-/// Los candidatos de `sortedForSwap`, partidos en los del grupo del ejercicio que se cambia y el
-/// resto, cada parte en su orden.
+/// Los candidatos para cambiar un ejercicio, partidos en los de su grupo y el resto, cada parte en
+/// su orden.
 public struct SwapCandidates: Hashable, Sendable {
     /// El grupo del ejercicio que se cambia; sin grupo, todo va en `others`.
     public let group: MuscleGroup?
@@ -38,11 +38,17 @@ public struct SwapCandidates: Hashable, Sendable {
 }
 
 extension Catalog {
+    /// Solo hoy, primero los de otros días (`sortedForSwap`), que luego se pueden cambiar allí. Para
+    /// siempre quedarían repetidos en dos rutinas, así que no van delante: por orden alfabético.
     public func swapCandidates(
-        _ candidates: [Exercise], replacing exercise: ExerciseID, routines: [Routine], currentRoutine: RoutineID
+        _ candidates: [Exercise], replacing exercise: ExerciseID, routines: [Routine], currentRoutine: RoutineID,
+        scope: ExerciseScope = .today
     ) -> SwapCandidates {
         let group = self[exercise]?.group
-        let sorted = sortedForSwap(candidates, replacing: exercise, routines: routines, currentRoutine: currentRoutine)
+        let sorted = switch scope {
+        case .today: sortedForSwap(candidates, replacing: exercise, routines: routines, currentRoutine: currentRoutine)
+        case .always: candidates.sorted { SpanishCollation.precedes($0.name, $1.name) }
+        }
         return SwapCandidates(group: group, sameGroup: sorted.filter { $0.isSameGroup(as: group) },
                               others: sorted.filter { !$0.isSameGroup(as: group) })
     }

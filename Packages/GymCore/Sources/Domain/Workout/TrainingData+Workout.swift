@@ -4,28 +4,56 @@ extension TrainingData {
     /// Empieza `routine` el día `day`: consume el cambio pendiente de la semana, planifica cada
     /// ejercicio con su mejor semilla reciente y sustituye el entreno de ese día, si lo había.
     public mutating func startWorkout(routine: RoutineID, on day: LocalDate) {
-        let consumption = PendingSwap.consume(pendingSwaps[routine], in: routines.routine(routine)?.exerciseIDs ?? [],
-                                              weekStart: day.weekStart)
+        let planned = routines.routine(routine)?.exerciseIDs ?? []
+        let consumption = PendingSwap.consume(pendingSwaps[routine], in: planned, weekStart: day.weekStart)
         if consumption.clearNow { pendingSwaps[routine] = nil }
         let history = history
-        let session = Session.planned(date: day, routine: routine, exerciseIDs: consumption.exerciseIDs) { id, _ in
+        var session = Session.planned(date: day, routine: routine, exerciseIDs: consumption.exerciseIDs) { id, _ in
             history.bestRecentSeed(for: id, today: day)
+        }
+        // El cambio pendiente es de esta semana: el log recuerda el de la rutina, como al cambiarlo
+        // a mano (sin él, reordenar metía el cambiado en la rutina para siempre).
+        for (index, original) in planned.enumerated() where session.logs[index].exerciseID != original {
+            session.logs[index].swappedFrom = original
         }
         self.history.removeAll { $0.date == day }
         self.history.append(session)
     }
 
-    /// El ejercicio entra al final del entreno y, si no es puntual, de la rutina. Sin entreno en
+    /// El ejercicio entra al final del entreno y, para siempre, también de la rutina. Sin entreno en
     /// curso ese día no cambia nada y devuelve `false`.
     @discardableResult
-    public mutating func addToWorkout(_ exercise: ExerciseID, oneOff: Bool, on day: LocalDate) -> Bool {
+    public mutating func addToWorkout(_ exercise: ExerciseID, scope: ExerciseScope, on day: LocalDate) -> Bool {
         guard var session = activeWorkout(on: day) else { return false }
         var log = ExerciseLog(planning: exercise, from: history.bestRecentSeed(for: exercise, today: day))
-        log.oneOff = oneOff
-        if !oneOff { editRoutine(session.routineID) { $0.append(exercise) } }
+        log.oneOff = scope == .today
+        if scope == .always { editRoutine(session.routineID) { $0.append(exercise) } }
         session.logs.append(log)
         history.replace(session)
         return true
+    }
+
+    /// Cambia el ejercicio de la posición `index`. Para siempre, además ocupa el puesto del original
+    /// en la rutina, y el que ya está puesto solo por hoy se puede dejar (conserva lo apuntado). Uno
+    /// puntual no está en la rutina, así que su cambio es siempre solo de hoy. Devuelve el log que
+    /// queda, o `nil` si no se puede cambiar.
+    @discardableResult
+    public mutating func swapInWorkout(at index: Int, to exercise: ExerciseID, scope: ExerciseScope, on day: LocalDate) -> ExerciseLog? {
+        guard var session = activeWorkout(on: day), session.logs.indices.contains(index) else { return nil }
+        let current = session.logs[index]
+        let isPermanent = scope == .always && !current.oneOff
+        if isPermanent, !canEnterRoutine(exercise, replacing: current, in: session.routineID) { return nil }
+        if !(isPermanent && exercise == current.exerciseID) {
+            let seed = history.bestRecentSeed(for: exercise, today: day)
+            guard (try? session.swapExercise(at: index, to: exercise, seed: seed)) != nil else { return nil }
+        }
+        if isPermanent {
+            session.logs[index].swappedFrom = nil
+            let original = current.routineExerciseID
+            editRoutine(session.routineID) { $0 = $0.map { $0 == original ? exercise : $0 } }
+        }
+        history.replace(session)
+        return session.logs[index]
     }
 
     /// Lo quita del entreno y, con `alsoFromRoutine`, también de la rutina.
@@ -43,7 +71,7 @@ extension TrainingData {
         guard var session = activeWorkout(on: day), source != destination, session.logs.indices.contains(source),
               session.logs.indices.contains(destination) else { return false }
         session.logs = session.logs.moving(from: source, to: destination)
-        let derived = session.logs.filter { !$0.oneOff }.map { $0.swappedFrom ?? $0.exerciseID }
+        let derived = session.logs.filter { !$0.oneOff }.map(\.routineExerciseID)
         editRoutine(session.routineID) { $0 = derived }
         history.replace(session)
         return true
@@ -71,6 +99,32 @@ extension TrainingData {
         guard let session = activeWorkout(on: day) else { return [] }
         let excluded = Set(routines.routine(session.routineID)?.exerciseIDs ?? []).union(session.logs.map(\.exerciseID))
         return catalog.all.filter { !excluded.contains($0.id) }.sorted { SpanishCollation.precedes($0.name, $1.name) }
+    }
+
+    /// Los ejercicios por los que se puede cambiar el de la posición `index`: los que no están en el
+    /// entreno y, para siempre, tampoco en la rutina (salvo el original, para volver a él).
+    public func swapCandidates(at index: Int, scope: ExerciseScope, on day: LocalDate) -> SwapCandidates? {
+        guard let session = activeWorkout(on: day), session.logs.indices.contains(index) else { return nil }
+        let current = session.logs[index]
+        let present = Set(session.logs.map(\.exerciseID))
+        let candidates = catalog.all.filter {
+            !present.contains($0.id) && (scope == .today || canEnterRoutine($0.id, replacing: current, in: session.routineID))
+        }
+        return catalog.swapCandidates(candidates, replacing: current.exerciseID, routines: routines,
+                                      currentRoutine: session.routineID, scope: scope)
+    }
+
+    /// El ejercicio de la posición `index` está cambiado solo por hoy y se puede dejar para siempre.
+    public func canKeepSwap(at index: Int, on day: LocalDate) -> Bool {
+        guard let session = activeWorkout(on: day), session.logs.indices.contains(index) else { return false }
+        let current = session.logs[index]
+        return current.swappedFrom != nil && !current.oneOff
+            && canEnterRoutine(current.exerciseID, replacing: current, in: session.routineID)
+    }
+
+    /// `exercise` puede ocupar en la rutina el puesto de `log` sin quedar repetido.
+    private func canEnterRoutine(_ exercise: ExerciseID, replacing log: ExerciseLog, in routine: RoutineID) -> Bool {
+        exercise == log.routineExerciseID || routines.routine(routine)?.exerciseIDs.contains(exercise) != true
     }
 
     /// Queda algún ejercicio del catálogo fuera del entreno del día (para «Cambiar por otro»).

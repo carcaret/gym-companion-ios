@@ -35,6 +35,32 @@ final class WorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Cambiar ejercicio"].appears(timeout: 5))
     }
 
+    /// «Solo hoy» o «Siempre», a la vista al cambiar y al añadir, con lo habitual elegido
+    /// (decisión del usuario, 2026-12-25).
+    @MainActor
+    func testCambiarYAnadirEligenSoloHoyOSiempre() {
+        let app = startWorkout()
+        app.buttons[AccessibilityID.card("curl_biceps")].firstMatch.swipeRight()
+        let swap = app.buttons["Cambiar por otro"].firstMatch
+        XCTAssertTrue(swap.appears(timeout: 5))
+        swap.tap()
+        let today = app.segmentedControls.buttons["Solo hoy"]
+        let always = app.segmentedControls.buttons["Siempre"]
+        XCTAssertTrue(today.appears(timeout: 5))
+        XCTAssertTrue(today.isSelected, "Al cambiar, solo hoy")
+        capture(app, "16-hoy-cambiar")
+        always.tap()
+        XCTAssertTrue(always.isSelected)
+        XCTAssertTrue(app.navigationBars["Cambiar ejercicio"].exists, "La hoja sigue abierta")
+        capture(app, "17-hoy-cambiar-siempre")
+        app.navigationBars["Cambiar ejercicio"].buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.addExercise].appears(timeout: 5))
+        app.buttons[AccessibilityID.addExercise].tap()
+        XCTAssertTrue(always.appears(timeout: 5))
+        XCTAssertTrue(always.isSelected, "Al añadir, siempre")
+    }
+
     @MainActor
     func testDeslizarUnaTarjetaLaQuitaTrasConfirmar() {
         let app = startWorkout()

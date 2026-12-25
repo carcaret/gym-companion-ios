@@ -17,6 +17,7 @@ enum AccessibilityID {
     static let addExercise = "add-exercise"
     static let createExercise = "create-exercise"
     static let createFromSearch = "create-from-search"
+    static let keepSwap = "keep-swap"
     static let createName = "create-name"
     static let createConfirm = "create-confirm"
     static func routine(_ id: String) -> String { "routine-\(id)" }
