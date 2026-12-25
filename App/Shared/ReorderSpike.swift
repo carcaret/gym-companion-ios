@@ -94,8 +94,8 @@ struct ReorderSpikeModifier<Row: View>: ViewModifier {
     let count: Int
     let frames: [Int: CGRect]
     let rowHeight: CGFloat
-    @ViewBuilder let row: (Int) -> Row
     @Binding var drag: ReorderSpikeDrag?
+    @ViewBuilder let row: (Int) -> Row
     /// Un instante después de levantar: las filas van de donde estaban sus tarjetas a encogidas.
     @State private var isCollapsed = false
 
