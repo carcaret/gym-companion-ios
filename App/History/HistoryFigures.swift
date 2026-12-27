@@ -8,26 +8,10 @@ struct HistoryFigures: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            HistoryFigure(figure: model.weekStreak)
-            HistoryFigure(figure: model.yearWorkouts)
+            FigureTile(figure: model.weekStreak)
+            FigureTile(figure: model.yearWorkouts)
         }
         // Las dos igual de altas, aunque una etiqueta ocupe más líneas.
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct HistoryFigure: View {
-    @Environment(\.look) private var look
-    let figure: HistoryModel.Figure
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(figure.value).scaledNumber(34).foregroundStyle(Color(look.text))
-            Text(figure.label).scaledFont(13).foregroundStyle(Color(look.secondaryText))
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .card(padding: 14)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(figure.phrase)
     }
 }

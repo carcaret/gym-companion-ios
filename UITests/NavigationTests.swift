@@ -127,7 +127,7 @@ final class NavigationTests: XCTestCase {
         let month = app.buttons[AccessibilityID.monthSummary]
         XCTAssertTrue(month.appears(timeout: 10))
         month.tap()
-        XCTAssertTrue(app.navigationBars["Resumen del mes"].appears(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Resumen del mes"].appears(timeout: 10))
         assertSyncIndicator(app, "en el resumen del mes")
 
         app.tabBars.buttons["Progreso"].tap()

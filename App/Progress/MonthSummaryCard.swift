@@ -2,28 +2,28 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La tarjeta de Progreso con el mes que toca, que abre su resumen. Provisional (#133): es de #139.
+/// La tarjeta de Progreso con lo mejor del mes que toca, que abre su resumen.
 struct MonthSummaryCard: View {
-    let model: MonthSummaryModel
-
-    var body: some View {
-        NavigationLink(value: AppRoute.month(model.month)) {
-            MonthSummaryFigures(model: model).card()
-        }
-        .buttonStyle(.card)
-        .accessibilityIdentifier(AccessibilityID.monthSummary)
-    }
-}
-
-/// El mes y sus entrenos, lo mismo en la tarjeta que en la pantalla.
-struct MonthSummaryFigures: View {
     @Environment(\.look) private var look
     let model: MonthSummaryModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(model.title).scaledFont(17, .semibold).foregroundStyle(Color(look.text))
-            Text(model.workouts).scaledFont(14).foregroundStyle(Color(look.secondaryText))
+        NavigationLink(value: AppRoute.month(model.month)) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.cardTitle).scaledFont(17, .bold).foregroundStyle(Color(look.text))
+                    Text(model.cardDetail).scaledFont(14).foregroundStyle(Color(look.secondaryText))
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward")
+                    .scaledFont(14, .semibold)
+                    .foregroundStyle(Color(look.secondaryText))
+                    .accessibilityHidden(true)
+            }
+            .card()
         }
+        .buttonStyle(.card)
+        .accessibilityIdentifier(AccessibilityID.monthSummary)
     }
 }

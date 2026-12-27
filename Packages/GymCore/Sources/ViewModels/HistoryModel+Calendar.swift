@@ -41,13 +41,6 @@ extension HistoryModel {
         public let tint: RoutineTint?
     }
 
-    /// Una cifra de encima del calendario: el número en grande y su etiqueta; `phrase`, para VoiceOver.
-    public struct Figure: Hashable, Sendable {
-        public let value: String
-        public let label: String
-        public let phrase: String
-    }
-
     // MARK: - Cifras
 
     public var weekStreak: Figure {

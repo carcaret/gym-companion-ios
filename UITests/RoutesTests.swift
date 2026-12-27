@@ -42,7 +42,7 @@ final class RoutesTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), "Deslizar vuelve a \(title)")
 
         app = XCUIApplication.launchDemo(screen: MonthDemoScreen.month, tab: tab)
-        checkRoute(app, app.navigationBars["Resumen del mes"], button: button)
+        checkRoute(app, app.staticTexts["Resumen del mes"], button: button)
         app.swipeBack()
         XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), "Deslizar vuelve a \(title)")
     }

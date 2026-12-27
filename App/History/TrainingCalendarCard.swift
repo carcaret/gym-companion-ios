@@ -49,34 +49,21 @@ struct TrainingCalendarCard: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityValue(model.calendarWorkouts)
                 .accessibilityIdentifier(AccessibilityID.calendarTitle)
-            arrow("chevron.left", label: isYear ? HistoryText.previousYear : HistoryText.previousMonth,
-                  isEnabled: model.canShowPrevious) { model.showPrevious() }
+            StepArrow(symbol: "chevron.left", label: isYear ? HistoryText.previousYear : HistoryText.previousMonth,
+                      isEnabled: model.canShowPrevious) { model.showPrevious() }
                 .accessibilityIdentifier(AccessibilityID.calendarPrevious)
-            arrow("chevron.right", label: isYear ? HistoryText.nextYear : HistoryText.nextMonth,
-                  isEnabled: model.canShowNext) { model.showNext() }
+            StepArrow(symbol: "chevron.right", label: isYear ? HistoryText.nextYear : HistoryText.nextMonth,
+                      isEnabled: model.canShowNext) { model.showNext() }
                 .accessibilityIdentifier(AccessibilityID.calendarNext)
         }
     }
 
     private var isYear: Bool { model.calendarSpan == .year }
-
-    private func arrow(_ symbol: String, label: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .scaledFont(17, .semibold)
-                .foregroundStyle(Color(look.text).opacity(isEnabled ? 1 : CalendarMetrics.disabledOpacity))
-                .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum)
-                .contentShape(.rect)
-        }
-        .buttonStyle(DimmedButtonStyle())
-        .disabled(!isEnabled)
-        .accessibilityLabel(label)
-    }
 }
 
 private enum CalendarMetrics {
-    /// Lo que no se puede tocar: el mes que aún no ha llegado, la flecha del final.
-    static let disabledOpacity = 0.35
+    /// Un mes que no se puede tocar porque aún no ha llegado, como la flecha del final.
+    static let disabledOpacity = StepArrow.disabledOpacity
 }
 
 /// Un mes: cada día entrenado, relleno del color de su rutina, se toca y abre su sesión. VoiceOver

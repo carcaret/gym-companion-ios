@@ -27,7 +27,7 @@ final class ScreensScreenshotTests: XCTestCase {
         capture(ProgressDemoScreen.catalog, look) { $0.navigationBars["Ejercicios"] }
         capture(ExerciseDemoScreen.exercise, look) { $0.header("Press Banca") }
         capture(ExerciseDemoScreen.former, look) { $0.header("Press Militar") }
-        capture(MonthDemoScreen.month, look) { $0.navigationBars["Resumen del mes"] }
+        capture(MonthDemoScreen.month, look) { $0.staticTexts["Resumen del mes"] }
     }
 
     /// `landmark`: lo que dice que la pantalla ya está.
