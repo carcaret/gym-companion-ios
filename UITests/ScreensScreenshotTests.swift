@@ -20,7 +20,7 @@ final class ScreensScreenshotTests: XCTestCase {
         capture(RoutinesDemoScreen.resume, look) { $0.buttons[AccessibilityID.resumeWorkout] }
         capture(RoutinesDemoScreen.day1, look) { $0.buttons[AccessibilityID.startWorkout] }
         capture(WorkoutDemoScreen.workout, look) { $0.buttons[AccessibilityID.finishWorkout] }
-        capture(HistoryDemoScreen.history, look) { $0.firstHistorySession }
+        capture(HistoryDemoScreen.history, look) { $0.staticTexts[AccessibilityID.calendarTitle] }
         capture(HistoryDemoScreen.session, look) { $0.buttons[AccessibilityID.sessionEdit] }
         capture(ProgressDemoScreen.progress, look) { $0.buttons[AccessibilityID.statsExercises] }
         capture(ProgressDemoScreen.allExercises, look) { $0.buttons[AccessibilityID.allExercisesRow("press_banca")] }
