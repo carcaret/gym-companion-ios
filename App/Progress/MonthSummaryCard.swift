@@ -16,8 +16,8 @@ struct MonthSummaryCard: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward")
-                    .scaledFont(14, .semibold)
+                Image(systemName: "chevron.right")
+                    .scaledFont(13, .semibold)
                     .foregroundStyle(Color(look.secondaryText))
                     .accessibilityHidden(true)
             }

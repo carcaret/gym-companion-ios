@@ -104,6 +104,7 @@ struct ProgressRulesTests {
         )
         let biceps = data.groupSets(anchor: "2026-06-19", weeks: 8).first { $0.group == .biceps }
         #expect(biceps?.totalPerWeek(weeks: 8) == 0.75)
+        #expect(biceps?.totalPerWeek(weeks: 7.5) == 0.8)
     }
 }
 

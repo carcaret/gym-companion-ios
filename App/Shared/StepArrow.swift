@@ -4,7 +4,7 @@ import SwiftUI
 /// Una flecha para pasar al mes o al año de al lado (el calendario del Historial y el resumen del mes);
 /// apagada, si no hay más.
 struct StepArrow: View {
-    static let disabledOpacity = 0.35
+    nonisolated static let disabledOpacity = 0.35
 
     @Environment(\.look) private var look
     let symbol: String

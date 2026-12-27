@@ -91,16 +91,16 @@ struct MonthSummaryModelTests {
     func fullMonth() async {
         let model = await model([
             done("2026-08-31", SyncFixtures.pressLog([10, 10, 8], weight: 57.5)),
-            done("2026-09-07", SyncFixtures.pressLog([10, 10, 9], weight: 57.5)),
-            done("2026-09-14", SyncFixtures.pressLog([8, 8, 8], weight: 60)),
+            done("2026-09-16", SyncFixtures.pressLog([10, 10, 9], weight: 57.5)),
+            done("2026-09-23", SyncFixtures.pressLog([8, 8, 8], weight: 60)),
         ], month: "2026-09")
         let page = model.page
         #expect(!page.isEmpty)
         #expect(page.increases == [.init(exerciseID: "press_banca", name: "Press Banca", weights: "57,5 → 60 kg",
                                          spoken: "Press Banca, de 57,5 a 60 kilos")])
         #expect(page.increasesCount == "1 ejercicio")
-        #expect(page.figures.map(\.phrase) == ["1 récord de reps", "3 semanas seguidas al acabar el mes"])
-        #expect(page.figures.map(\.value) == ["1", "3"])
+        #expect(page.figures.map(\.phrase) == ["1 récord de reps", "2 semanas seguidas al acabar el mes"])
+        #expect(page.figures.map(\.value) == ["1", "2"])
     }
 
     @Test("lo que no hay no sale: ni 0 récords ni 0 subidas")

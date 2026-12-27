@@ -28,9 +28,9 @@ struct NavigationModelTests {
         #expect(navigation.selectedTab == .history)
     }
 
-    // Gráficas desde Progreso ya no salta de pestaña ni tiene botón de volver propio: entra
-    // empujada dentro de Progreso (`ProgressModel.openCharts`), con la vuelta de iOS (decisión del
-    // usuario, 2026-10-25).
+    // Un ejercicio desde Progreso no salta de pestaña ni tiene botón de volver propio: su ficha entra
+    // empujada dentro de Progreso (`AppRoute.exercise`), con la vuelta de iOS (decisión del usuario,
+    // 2026-10-25).
 
     // Como en iOS: cambiar de pestaña conserva la pantalla de cada una; tocar otra vez la pestaña
     // activa vuelve a su pantalla de entrada. La PWA volvía a la entrada al cambiar de pestaña

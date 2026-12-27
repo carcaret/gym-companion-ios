@@ -7,19 +7,15 @@ public enum ProgressText {
     public static let exercisesTitle = "Ejercicios"
     /// La pantalla con todos, también los que ya no están en ninguna rutina.
     public static let allExercises = "Todos los ejercicios"
-    public static let groupsTitle = "Grupos musculares"
+    /// Las barras de los grupos, con su unidad en el título (#137; antes, «Grupos musculares»).
+    public static let groupsTitle = "Series por semana"
     public static let recentSessions = "Últimas sesiones"
-    /// Al abrir un ejercicio, debajo de las últimas sesiones.
-    public static let lookBackTitle = "Hace \(ProgressWindow.lookBackMonths) meses"
     /// Sin nada que comparar (repaso de la HIG, 2026-10-28).
     public static let emptyTitle = "Aún no hay progreso"
     public static let emptyMessage = "Termina un par de entrenos y aquí verás qué avanza y qué se estanca."
-    public static let openCharts = "Ver en Gráficas"
     // Las etiquetas sueltas empiezan en mayúscula, como en iOS (repaso de la HIG, 2026-10-28).
     public static let direct = "Directo"
     public static let indirect = "Indirecto"
-    /// La unidad de las barras de los grupos, en su cabecera.
-    public static let perWeekHeader = "Series por semana"
     public static let setsHeader = "series"
     public static let sessionsHeader = "· sesiones"
 
@@ -41,17 +37,29 @@ public enum ProgressText {
     /// Las series por semana de un grupo, con un decimal como mucho ("12,8", "11").
     public static func perWeek(_ sets: Double) -> String { oneDecimal(sets) }
 
+    /// Lo que dice VoiceOver del dibujo del cuerpo: "Más trabajo: espalda, 14 series por semana. Menos:
+    /// tríceps, 5". `groups`, de más a menos series; sin ninguno que se pinte, nada.
+    public static func bodySummary(_ groups: [GroupSets], weeks: Double) -> String? {
+        let drawn = groups.filter { BodyMap.draws($0.group) }
+        guard let most = drawn.first, let least = drawn.last else { return nil }
+        func name(_ group: GroupSets) -> String { GroupText.name(group.group).lowercased() }
+        let sets = perWeek(most.totalPerWeek(weeks: weeks))
+        let summary = "Más trabajo: \(name(most)), \(sets) \(sets == "1" ? "serie" : "series") por semana"
+        guard drawn.count > 1 else { return summary }
+        return "\(summary). Menos: \(name(least)), \(perWeek(least.totalPerWeek(weeks: weeks)))"
+    }
+
+    /// El aviso de los que no tienen grupo: cuentan en su barra, pero no están en el dibujo.
+    public static func withoutGroup(_ count: Int) -> String {
+        let (verb, pronoun) = count == 1 ? ("sale", "le") : ("salen", "les")
+        return "\(Plural.exercises(count)) sin grupo no \(verb) en el dibujo. Se \(pronoun) pone en el catálogo, dentro de \(allExercises)."
+    }
+
     /// El peso de la fila, a la derecha: nada sin peso, ni cuando la frase ya lo dice
     /// («14 → 15 kg en 3 semanas»).
     public static func weight(_ progress: ExerciseProgress) -> String? {
         guard progress.weight > 0, !saysWeight(progress) else { return nil }
         return LogText.weight(progress.weight)
-    }
-
-    /// La sesión de hace 3 meses, sin el día: "16 kg · 16·15·15"; sin peso, solo las reps.
-    public static func lookBack(_ session: ExerciseSession) -> String {
-        let reps = LogText.reps(session.log.actualReps.compactMap { $0 })
-        return session.log.weight > 0 ? "\(LogText.weight(session.log.weight)) · \(reps)" : reps
     }
 
     /// Lo que cambió desde el récord, debajo de la frase de un estancado: "1.ª serie 11 → 12 · última 8 → 6".
@@ -64,6 +72,25 @@ public enum ProgressText {
 
     private static func oneDecimal(_ value: Double) -> String {
         LogText.decimal((value * 10).rounded() / 10)
+    }
+
+    // MARK: - Todos los ejercicios
+
+    /// El filtro de los que ya no están en ninguna rutina.
+    public static let former = "Antiguos"
+    public static let noExercises = "Aún no has hecho ninguno"
+    public static let noExercisesMessage = "Los que no tienen entrenos están en el catálogo."
+    public static let noFormer = "Ninguno antiguo"
+    public static let noFormerMessage = "Aquí salen los que has hecho y ya no están en ninguna rutina."
+
+    public static func count(_ exercises: Int) -> String { Plural.exercises(exercises) }
+
+    /// "Última vez, 5 mar 2026": la de uno antiguo, con el año, que puede ser otro.
+    public static func lastTime(_ date: LocalDate) -> String { "Última vez, \(DateText.dayMonth(date)) \(date.year)" }
+
+    /// Una fila en una frase, para VoiceOver.
+    public static func spokenExercise(_ name: String, log: ExerciseLog, lastTime: String?) -> String {
+        [name, LogText.spoken(log), lastTime].compactMap(\.self).joined(separator: ", ")
     }
 
     // MARK: - Frases de cada ejercicio

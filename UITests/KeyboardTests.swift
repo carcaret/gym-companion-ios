@@ -36,13 +36,9 @@ final class KeyboardTests: XCTestCase {
     /// También en una pantalla que es una lista (el catálogo): tocar fuera del buscador lo cierra.
     @MainActor
     func testTocarFueraEnUnaLista() {
-        let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Progreso"].tap()
-        let catalog = app.buttons[AccessibilityID.catalogButton]
-        XCTAssertTrue(catalog.appears(timeout: 10))
-        catalog.tap()
+        let app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.catalog)
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.appears(timeout: 10))
+        XCTAssertTrue(search.appears(timeout: 20))
         search.tap()
         XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 5), "No se abrió el teclado")
         // La cabecera de la sección, la escriba iOS en mayúsculas o no.

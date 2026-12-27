@@ -36,8 +36,9 @@ public struct GroupSets: Hashable, Sendable {
     /// De más a menos series.
     public let indirect: [IndirectSets]
 
-    /// Series por semana, directas e indirectas: lo que se compara con la franja.
-    public func totalPerWeek(weeks: Int) -> Double { totalSets / Double(weeks) }
+    /// Series por semana, directas e indirectas: lo que se compara con la franja. `weeks`, lo que ocupan
+    /// las sesiones contadas: un mes no son semanas enteras.
+    public func totalPerWeek(weeks: Double) -> Double { totalSets / weeks }
 
     /// Franja de referencia, en series por músculo y semana: 10–20, lo habitual para ganar
     /// músculo (el metaanálisis de Schoenfeld de 2017: 10 o más por semana, mejor que menos de 5).
@@ -50,6 +51,11 @@ public struct GroupSets: Hashable, Sendable {
     /// de la franja y otra media decena, para que su límite de arriba no quede en el borde.
     public static func scale(largestPerWeek: Double, reference: ClosedRange<Int> = weeklyReferenceRange) -> Double {
         max((largestPerWeek / 5).rounded(.up) * 5, Double(reference.upperBound + 5))
+    }
+
+    /// La escala de estos grupos, que son series de `weeks` semanas.
+    public static func scale(of groups: [GroupSets], weeks: Double) -> Double {
+        scale(largestPerWeek: groups.map { $0.totalPerWeek(weeks: weeks) }.max() ?? 0)
     }
 }
 

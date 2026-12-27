@@ -103,3 +103,6 @@ metrics.test.js	computeSessionDeltaPct	prevMetric = 0 → devuelve null (evita d
 metrics.test.js	computeSessionDeltaPct	prevMetric negativo → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	cambio menor de 0.5% que redondea a 0 → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	redondeo correcto: 10.5% → 11	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
+e2e/estadisticas.spec.js	Estadísticas	tocar la cabecera despliega y pliega las reps	La fila ya no se despliega: abre la ficha del ejercicio, donde están sus últimas sesiones (rediseño, #137).
+e2e/estadisticas.spec.js	Estadísticas	el ejercicio sin recorrido no ofrece botón de Gráficas	Ya no hay botón: la fila de cualquier ejercicio abre su ficha, que enseña lo que haya (rediseño, #137).
+e2e/estadisticas.spec.js	Estadísticas	entrar a Gráficas desde la pestaña no muestra el botón de volver	Gráficas ya no es una pestaña (rediseño, #133).

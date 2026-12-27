@@ -63,16 +63,7 @@ struct RootView: View {
                 stack(.history) { HistoryScreen(model: root.history, sync: root.sync) }
             }
             Tab(ProgressText.title, systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
-                stack(.progress) {
-                    ProgressScreen(model: root.progress, month: root.monthSummary)
-                } action: {
-                    // El catálogo, siempre a la vista en la barra (2026-10-27; antes, una tarjeta al
-                    // final de la lista), a la izquierda de la nube: el borde izquierdo es para volver
-                    // (repaso de la HIG, 2026-10-28).
-                    NavigationLink(value: AppRoute.catalog) { Image(systemName: "list.bullet") }
-                        .accessibilityLabel(CatalogText.openLabel)
-                        .accessibilityIdentifier(AccessibilityID.catalogButton)
-                }
+                stack(.progress) { ProgressScreen(model: root.progress, month: root.monthSummary) }
             }
         }
         // Como en iOS: cambiar de pestaña conserva su pantalla, y tocar otra vez la pestaña activa
@@ -86,7 +77,7 @@ struct RootView: View {
             switch tab {
             case .routines: root.today.reselect()
             case .history: root.history.reselect()
-            case .progress: root.progress.reselect()
+            case .progress: break  // no lleva nada propio que cerrar
             }
         }
     }
@@ -116,7 +107,7 @@ struct RootView: View {
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
         switch route {
         case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine))
-        case .allExercises: AllExercisesScreen(model: root.allExercises)
+        case .allExercises: AllExercisesScreen(model: root.allExercises())
         case .catalog: CatalogScreen(model: root.catalog)
         case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month))
         }

@@ -83,4 +83,12 @@ struct FoldingTests {
         #expect("Jalón AL Pecho".searchFolded == "jalon al pecho")
         #expect("Pingüino Año".searchFolded == "pinguino ano")
     }
+
+    @Test("lo buscado se encuentra sin tildes, mayúsculas ni espacios de más; sin buscar nada, todo")
+    func matches() {
+        #expect("Jalón al Pecho".matches(search: " JALON "))
+        #expect("Jalon al Pecho".matches(search: "jalón"))
+        #expect("Jalón al Pecho".matches(search: "  "))
+        #expect(!"Jalón al Pecho".matches(search: "remo"))
+    }
 }

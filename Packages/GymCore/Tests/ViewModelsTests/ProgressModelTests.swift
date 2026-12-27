@@ -42,6 +42,11 @@ private struct ProgressHarness {
     let app: AppModel
     let model: ProgressModel
 
+    /// La ficha que abre una fila.
+    func exercise(of row: ProgressModel.ExerciseRow) -> ExerciseModel {
+        ExerciseModel(exercise: row.exerciseID, from: nil, app: app, clock: FixedClock(SyncFixtures.today), openSession: { _ in })
+    }
+
     static func make(_ data: TrainingData = statsData()) async -> ProgressHarness {
         let base = await AppHarness.start(local: data)
         return ProgressHarness(app: base.app, model: ProgressModel(app: base.app, clock: base.clock))
@@ -57,7 +62,7 @@ struct StatsTests {
         let model = await ProgressHarness.make().model
         #expect(!model.allRows.isEmpty)
         #expect(!model.groups.isEmpty)
-        #expect([ProgressText.exercisesTitle, ProgressText.groupsTitle] == ["Ejercicios", "Grupos musculares"])
+        #expect([ProgressText.exercisesTitle, ProgressText.groupsTitle] == ["Ejercicios", "Series por semana"])
     }
 
     @Test("la tarjeta arranca plegada y solo muestra los estancados")
@@ -78,23 +83,13 @@ struct StatsTests {
         #expect(model.visibleRows.count == 1)
     }
 
+    // Desde el rediseño, las reps no se despliegan: están en la ficha que abre la fila (#137).
     @Test("cada fila trae nombre y frase; las reps van colapsadas")
     func rowContent() async {
         let row = await ProgressHarness.make().model.allRows[0]
         #expect(!row.name.isEmpty)
         #expect(!row.phrase.isEmpty)
-        #expect(!row.isOpen)
-    }
-
-    @Test("tocar la cabecera despliega y pliega las reps")
-    func toggleRow() async {
-        let model = await ProgressHarness.make().model
-        let id = model.allRows[0].exerciseID
-        model.toggleRow(id)
-        #expect(model.allRows[0].isOpen)
-        #expect(!model.allRows[0].recentSessions.isEmpty)
-        model.toggleRow(id)
-        #expect(!model.allRows[0].isOpen)
+        #expect(row.route == .exercise(row.exerciseID, from: nil))
     }
 
     @Test("cada fila lleva su clase de color según el estado")
@@ -121,55 +116,29 @@ struct StatsTests {
         #expect(rows.first?.weight == "18 kg")
     }
 
-    @Test("el ejercicio sin recorrido no ofrece botón de Gráficas")
-    func noChartsButton() async {
-        let rows = await ProgressHarness.make().model.allRows
-        #expect(rows.last?.canOpenCharts == false)
-        #expect(rows.first?.canOpenCharts == true)
-    }
-
-    // En la PWA el botón saltaba a la pestaña Gráficas y ponía un «Volver» propio. En la app las
-    // gráficas del ejercicio entran empujadas dentro de Progreso y se vuelve con la flecha de iOS o
-    // deslizando (decisión del usuario, 2026-10-25): los tres tests comprueban eso. Que no cambia de
-    // pestaña lo garantiza la forma: ProgressModel no conoce la navegación. Por eso se quitó la
-    // comprobación de la pestaña, que no podía fallar (aprobado por el usuario, 2026-10-29).
+    // En la PWA el botón saltaba a la pestaña Gráficas y ponía un «Volver» propio. En la app se empuja
+    // dentro de Progreso y se vuelve con la flecha de iOS o deslizando (decisión del usuario,
+    // 2026-10-25); desde el rediseño, la ficha del ejercicio, al tocar su fila (#137).
     @Test("el botón de dentro abre Gráficas con el ejercicio ya seleccionado")
-    func openCharts() async throws {
-        let model = await ProgressHarness.make().model
-        let row = model.allRows[0]
-        model.toggleRow(row.exerciseID)
-        model.openCharts(row.exerciseID)
-        let charts = try #require(model.charts)
-        // La PWA lo comprobaba en el campo de búsqueda; en la app el elegido se ve en su fila
-        // (`selectedName`) y el buscador solo filtra (aprobado por el usuario, 2026-10-25).
-        #expect(charts.selected == row.exerciseID)
-        #expect(charts.selectedName == row.name)
+    func openCharts() async {
+        let progress = await ProgressHarness.make()
+        let row = progress.model.allRows[0]
+        let navigation = NavigationModel()
+        navigation.select(.progress)
+        navigation.open(row.route)
+        #expect(navigation.path(of: .progress) == [.exercise(row.exerciseID, from: nil)])
+        #expect(progress.exercise(of: row).name == row.name)
     }
 
     @Test("volver devuelve a Estadísticas")
     func back() async {
-        let model = await ProgressHarness.make().model
-        model.openCharts(model.allRows[0].exerciseID)
-        model.closeCharts()
-        #expect(model.charts == nil)
-    }
-
-    @Test("entrar a Gráficas desde la pestaña no muestra el botón de volver")
-    func chartsFromTab() async {
-        let progress = await ProgressHarness.make()
-        let model = progress.model
-        let tab = ChartsModel(app: progress.app, clock: FixedClock(SyncFixtures.today))
-        model.openCharts(model.allRows[0].exerciseID)
-        // La pestaña Gráficas es otra pantalla: no hereda el ejercicio que se abrió desde Progreso.
-        #expect(tab.selected == nil)
-    }
-
-    @Test("tocar otra vez la pestaña cierra las gráficas empujadas")
-    func reselectCloses() async {
-        let model = await ProgressHarness.make().model
-        model.openCharts(model.allRows[0].exerciseID)
-        model.reselect()
-        #expect(model.charts == nil)
+        let row = await ProgressHarness.make().model.allRows[0]
+        let navigation = NavigationModel()
+        navigation.select(.progress)
+        navigation.open(row.route)
+        navigation.setPath([], of: .progress)
+        #expect(navigation.selectedTab == .progress)
+        #expect(navigation.path(of: .progress).isEmpty)
     }
 
     // La franja es de 10–20 series por semana y no de 32–80 en la ventana (4–10 por semana en la
@@ -221,13 +190,13 @@ struct ProgressModelTests {
         #expect(back.exercises.first?.value == "16 · 4")
     }
 
+    // Las últimas sesiones y «hace 3 meses» las enseña la ficha (#138): aquí, los datos y sus textos.
     @Test("las últimas sesiones de un ejercicio, cada una con su día")
-    func recentSessions() async throws {
-        let model = await ProgressHarness.make().model
-        let row = try #require(model.allRows.first { $0.name == "Press de Hombros" })
+    func recentSessions() {
         let today = SyncFixtures.today
-        #expect(row.recentSessions.map(\.date) == [-21, -14, -7].map { DateText.dayMonth(today.adding(days: $0)) })
-        #expect(row.recentSessions.map(\.reps) == ["11·11·10", "11·10·10", "11·11·10"])
+        let sessions = statsData().progress(of: "press_hombros", anchor: today).recentSessions
+        #expect(sessions.map { DateText.dayMonth($0.date) } == [-21, -14, -7].map { DateText.dayMonth(today.adding(days: $0)) })
+        #expect(sessions.map { LogText.reps($0.reps) } == ["11·11·10", "11·10·10", "11·11·10"])
     }
 
     @Test("la frase del estancado cuenta las sesiones sin superar el récord")
@@ -258,17 +227,31 @@ struct ProgressModelTests {
     }
 
     @Test("hace 3 meses, con su día, solo si hay una sesión tan antigua")
-    func lookBack() async throws {
-        let none = try #require(await ProgressHarness.make().model.allRows.first)
-        #expect(none.lookBack == nil)
+    func lookBack() throws {
+        #expect(statsData().progress(of: "press_hombros", anchor: SyncFixtures.today).lookBack == nil)
 
         var data = statsData()
         let old = SyncFixtures.today.adding(days: -100)
         data.history.insert(Session(date: old, routineID: "DIA1", completed: true, logs: [
             ExerciseLog(exerciseID: "press_hombros", series: 3, targetReps: 12, actualReps: [12, 12, 12], weight: 16),
         ]), at: 0)
-        let row = try #require(await ProgressHarness.make(data).model.allRows.first { $0.name == "Press de Hombros" })
-        #expect(row.lookBack == ProgressModel.LookBackRow(date: DateText.dayMonth(old), detail: "16 kg · 12·12·12"))
+        let lookBack = try #require(data.progress(of: "press_hombros", anchor: SyncFixtures.today).lookBack)
+        #expect(lookBack.date == old)
+        #expect(LogText.summary(lookBack.log) == "16 kg · 12·12·12")
+    }
+
+    @Test("cada fila lleva su miniatura: el grupo y el color de su primera rutina")
+    func thumbnail() async {
+        let row = await ProgressHarness.make().model.allRows.first
+        #expect(row?.group == .hombros)
+        #expect(row?.day == .day1)
+    }
+
+    @Test("Todos los ejercicios dice cuántos hay, también los que ya no están en ninguna rutina")
+    func trainedCount() async {
+        var data = statsData()
+        data.routines = []
+        #expect(await ProgressHarness.make(data).model.trainedCount == 3)
     }
 
     @Test("las series indirectas van con un decimal como mucho")
@@ -301,5 +284,54 @@ struct ProgressEmptyTests {
     @Test("con algo que progresa o se estanca, sí")
     func withData() async {
         #expect(await ProgressHarness.make().model.hasProgress)
+    }
+}
+
+// Propio de la app (#137).
+@MainActor
+@Suite("El cuerpo de Progreso")
+struct ProgressBodyTests {
+    /// 88 series de espalda, 40 de tríceps y 16 sin grupo, en 8 semanas: 11, 5 y 2 por semana.
+    private static var data: TrainingData {
+        func log(_ id: ExerciseID, _ series: Int) -> ExerciseLog {
+            ExerciseLog(exerciseID: id, series: series, targetReps: 10, actualReps: [], weight: 10)
+        }
+        return TrainingData(
+            catalog: Catalog([
+                Exercise(id: "remo", name: "Remo", group: .espalda, secondaryGroups: []),
+                Exercise(id: "fondos", name: "Fondos", group: .triceps, secondaryGroups: []),
+                Exercise(id: "raro", name: "Raro", secondaryGroups: []),
+            ]),
+            routines: [Routine(id: "DIA1", name: "Día 1", exerciseIDs: ["remo", "fondos", "raro"])],
+            history: [Session(date: SyncFixtures.today.adding(days: -1), routineID: "DIA1", completed: true,
+                              logs: [log("remo", 88), log("fondos", 40), log("raro", 16)])]
+        )
+    }
+
+    @Test("cada grupo se pinta en la escala de las barras; el que no tiene grupo, no")
+    func levels() async {
+        let model = await ProgressHarness.make(Self.data).model
+        func level(_ perWeek: Double) -> Double { BodyMap.level(perWeek: perWeek, scale: model.scale, reference: model.referenceBand) }
+        #expect(model.bodyLevels == [.espalda: level(11), .triceps: level(5)])
+    }
+
+    @Test("VoiceOver dice dónde hay más y menos trabajo, con los números de las barras")
+    func description() async {
+        let model = await ProgressHarness.make(Self.data).model
+        #expect(model.bodyDescription == "Más trabajo: espalda, 11 series por semana. Menos: tríceps, 5")
+        #expect(model.groups.map(\.perWeek) == ["11", "5", "2"])
+    }
+
+    @Test("los ejercicios sin grupo siguen en las barras, con su aviso; sin ninguno, no hay aviso")
+    func withoutGroup() async {
+        let model = await ProgressHarness.make(Self.data).model
+        #expect(model.groups.last?.name == "Sin grupo")
+        #expect(model.withoutGroupNotice == ProgressText.withoutGroup(1))
+        #expect(await ProgressHarness.make().model.withoutGroupNotice == nil)
+    }
+
+    @Test("sin series en las 8 semanas no hay dibujo")
+    func empty() async {
+        #expect(await ProgressHarness.make(TrainingData()).model.bodyDescription == nil)
     }
 }
