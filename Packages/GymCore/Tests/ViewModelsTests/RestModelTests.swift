@@ -24,6 +24,31 @@ struct RestModelTests {
         #expect(model.state == .idle)
     }
 
+    @Test("empezado hace un rato, también si ya estaba contando")
+    func startElapsed() {
+        let model = RestModel(now: { .seconds(5) })
+        model.start(elapsed: .seconds(95))
+        #expect(model.state == .overdue(.seconds(95)))
+        model.start()
+        #expect(model.state == .resting(.zero))
+    }
+
+    @Test("lo que lleva: a cero, un tercio a los 30 s y lleno al cumplirse")
+    func progress() {
+        let time = Time()
+        let model = RestModel(now: { time.now })
+        #expect(model.progress == 0)
+        model.tap()
+        time.now += .seconds(30)
+        #expect(abs(model.progress - 1.0 / 3) < 0.0001)
+        time.now += .seconds(60)
+        #expect(model.progress == 1)
+        time.now += .seconds(30)
+        #expect(model.progress == 1)
+        time.now += .seconds(30)
+        #expect(model.progress == 0)
+    }
+
     @Test("al terminar el entreno vuelve a cero")
     func reset() {
         let time = Time()

@@ -2,8 +2,8 @@ import Domain
 import Presentation
 import Testing
 
-// Portados de tests/unit/dates.test.js de la PWA (formatDate, formatDateShort). relativeDate y
-// dateBlock no tenían tests: se añaden.
+// Portados de tests/unit/dates.test.js de la PWA (formatDate, formatDateShort). relativeDate
+// no tenía tests: se añaden.
 
 @Suite("formatDate")
 struct FormatDateTests {
@@ -79,20 +79,18 @@ struct DayMonthTests {
     }
 }
 
-@Suite("Mes abreviado")
-struct ShortMonthTests {
-    @Test("el mes, sin el año")
-    func shortMonth() {
-        #expect(DateText.shortMonth(YearMonth(of: "2026-10-05")) == "oct")
-        #expect(DateText.shortMonth(YearMonth(of: "2026-09-05")) == "sept")
+@Suite("Fechas del calendario")
+struct CalendarDateTextTests {
+    @Test("un día con su mes entero, en minúscula")
+    func dayOfMonth() {
+        #expect(DateText.dayOfMonth("2026-12-14") == "14 de diciembre")
+        #expect(DateText.dayOfMonth("2026-09-01") == "1 de septiembre")
     }
-}
 
-@Suite("dateBlock")
-struct DateBlockTests {
-    @Test("día y mes abreviado en mayúsculas")
-    func block() {
-        #expect(DateText.block("2026-03-05") == DateBlock(day: "5", month: "MAR"))
-        #expect(DateText.block("2026-12-31") == DateBlock(day: "31", month: "DIC"))
+    @Test("un mes dentro de su año, entero y abreviado")
+    func month() {
+        let september = YearMonth(of: "2026-09-01")
+        #expect(DateText.month(september) == "Septiembre")
+        #expect(DateText.shortMonth(september) == "sept")
     }
 }

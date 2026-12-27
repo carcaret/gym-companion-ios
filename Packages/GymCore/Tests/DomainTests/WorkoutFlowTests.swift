@@ -22,6 +22,20 @@ private func active(_ logs: [ExerciseLog]) -> Session {
 
 @Suite("El entreno del día")
 struct WorkoutFlowTests {
+    @Test("los ejercicios que tocan son los que tendría el entreno al empezarlo, con el cambio pendiente o sin él")
+    func plannedExercises() {
+        let swap = PendingSwap(from: "press_banca", to: "curl", weekStart: today.weekStart)
+        let expired = PendingSwap(from: "press_banca", to: "curl", weekStart: today.weekStart.adding(days: -7))
+        for (pending, first) in [(nil, "press_banca"), (swap, "curl"), (expired, "press_banca")] as [(PendingSwap?, ExerciseID)] {
+            var data = data(pending: pending.map { ["DIA1": $0] } ?? [:])
+            let planned = data.plannedExercises(of: "DIA1", on: today)
+            #expect(planned.first == first)
+            data.startWorkout(routine: "DIA1", on: today)
+            #expect(data.history.session(on: today)?.logs.map(\.exerciseID) == planned)
+        }
+        #expect(data().plannedExercises(of: "NINGUNA", on: today).isEmpty)
+    }
+
     @Test("empezar planifica la rutina con la mejor semilla y sustituye el entreno del día")
     func start() {
         var data = data(history: [makeSession(today, routine: "DIA2", completed: true, logs: [makeLog("curl")])])
@@ -252,9 +266,6 @@ struct DomainHelpersTests {
         var heavy = makeLog(weight: 60)
         heavy.step(.weight, direction: -1)
         #expect(heavy.weight == 55)
-        var series = makeLog(series: 3)
-        series.step(.series, direction: 1)
-        #expect(series.series == 4)
     }
 
     @Test("validar unos logs se salta los ejercicios saltados")

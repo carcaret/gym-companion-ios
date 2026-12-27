@@ -2,26 +2,26 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// Sin entreno en curso: las rutinas, para empezarlo en el reloj. Cada una en su tarjeta, con el
-/// filete y el nombre de su color, como las de Rutinas en el iPhone; solo el nombre (decisión del
-/// usuario, 2026-11-03). Tocar una abre su pantalla de «Empezar», que se cierra con la flecha.
+/// Sin entreno en curso: las rutinas, para empezarlo en el reloj. La que toca, primera y grande, con
+/// el fondo de su color; las otras, debajo, con el nombre de su color y «Hace N días». Tocar una abre
+/// su pantalla de «Empezar», que se cierra con la flecha.
 struct RoutineListView: View {
+    @Environment(\.look) private var look
     let model: WatchModel
     let routines: [WatchModel.RoutineRow]
 
     var body: some View {
         NavigationStack {
             List(routines) { routine in
+                let tones = RowTones(look: look, day: routine.tint, isHighlighted: routine.isDue)
                 Button {
                     model.choose(routine.id)
                 } label: {
-                    Text(routine.name)
-                        .font(.headline)
-                        .foregroundStyle(Theme.color(routine.tint) ?? Theme.text)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    row(routine, tones)
                 }
-                .listRowBackground(card(stripe: Theme.color(routine.tint)))
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: CGFloat(look.cardRadius), style: .continuous).fill(Color(tones.background))
+                )
                 .accessibilityIdentifier(AccessibilityID.watchRoutine(routine.id.rawValue))
             }
             .navigationTitle(WatchText.routines)
@@ -31,13 +31,18 @@ struct RoutineListView: View {
         }
     }
 
-    private func card(stripe: Color?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.watchRowRadius, style: .continuous)
-        return shape
-            .fill(Theme.surface2)
-            .overlay(alignment: .leading) {
-                if let stripe { Rectangle().fill(stripe).frame(width: 3) }
+    private func row(_ routine: WatchModel.RoutineRow, _ tones: RowTones) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(routine.name)
+                .font(routine.isDue ? .title3.weight(.bold) : .headline)
+                .foregroundStyle(Color(routine.isDue ? tones.name : look.color(routine.tint)))
+                .lineLimit(2)
+            if let detail = routine.detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(Color(tones.detail))
             }
-            .clipShape(shape)
+        }
+        .frame(maxWidth: .infinity, minHeight: routine.isDue ? 72 : 44, alignment: .leading)
     }
 }

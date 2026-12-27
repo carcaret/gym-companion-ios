@@ -373,7 +373,8 @@ struct ReciprocalSwapTests {
     @Test("4 — selector de días muestra aviso del intercambio pendiente")
     func note() async throws {
         let today = try await pendingOnDia1()
-        let note = try #require(today.model.routineRows.first { $0.id == "DIA1" }?.pendingNote)
+        today.model.select("DIA1")
+        let note = try #require(today.model.day?.pendingNote)
         #expect(note.contains("Sentadilla"))
         #expect(note.contains("Curl Bíceps"))
     }
@@ -663,7 +664,7 @@ struct RecordsTests {
         let today = await TodayHarness.make()
         await today.start()
         await today.model.set(.weight, text: "100", at: 0)
-        await today.model.chooseRep(10, series: 0, at: 0)
+        await today.model.set(.reps(series: 0), text: "10", at: 0)
         #expect(today.model.activeCards[0].hasRecord)
         #expect(today.model.hasRecord)
     }
@@ -672,9 +673,9 @@ struct RecordsTests {
     func noRecord() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.chooseRep(10, series: 0, at: 0)
-        await today.model.chooseRep(10, series: 1, at: 0)
-        await today.model.chooseRep(8, series: 2, at: 0)
+        await today.model.set(.reps(series: 0), text: "10", at: 0)
+        await today.model.set(.reps(series: 1), text: "10", at: 0)
+        await today.model.set(.reps(series: 2), text: "8", at: 0)
         #expect(!today.model.activeCards[0].hasRecord)
     }
 }
@@ -692,11 +693,13 @@ struct TodayValidationTests {
         #expect(today.model.stage == .selector)
     }
 
+    // El número de series ya no se teclea: se quitan de una en una, y la última se queda (decisión del
+    // usuario, 2026-12-27).
     @Test("series 0 (manual input) → se clampea a 1 por setParam")
     func seriesClamped() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.set(.series, text: "0", at: 0)
+        for _ in 0..<4 { await today.model.removeSeries(0, at: 0) }
         #expect(today.model.activeCards[0].series == 1)
     }
 }
@@ -708,9 +711,9 @@ struct FinishValidationTests {
     func incomplete() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.adjust(.series, direction: 1, at: 1)
-        // La serie nueva arranca con el objetivo; se vacía a mano para que falte.
-        await today.model.chooseRep(12, series: 0, at: 1)
+        await today.model.duplicateSeries(2, at: 1)
+        // La serie nueva trae las reps de la duplicada; se vacía a mano para que falte.
+        await today.model.set(.reps(series: 0), text: "12", at: 1)
         var data = today.app.data!
         var session = data.history.session(on: today.today)!
         session.logs[1].actualReps[3] = nil
@@ -774,7 +777,7 @@ struct FinishConfirmationTests {
         await today.model.confirmFinish()
         #expect(!today.model.isFinishPromptPresented)
         #expect(today.model.stage == .selector)
-        #expect(today.model.title == TodayText.selectorTitle)
+        #expect(today.model.title == TodayText.tab)
         #expect(await today.savedToday?.completed == true)
         #expect(await today.harness.remote.data?.history.session(on: today.today)?.completed == true)
     }
@@ -887,7 +890,7 @@ struct CompletedViewTests {
     @Test("vista completada: botón Volver tiene texto \"← Volver a rutinas\"")
     func backLabel() async {
         let today = await completed()
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("durante el entreno activo NO existe el botón Volver a rutinas")
@@ -901,14 +904,14 @@ struct CompletedViewTests {
     func back() async {
         let today = await completed()
         #expect(today.model.stage == .selector)
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("sin pulsar Volver, el resumen sigue visible al recargar la vista (botón Volver presente)")
     func staysCompleted() async {
         let today = await completed()
         #expect(today.model.stage == .selector)
-        #expect(today.model.subtitle == nil)
+        #expect(!today.model.isWorkoutPresented)
     }
 }
 
@@ -928,9 +931,9 @@ struct TodayNavigationButtonsTests {
     func back() async {
         let today = await TodayHarness.make()
         today.model.select("DIA1")
-        today.model.backToSelector()
+        today.model.reselect()  // Sin botón: tocar otra vez la pestaña
         #expect(today.model.stage == .selector)
-        #expect(today.model.previewCards.isEmpty)
+        #expect(today.model.day?.id == "DIA3", "El que toca")
     }
 
     @Test("completed view: botón Volver lleva al selector de rutinas")
@@ -940,7 +943,7 @@ struct TodayNavigationButtonsTests {
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
         #expect(today.model.stage == .selector)
-        #expect(!today.model.routineRows.isEmpty)
+        #expect(!today.model.dayOptions.isEmpty)
     }
 
     @Test("completed view: botón Volver actualiza el título a \"Rutinas\"")
@@ -949,7 +952,7 @@ struct TodayNavigationButtonsTests {
         await today.start()
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("completed view: botón Volver oculta la vista de completado")
@@ -967,9 +970,9 @@ struct TodayNavigationButtonsTests {
         await today.start()
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
-        #expect(today.model.routineRows.count == 3)
+        #expect(today.model.dayOptions.count == 3)
         today.model.select("DIA2")
-        #expect(today.model.stage == .preview("DIA2"))
+        #expect(today.model.stage == .day("DIA2"))
     }
 
     @Test("completed view: tras volver al selector y navegar a otra pestaña, volver a Hoy muestra el selector")

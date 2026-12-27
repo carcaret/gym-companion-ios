@@ -224,7 +224,7 @@ struct DirectStartTests {
         let settings = await SettingsHarness.make()
         let today = TodayModel(app: settings.app, clock: FixedClock(SyncFixtures.today))
         #expect(NavigationModel().selectedTab == .routines)
-        #expect(today.title == "Rutinas")
+        #expect(today.title == "Entrenar")
     }
 
     // Que el botón está en la barra lo comprueba `ScreenshotTests` (identificador "sync-indicator").

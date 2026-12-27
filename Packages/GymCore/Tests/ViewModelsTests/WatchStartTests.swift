@@ -68,6 +68,53 @@ struct WatchStartTests {
         #expect(watch.model.screen == .message("Empieza el entreno en el iPhone"))
     }
 
+    // MARK: - La que toca (#132)
+
+    /// Las tres rutinas, con el Día 2 por hacer: lo último, el Día 1 hace dos días. El Día 3, nunca.
+    private func rotation(sentOn day: LocalDate? = nil) -> WatchSnapshot {
+        let day = day ?? today
+        func routine(_ id: RoutineID, _ name: String, _ exercises: [String]) -> WatchSnapshot.Routine {
+            WatchSnapshot.Routine(id: id, plan: WatchSnapshot.Workout(
+                date: day, routineName: name, exercises: plan(name, exercises).exercises, routineID: id, routineOrder: ["DIA1", "DIA2", "DIA3"]
+            ))
+        }
+        return WatchSnapshot(workout: nil, start: WatchSnapshot.Start(
+            date: day,
+            routines: [routine("DIA1", "Día 1", ["Press Banca", "Remo"]), routine("DIA2", "Día 2", ["Sentadilla"]), routine("DIA3", "Día 3", ["Dominadas"])],
+            completedRoutineName: nil,
+            rotation: WatchSnapshot.Rotation(due: "DIA2", lastWorkouts: ["DIA1": today.adding(days: -2), "DIA2": today.adding(days: -9)])
+        ))
+    }
+
+    @Test("la que toca, primera y con sus ejercicios; las otras, en su orden y con los días que hace")
+    func due() async {
+        let watch = WatchHarness(today: today)
+        await watch.model.receive(rotation())
+        #expect(watch.model.screen == .routines([
+            WatchModel.RoutineRow(id: "DIA2", name: "Día 2", tint: .day2, detail: "Te toca · 1 ejercicio", isDue: true),
+            WatchModel.RoutineRow(id: "DIA1", name: "Día 1", tint: .day1, detail: "Hace 2 días"),
+            WatchModel.RoutineRow(id: "DIA3", name: "Día 3", tint: .day3, detail: "Nunca hecha"),
+        ]))
+    }
+
+    @Test("lo que llegó otro día sigue valiendo: los días se cuentan con la fecha del reloj")
+    func staleRotation() async {
+        let watch = WatchHarness(today: today)
+        await watch.model.receive(rotation(sentOn: today.adding(days: -2)))
+        guard case .routines(let rows) = watch.model.screen else { Issue.record("sin lista"); return }
+        #expect(rows.map(\.isDue) == [true, false, false])
+        #expect(rows[1].detail == "Hace 2 días")
+    }
+
+    @Test("empezar una que no toca, como siempre y con su color")
+    func startNotDue() async {
+        let watch = await chosen("DIA3", rotation())
+        await watch.model.requestStartChosen()
+        #expect(watch.model.screen == .workout)
+        #expect(watch.model.workoutTint == .day3)
+        #expect(watch.phoneStarter.requests == [PhoneWorkoutStart(routine: "DIA3", day: today)])
+    }
+
     // MARK: - La pantalla de «Empezar»
 
     @Test("tocar una rutina abre su pantalla de «Empezar»: el nombre y cuántos ejercicios tiene, sin medir aún")
