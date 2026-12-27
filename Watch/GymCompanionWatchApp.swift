@@ -8,6 +8,7 @@ struct GymCompanionWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchRootView(model: delegate.root.model)
+                .watchDemoEnvironment()
                 .task { await delegate.root.listen() }
         }
     }
