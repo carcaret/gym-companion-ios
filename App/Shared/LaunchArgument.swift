@@ -17,8 +17,22 @@ enum LaunchArgument: String {
     /// Bocadillos de las gráficas de 10 s: lo mismo que los avisos. Con la máquina del CI cargada,
     /// entre el toque y la captura pasaban 4 s y el de 3 s ya se había ido (2026-12-03).
     case longBubbles = "-bocadillos-largos"
+    /// Con `demo`, el aspecto que va detrás (`Look`), para capturar el otro sin recompilar.
+    case look = "-aspecto"
+    /// Con `demo`, la pantalla de muestra de las piezas del rediseño en vez de la app.
+    case components = "-piezas"
+
+    /// Los valores de `look`, con los nombres de los aspectos.
+    enum Look: String {
+        case sobrio, colorDelDia
+    }
 
     func isPresent(in arguments: [String]) -> Bool {
         arguments.contains(rawValue)
+    }
+
+    /// Lo que va detrás del argumento, si está.
+    func value(in arguments: [String]) -> String? {
+        arguments.firstIndex(of: rawValue).flatMap { arguments.dropFirst($0 + 1).first }
     }
 }

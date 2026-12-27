@@ -88,8 +88,8 @@ targets:
         TEST_TARGET_NAME: GymCompanion
   # App del reloj (#16, #17): la app de entreno. Mide el entreno en Salud y enseña lo que le envía el
   # iPhone. Comparte con la app los datos de ejemplo de las capturas, los argumentos de arranque, los
-  # identificadores de accesibilidad, los colores y el icono (el catálogo de la app lo trae para iOS y
-  # watchOS).
+  # identificadores de accesibilidad, los colores, el aspecto, la letra, el dibujo del cuerpo y el
+  # icono (el catálogo de la app lo trae para iOS y watchOS).
   GymCompanionWatch:
     type: application
     platform: watchOS
@@ -100,6 +100,10 @@ targets:
       - App/Shared/AccessibilityID.swift
       - App/Shared/PresentationBinding.swift
       - App/Shared/Theme.swift
+      - App/Shared/LookEnvironment.swift
+      - App/Shared/ScaledFont.swift
+      - App/Shared/BodyFigure.swift
+      - App/Shared/ExerciseThumbnail.swift
       - App/Assets.xcassets
     dependencies:
       - package: GymCore
