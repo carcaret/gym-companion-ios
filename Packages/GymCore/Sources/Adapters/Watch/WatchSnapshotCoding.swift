@@ -5,8 +5,9 @@ import Foundation
 /// vieja no lee mal lo que le llega de una nueva (ni al revés).
 public enum WatchSnapshotCoding {
     /// 2: el plan de hoy y las sesiones de referencia en vez de las reps de hoy y las anteriores.
-    /// Las rutinas para empezar en el reloj (`start`) van aparte y son opcionales, sin cambiar de
-    /// versión: un reloj con la app de antes no las lee, y lo de un iPhone de antes llega sin ellas.
+    /// Lo añadido después es opcional, sin cambiar de versión: un reloj con la app de antes no lo
+    /// lee, y lo de un iPhone de antes llega sin ello. Son las rutinas para empezar en el reloj
+    /// (`start`), por dónde va su rotación (`rotation`) y la rutina del entreno (`routineID`).
     static let currentVersion = 2
 
     /// Por qué no se puede leer lo recibido.
@@ -31,6 +32,8 @@ private struct Payload: Codable {
         var date: String
         var routineName: String
         var exercises: [Exercise]
+        var routineID: String?
+        var routineOrder: [String]?
     }
 
     struct Exercise: Codable {
@@ -53,6 +56,13 @@ private struct Payload: Codable {
         var date: String
         var routines: [Routine]
         var completedRoutineName: String?
+        var rotation: Rotation?
+    }
+
+    struct Rotation: Codable {
+        var due: String
+        /// Por el id de la rutina.
+        var lastWorkouts: [String: String]
     }
 
     struct Routine: Codable {
@@ -69,7 +79,7 @@ private struct Payload: Codable {
         workout = snapshot.workout.map(Workout.init)
         start = snapshot.start.map { start in
             Start(date: start.date.iso, routines: start.routines.map { Routine(id: $0.id.rawValue, plan: Workout($0.plan)) },
-                  completedRoutineName: start.completedRoutineName)
+                  completedRoutineName: start.completedRoutineName, rotation: start.rotation.map(Rotation.init))
         }
     }
 
@@ -79,7 +89,7 @@ private struct Payload: Codable {
             start: start.map { start in
                 try WatchSnapshot.Start(date: Self.date(start.date), routines: start.routines.map { routine in
                     try WatchSnapshot.Routine(id: RoutineID(routine.id), plan: routine.plan.workout())
-                }, completedRoutineName: start.completedRoutineName)
+                }, completedRoutineName: start.completedRoutineName, rotation: start.rotation.map { try $0.rotation() })
             }
         )
     }
@@ -95,7 +105,7 @@ private extension Payload.Workout {
         self.init(date: workout.date.iso, routineName: workout.routineName, exercises: workout.exercises.map { exercise in
             Payload.Exercise(name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
                              skipped: exercise.skipped, best: exercise.best.map(Payload.Reference.init), last: exercise.last.map(Payload.Reference.init))
-        })
+        }, routineID: workout.routineID?.rawValue, routineOrder: workout.routineOrder.map(\.rawValue))
     }
 
     func workout() throws -> WatchSnapshot.Workout {
@@ -103,7 +113,19 @@ private extension Payload.Workout {
             try WatchSnapshot.Exercise(name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
                                        skipped: exercise.skipped, best: exercise.best.map { try $0.reference() },
                                        last: exercise.last.map { try $0.reference() })
-        })
+        }, routineID: routineID.map { RoutineID($0) }, routineOrder: (routineOrder ?? []).map { RoutineID($0) })
+    }
+}
+
+private extension Payload.Rotation {
+    init(_ rotation: WatchSnapshot.Rotation) {
+        self.init(due: rotation.due.rawValue,
+                  lastWorkouts: Dictionary(uniqueKeysWithValues: rotation.lastWorkouts.map { ($0.key.rawValue, $0.value.iso) }))
+    }
+
+    func rotation() throws -> WatchSnapshot.Rotation {
+        try WatchSnapshot.Rotation(due: RoutineID(due),
+                                   lastWorkouts: Dictionary(uniqueKeysWithValues: lastWorkouts.map { try (RoutineID($0.key), Payload.date($0.value)) }))
     }
 }
 

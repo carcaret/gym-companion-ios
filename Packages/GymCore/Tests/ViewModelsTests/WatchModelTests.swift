@@ -277,7 +277,7 @@ struct WatchModelTests {
         let time = watch.model.time
         #expect(time.restPhase == .resting)
         #expect(time.rest == "0:45")
-        #expect(time.restLabel == "descanso")
+        #expect(time.restLabel == "Descanso")
         #expect(time.restProgress == 0.5)
         #expect(watch.alert.scheduled == [.seconds(90)])
     }
@@ -291,7 +291,7 @@ struct WatchModelTests {
         let time = watch.model.time
         #expect(time.restPhase == .overdue)
         #expect(time.rest == "1:40")
-        #expect(time.restLabel == "a por la siguiente")
+        #expect(time.restLabel == "A por la siguiente")
         #expect(time.restProgress == 1)
     }
 
@@ -322,6 +322,158 @@ struct WatchModelTests {
         await watch.model.receive(threeExercises)
         watch.model.tapRest()
         #expect(watch.alert.scheduled.isEmpty)
+    }
+
+    // MARK: - Mirar otro ejercicio en el descanso (#132)
+
+    /// Midiendo desde hace 10 minutos, en el segundo ejercicio y descansando.
+    private func resting() async -> WatchHarness {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.showExercise(at: 1)
+        watch.recorder.elapsedTime = .seconds(600)
+        watch.model.tapRest()
+        return watch
+    }
+
+    @Test("descansando, la corona enseña otro ejercicio sin cambiar el que se está haciendo")
+    func peek() async {
+        let watch = await resting()
+        watch.model.turnCrown(to: 2)
+        #expect(watch.model.visibleExerciseIndex == 2)
+        #expect(watch.model.exerciseIndex == 1)
+        #expect(watch.model.currentExercise?.name == "Sentadilla")
+    }
+
+    @Test("a los 4 segundos sin tocar la corona vuelve el suyo")
+    func peekExpires() async {
+        let watch = await resting()
+        watch.recorder.elapsedTime = .seconds(610)
+        watch.model.turnCrown(to: 2)
+        watch.recorder.elapsedTime = .seconds(613)
+        watch.model.turnCrown(to: 0)
+        watch.recorder.elapsedTime = .seconds(616)
+        #expect(watch.model.visibleExerciseIndex == 0)
+        watch.recorder.elapsedTime = .seconds(617)
+        #expect(watch.model.visibleExerciseIndex == 1)
+    }
+
+    @Test("volver al suyo con la corona es dejar de mirar")
+    func peekBack() async {
+        let watch = await resting()
+        watch.model.turnCrown(to: 2)
+        watch.model.turnCrown(to: 1)
+        #expect(watch.model.visibleExerciseIndex == 1)
+    }
+
+    @Test("terminar el descanso deja de mirar en el momento")
+    func peekEndsWithTap() async {
+        let watch = await resting()
+        watch.model.turnCrown(to: 2)
+        watch.model.tapRest()
+        #expect(watch.model.visibleExerciseIndex == 1)
+        // Tampoco vuelve si se descansa otra vez antes de los 4 segundos.
+        watch.model.tapRest()
+        #expect(watch.model.visibleExerciseIndex == 1)
+    }
+
+    @Test("el descanso que acaba solo, a 2:30, también")
+    func peekEndsWithReset() async {
+        let watch = await resting()
+        watch.recorder.elapsedTime = .seconds(749)
+        watch.model.turnCrown(to: 2)
+        #expect(watch.model.visibleExerciseIndex == 2)
+        watch.recorder.elapsedTime = .seconds(750)
+        #expect(watch.model.visibleExerciseIndex == 1)
+    }
+
+    @Test("sin salirse de los que hay, tampoco si el entreno se queda con menos")
+    func peekClamps() async {
+        let watch = await resting()
+        watch.model.turnCrown(to: 9)
+        #expect(watch.model.visibleExerciseIndex == 2)
+        await watch.model.receive(workout([exercise("Press Banca"), exercise("Sentadilla")]))
+        #expect(watch.model.visibleExerciseIndex == 1)
+    }
+
+    @Test("fuera del descanso, la corona cambia de ejercicio, como siempre")
+    func crownWithoutRest() async {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.turnCrown(to: 2)
+        #expect(watch.model.exerciseIndex == 2)
+        watch.recorder.elapsedTime = .seconds(10)
+        #expect(watch.model.visibleExerciseIndex == 2)
+    }
+
+    // MARK: - La lista de ejercicios (#132)
+
+    @Test("tocar uno de la lista salta a él y la cierra")
+    func pickExercise() async {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.openExerciseList()
+        #expect(watch.model.isExerciseListPresented)
+        watch.model.pickExercise(at: 2)
+        #expect(watch.model.exerciseIndex == 2)
+        #expect(!watch.model.isExerciseListPresented)
+    }
+
+    @Test("cerrarla sin tocar ninguno deja el que estaba")
+    func closeExerciseList() async {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.showExercise(at: 1)
+        watch.model.openExerciseList()
+        watch.model.closeExerciseList()
+        #expect(watch.model.exerciseIndex == 1)
+        #expect(!watch.model.isExerciseListPresented)
+    }
+
+    @Test("con el entreno cambiado por otro, o terminado en el iPhone, la lista se cierra")
+    func exerciseListCloses() async {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.openExerciseList()
+        await watch.model.receive(workout([exercise("Remo")], routine: "Full Body - Día 2"))
+        #expect(!watch.model.isExerciseListPresented)
+        watch.model.openExerciseList()
+        await watch.model.receive(WatchSnapshot(workout: nil))
+        #expect(!watch.model.isExerciseListPresented)
+    }
+
+    // MARK: - La tarjeta (#132)
+
+    @Test("una casilla por serie, el resumen de la lista y lo que lee VoiceOver")
+    func card() async {
+        let watch = WatchHarness(today: today)
+        await watch.model.receive(workout([exercise(
+            "Press Banca", weight: 60, series: 3,
+            best: WatchSnapshot.Reference(date: date("2026-10-14"), weight: 60, reps: [10, 10, 8]),
+            last: WatchSnapshot.Reference(date: date("2026-10-21"), weight: 60, reps: [10, 9, 8])
+        )]))
+        let exercise = watch.model.exercises[0]
+        #expect(exercise.seriesReps == ["10", "10", "8"])
+        #expect(exercise.summary == "60 kg · 10·10·8")
+        #expect(exercise.spokenPosition == "Ejercicio 1 de 1")
+        #expect(exercise.spokenReps == "10, 10 y 8 repeticiones")
+        #expect(exercise.spokenLastReps == "10, 9 y 8 repeticiones")
+    }
+
+    @Test("el color es el de la rutina del entreno; de un iPhone con la app de antes, ninguno")
+    func tint() async {
+        let watch = WatchHarness(today: today)
+        await watch.model.receive(WatchSnapshot(workout: WatchSnapshot.Workout(
+            date: today, routineName: "Espalda", exercises: [exercise("Remo")], routineID: "ESPALDA", routineOrder: ["PECHO", "ESPALDA"]
+        )))
+        #expect(watch.model.workoutTint == .day2)
+        guard case .ready(let ready) = watch.model.screen else { Issue.record("no está listo"); return }
+        #expect(ready.tint == .day2)
+        await watch.model.receive(threeExercises)
+        #expect(watch.model.workoutTint == nil)
+    }
+
+    @Test("tocar el tiempo dice qué hace")
+    func restHint() async {
+        let watch = await resting()
+        #expect(watch.model.time.restHint == "Termina el descanso")
+        watch.model.tapRest()
+        #expect(watch.model.time.restHint == "Empieza el descanso")
     }
 
     // MARK: - Terminar
