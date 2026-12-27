@@ -3,10 +3,7 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// El catálogo, empujado con valor desde Progreso para que tocar otra vez la pestaña lo cierre.
-struct CatalogRoute: Hashable {}
-
-/// La lista del catálogo por grupos, con buscador, y el editor de cada ejercicio. Una `List` de
+/// La lista del catálogo (`AppRoute.catalog`) por grupos, con buscador, y el editor de cada ejercicio. Una `List` de
 /// iOS con sus filas y sus secciones (cada una con su número de ejercicios), con los colores de la
 /// app, como Gráficas y Ajustes; antes eran las filas tarjeta de la PWA (2026-10-27).
 struct CatalogScreen: View {

@@ -23,6 +23,9 @@ enum DayHeaderSize {
 /// la barra de estado, y con las esquinas de abajo redondeadas. Va la primera de la pantalla, sin
 /// márgenes a los lados. Los huecos (`top`, encima del título; `trailing`, a su derecha; `action`,
 /// debajo) son para lo que lleve cada pantalla, y crece con la letra.
+///
+/// La barra de iOS sigue ahí, transparente, con la nube y la flecha de volver: esconderla quita el gesto
+/// de deslizar para volver. La pantalla le quita solo el título (`dayHeaderNavigation`).
 struct DayHeader<Top: View, Trailing: View, Action: View>: View {
     @Environment(\.look) private var look
     @Environment(\.dismiss) private var dismiss
@@ -36,7 +39,8 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
     private let trailing: Trailing
     private let action: Action
 
-    /// `overline`: la línea de encima del título («Te toca hoy»). `showsBack`: la flecha de volver.
+    /// `overline`: la línea de encima del título («Te toca hoy»). `showsBack`: la flecha de volver, para
+    /// una pantalla sin la de iOS (en una pila saldrían las dos).
     init(_ title: String, overline: String? = nil, subtitle: String? = nil, day: RoutineTint?, size: DayHeaderSize = .large,
          showsBack: Bool = false,
          @ViewBuilder top: () -> Top = { EmptyView() },
@@ -70,7 +74,8 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         .foregroundStyle(Color(look.headerTitle(day)))
         .background { backdrop }
         .environment(\.lookPlace, .header)
-        // La hora y la batería, claras u oscuras según lo que tengan debajo.
+        // La hora y la batería, y los botones de la barra, claros u oscuros según lo que tengan debajo.
+        .statusBar(look.statusBar(day))
         .toolbarColorScheme(look.statusBar(day) == .dark ? .light : .dark, for: .navigationBar)
     }
 
@@ -80,6 +85,7 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
             Text(title)
                 .scaledFont(size.titleFont, .bold)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(AccessibilityID.headerTitle)
             if let subtitle { secondary(subtitle) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,5 +114,15 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         UnevenRoundedRectangle(bottomLeadingRadius: CGFloat(look.headerRadius), bottomTrailingRadius: CGFloat(look.headerRadius), style: .continuous)
             .fill(Color(look.headerBackground(day)))
             .padding(.top, -1000)
+    }
+}
+
+extension View {
+    /// Una pantalla de una pila con `DayHeader`: su título lo escribe la cabecera; el de la barra sigue
+    /// puesto para la flecha de volver de la siguiente y para VoiceOver, pero no se ve.
+    func dayHeaderNavigation(_ title: String) -> some View {
+        navigationTitle(title)
+            .toolbar(removing: .title)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 }

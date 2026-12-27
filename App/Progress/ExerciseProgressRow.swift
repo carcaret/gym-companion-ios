@@ -6,11 +6,10 @@ import ViewModels
 /// Un ejercicio (`.stats-row`), una fila de la lista: a la izquierda, el icono de su estado (como
 /// los de Ajustes): azul y flecha si progresa, dorado e igual si está estancado, gris sin recorrido.
 /// En los estancados, debajo de la frase, qué cambió desde el récord. Al abrirla, sus últimas
-/// sesiones, una por línea con su día, cómo estaba hace 3 meses y «Ver en Gráficas».
+/// sesiones, una por línea con su día, cómo estaba hace 3 meses y «Ver en Gráficas», que abre su ficha.
 struct ExerciseProgressRow: View {
     let row: ProgressModel.ExerciseRow
     let toggle: () -> Void
-    let openCharts: () -> Void
     @ScaledMetric(relativeTo: .subheadline) private var iconSide: CGFloat = 28
 
     var body: some View {
@@ -62,7 +61,7 @@ struct ExerciseProgressRow: View {
                 .padding(.leading, indent)
                 .padding(.trailing, 16)
                 if row.canOpenCharts {
-                    Button(action: openCharts) {
+                    NavigationLink(value: AppRoute.exercise(row.exerciseID, from: nil)) {
                         Text(ProgressText.openCharts)
                             .scaledFont(15)
                             .foregroundStyle(Theme.accentLight)

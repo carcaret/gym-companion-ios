@@ -9,6 +9,8 @@ import ViewModels
 /// confirmación) o añadir.
 struct ActiveWorkoutView: View {
     @Bindable var model: TodayModel
+    /// El descanso entre series. Aún sin pintar: la barra es de #135.
+    let rest: RestModel
     @State private var reorder = ReorderModel<ExerciseID>()
     /// Lo que mide una tarjeta encogida, con su hueco; crece con la letra.
     @ScaledMetric(relativeTo: .subheadline) private var compactHeight: CGFloat = 68

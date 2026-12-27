@@ -32,4 +32,22 @@ struct RoutineTintTests {
     func unknown() {
         #expect(RoutineTint.of("BORRADA", in: routines) == nil)
     }
+
+    // Un ejercicio lleva el color del día de su rutina (rediseño, #133).
+    private let exercises = [
+        Routine(id: "DIA1", name: "Día 1", exerciseIDs: ["press"]), Routine(id: "DIA2", name: "Día 2", exerciseIDs: ["remo"]),
+        Routine(id: "DIA3", name: "Día 3", exerciseIDs: ["press", "remo"]),
+    ]
+
+    @Test("un ejercicio, el del día desde el que se mira si está en él; si no, el de su primera rutina")
+    func exercise() {
+        #expect(RoutineTint.of(exercise: "press", from: "DIA3", in: exercises) == .day3)
+        #expect(RoutineTint.of(exercise: "press", from: nil, in: exercises) == .day1)
+        #expect(RoutineTint.of(exercise: "remo", from: "DIA1", in: exercises) == .day2)
+    }
+
+    @Test("un ejercicio que no está en ninguna rutina no tiene color")
+    func formerExercise() {
+        #expect(RoutineTint.of(exercise: "fondos", from: "DIA1", in: exercises) == nil)
+    }
 }

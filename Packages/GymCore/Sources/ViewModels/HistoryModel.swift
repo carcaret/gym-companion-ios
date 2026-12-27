@@ -41,6 +41,12 @@ public final class HistoryModel {
         public let deletesFromFitness: Bool
     }
 
+    /// Lo que enseña el calendario (#136).
+    public enum CalendarSpan: String, CaseIterable, Sendable {
+        case month, year
+    }
+
+    public var calendarSpan = CalendarSpan.month
     /// La sesión abierta en detalle; `nil` = la lista.
     public private(set) var selectedDate: LocalDate?
     var openCards: Set<Int> = []

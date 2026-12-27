@@ -3,12 +3,17 @@ import Observation
 
 /// Las pestañas de la app, en el orden de la barra.
 public enum AppTab: String, Hashable, Sendable, CaseIterable {
-    case routines, history, progress, charts
+    case routines, history, progress
+
+    /// La guardada con `rawValue`. Gráficas ya no es una pestaña (2026-12-27): lo suyo está en Progreso.
+    init?(saved: String) {
+        self.init(rawValue: saved == "charts" ? Self.progress.rawValue : saved)
+    }
 }
 
-/// La pestaña visible (`navigateToTab` de la PWA). Lo que pasa dentro de cada pestaña (detalle de
-/// una sesión, catálogo, gráficas de un ejercicio...) lo lleva su `NavigationStack`, que conserva
-/// la pantalla al cambiar de pestaña, como en iOS.
+/// La pestaña visible (`navigateToTab` de la PWA) y lo que hay empujado en cada una (`AppRoute`), que se
+/// conserva al cambiar de pestaña, como en iOS. Lo que solo empuja una pantalla (el detalle de una
+/// sesión, el entreno) lo lleva su modelo.
 @MainActor
 @Observable
 public final class NavigationModel {
@@ -21,22 +26,44 @@ public final class NavigationModel {
 
     public private(set) var selectedTab: AppTab = .routines
     public private(set) var reselection: Reselection?
+    private var paths: [AppTab: [AppRoute]] = [:]
 
     public init() {}
 
     /// La pestaña de la última vez (`SceneStorage`), al abrir la app: no es un toque. Un nombre que
     /// no es de ninguna pestaña no cambia nada.
     public func restore(_ rawValue: String?) {
-        guard let tab = rawValue.flatMap(AppTab.init(rawValue:)) else { return }
+        guard let tab = rawValue.flatMap(AppTab.init(saved:)) else { return }
         selectedTab = tab
     }
 
-    /// Tocar una pestaña.
+    /// Tocar una pestaña. Tocar otra vez la activa vacía su pila.
     public func select(_ tab: AppTab) {
         if tab == selectedTab {
+            paths[tab] = nil
             reselection = Reselection(tab: tab, count: (reselection?.count ?? 0) + 1)
         } else {
             selectedTab = tab
         }
+    }
+
+    /// Ir a la entrada de una pestaña desde otra pantalla (abrir una sesión en el Historial).
+    public func show(_ tab: AppTab) {
+        paths[tab] = nil
+        selectedTab = tab
+    }
+
+    // MARK: - Lo empujado
+
+    public func path(of tab: AppTab) -> [AppRoute] { paths[tab] ?? [] }
+
+    /// Lo que cambia la pila de SwiftUI: tocar un enlace o volver.
+    public func setPath(_ path: [AppRoute], of tab: AppTab) {
+        paths[tab] = path
+    }
+
+    /// Empujar una pantalla, en la pestaña visible si no se dice otra.
+    public func open(_ route: AppRoute, in tab: AppTab? = nil) {
+        paths[tab ?? selectedTab, default: []].append(route)
     }
 }

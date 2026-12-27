@@ -9,12 +9,15 @@ import ViewModels
 /// se abren no animan bien (la cabecera pasaba por encima del contenido). Solo pinta `ProgressModel`.
 struct ProgressScreen: View {
     let model: ProgressModel
+    let month: MonthSummaryModel
 
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                MonthSummaryCard(model: month)
                 exercises
                 groups
+                allExercises
             }
             .padding(16)
         }
@@ -30,12 +33,6 @@ struct ProgressScreen: View {
         .navigationTitle(ProgressText.title)
         // La ventana vale para las dos secciones: una vez, bajo el título.
         .navigationSubtitle(ProgressText.window(weeks: ProgressModel.weeks))
-        // Las gráficas del ejercicio entran empujadas: se vuelve con la flecha de iOS o deslizando.
-        .navigationDestination(isPresented: Binding(presentedWhile: { model.charts != nil }, onDismiss: { model.closeCharts() })) {
-            if let charts = model.charts {
-                ChartsScreen(model: charts).screenBackground().syncToolbar()
-            }
-        }
     }
 
     /// Plegada enseña solo los estancados (`visibleRows`); desplegada, todos. La primera fila, con
@@ -50,11 +47,23 @@ struct ProgressScreen: View {
             }
             ForEach(model.visibleRows) { row in
                 ListSeparator(inset: 16)
-                ExerciseProgressRow(row: row, toggle: { model.toggleRow(row.exerciseID) }, openCharts: { model.openCharts(row.exerciseID) })
+                ExerciseProgressRow(row: row, toggle: { model.toggleRow(row.exerciseID) })
             }
         } header: {
             header(ProgressText.exercisesTitle)
         }
+    }
+
+    /// Provisional (#133): su sitio lo decide #137.
+    private var allExercises: some View {
+        NavigationLink(value: AppRoute.allExercises) {
+            Text(ProgressText.allExercises)
+                .scaledFont(15, .semibold)
+                .foregroundStyle(Theme.accentLight)
+                .card()
+        }
+        .buttonStyle(.card)
+        .accessibilityIdentifier(AccessibilityID.allExercises)
     }
 
     private var groups: some View {

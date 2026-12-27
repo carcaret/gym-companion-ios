@@ -23,6 +23,10 @@ enum Plural {
         count == 1 ? "1 sesión" : "\(count) sesiones"
     }
 
+    static func workouts(_ count: Int) -> String {
+        count == 1 ? "1 entreno" : "\(count) entrenos"
+    }
+
     static func weighings(_ count: Int) -> String {
         count == 1 ? "1 pesaje" : "\(count) pesajes"
     }

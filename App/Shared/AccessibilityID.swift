@@ -58,6 +58,9 @@ enum AccessibilityID {
     static func statsGroup(_ name: String) -> String { statsGroupPrefix + name }
     static let catalogButton = "catalog-button"
 
+    /// El título de la cabecera de una pantalla (`DayHeader`); la barra no lo enseña.
+    static let headerTitle = "header-title"
+
     // Sincronización y ajustes
     static let syncIndicator = "sync-indicator"
     static let notice = "notice"

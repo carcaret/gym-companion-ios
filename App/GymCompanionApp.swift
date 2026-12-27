@@ -29,7 +29,7 @@ struct GymCompanionApp: App {
     }
 
     @ViewBuilder private var content: some View {
-        if root.showsComponents {
+        if root.demo.showsComponents {
             ComponentsGallery()
         } else {
             RootView(root: root)
@@ -39,9 +39,11 @@ struct GymCompanionApp: App {
     var body: some Scene {
         WindowGroup {
             content
-                .environment(\.look, root.look)
                 .dismissesKeyboardOnTapOutside()
-                .task { await lifecycle.launch() }
+                .task {
+                    await lifecycle.launch()
+                    await root.demo.screen?.open(in: root)
+                }
                 .task { await root.sync.observe() }
                 .task {
                     for await _ in root.reconnections() {

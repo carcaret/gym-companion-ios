@@ -17,4 +17,11 @@ public enum RoutineTint: Hashable, Sendable, CaseIterable {
             return allCases[index % allCases.count]
         }
     }
+
+    /// El de un ejercicio: el del día desde el que se abre, si está en él; si no, el de la primera
+    /// rutina que lo lleva. Uno que no está en ninguna no tiene color.
+    public static func of(exercise: ExerciseID, from routine: RoutineID?, in routines: [Routine]) -> RoutineTint? {
+        let own = routines.filter { $0.exerciseIDs.contains(exercise) }
+        return (own.first { $0.id == routine } ?? own.first).flatMap { of($0.id, in: routines.map(\.id)) }
+    }
 }

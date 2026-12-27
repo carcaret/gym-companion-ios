@@ -5,6 +5,8 @@ public enum ProgressText {
     /// Como su pestaña (la PWA: «Estadísticas»; decisión del usuario, 2026-10-27).
     public static let title = "Progreso"
     public static let exercisesTitle = "Ejercicios"
+    /// La pantalla con todos, también los que ya no están en ninguna rutina.
+    public static let allExercises = "Todos los ejercicios"
     public static let groupsTitle = "Grupos musculares"
     public static let recentSessions = "Últimas sesiones"
     /// Al abrir un ejercicio, debajo de las últimas sesiones.

@@ -32,6 +32,15 @@ public struct MonthSummary: Hashable, Sendable {
 }
 
 extension TrainingData {
+    /// El mes del que hablar el día `today`: el suyo o, si aún no tiene entrenos, el anterior. Sin
+    /// entrenos en ninguno de los dos, el suyo.
+    public func summaryMonth(on today: LocalDate) -> YearMonth {
+        let current = YearMonth(of: today)
+        func hasWorkouts(_ month: YearMonth) -> Bool { history.contains { $0.completed && month.contains($0.date) && $0.date <= today } }
+        let previous = current.adding(months: -1)
+        return !hasWorkouts(current) && hasWorkouts(previous) ? previous : current
+    }
+
     /// El resumen de `month`, visto el día `today`.
     public func monthSummary(_ month: YearMonth, today: LocalDate) -> MonthSummary {
         let isCurrent = today < month.lastDay

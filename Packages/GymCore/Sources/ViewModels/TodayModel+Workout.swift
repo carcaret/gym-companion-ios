@@ -3,6 +3,25 @@ import Presentation
 
 /// El entreno en curso, terminarlo y quitar ejercicios.
 extension TodayModel {
+    // MARK: - Entrar y salir
+
+    public var hasActiveWorkout: Bool { activeSession != nil }
+
+    /// Si se ve el entreno en curso, encima de Entrenar.
+    public var isWorkoutPresented: Bool { hasActiveWorkout && !hasLeftWorkout }
+
+    /// Volver a Entrenar sin terminar nada (la flecha de iOS o deslizar). Lo tecleado lo aplica su
+    /// campo al desaparecer.
+    public func leaveWorkout() {
+        guard hasActiveWorkout else { return }
+        hasLeftWorkout = true
+    }
+
+    /// «Seguir con el entreno».
+    public func resumeWorkout() {
+        hasLeftWorkout = false
+    }
+
     // MARK: - Entreno en curso
 
     public var activeCards: [ExerciseCard] {
