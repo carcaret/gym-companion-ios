@@ -1,16 +1,5 @@
 import Domain
 
-/// Día y mes para el bloque de fecha del Historial.
-public struct DateBlock: Hashable, Sendable {
-    public let day: String
-    public let month: String
-
-    public init(day: String, month: String) {
-        self.day = day
-        self.month = month
-    }
-}
-
 /// Fechas en español.
 public enum DateText {
     private static let weekdays = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
@@ -52,8 +41,12 @@ public enum DateText {
         "\(fullMonths[date.month - 1]) de \(date.year)"
     }
 
-    /// Día del mes y mes abreviado en mayúsculas ("5", "MAR").
-    public static func block(_ date: LocalDate) -> DateBlock {
-        DateBlock(day: String(date.day), month: String(months[date.month - 1].prefix(3)).uppercased())
+    /// "14 de diciembre": un día del calendario, para VoiceOver.
+    public static func dayOfMonth(_ date: LocalDate) -> String {
+        "\(date.day) de \(fullMonths[date.month - 1].lowercased())"
     }
+
+    /// "Diciembre" y "dic": un mes dentro de su año.
+    public static func month(_ month: YearMonth) -> String { fullMonths[month.month - 1] }
+    public static func shortMonth(_ month: YearMonth) -> String { months[month.month - 1] }
 }

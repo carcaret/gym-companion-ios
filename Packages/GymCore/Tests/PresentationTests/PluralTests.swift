@@ -15,8 +15,9 @@ struct PluralTests {
 
     @Test("una sesión con un ejercicio o sin ninguno")
     func session() {
-        #expect(HistoryText.sessionSummary(["Press Banca"]) == "1 ejercicio · Press Banca")
-        #expect(HistoryText.sessionSummary([]) == "Sin ejercicios")
+        // La fila ya no lleva el recuento (rediseño, #136): el resumen corto.
+        #expect(HistoryText.shortSummary(["Press Banca"]) == "Press Banca")
+        #expect(HistoryText.shortSummary([]) == "Sin ejercicios")
     }
 
     /// Concuerda con el total: «1 de 3 estancados» es «uno de los tres estancados».

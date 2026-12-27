@@ -41,6 +41,13 @@ extension Collection where Element == Session {
         TrainingCalendar(from: LocalDate(year: year, month: 1, day: 1)!, to: LocalDate(year: year, month: 12, day: 31)!, routines: routinesByDay)
     }
 
+    /// Los meses que se pueden mirar: desde el del primer entreno terminado hasta el de `today`.
+    public func calendarMonths(today: LocalDate) -> ClosedRange<YearMonth> {
+        let current = YearMonth(of: today)
+        let first = lazy.filter(\.completed).map(\.date).min().map(YearMonth.init(of:)) ?? current
+        return Swift.min(first, current)...current
+    }
+
     /// Cuántos entrenos se terminaron en ese año natural.
     public func workoutCount(inYear year: Int) -> Int {
         count { $0.completed && $0.date.year == year }

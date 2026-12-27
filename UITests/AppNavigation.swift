@@ -49,6 +49,27 @@ extension XCUIApplication {
         buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.historyPrefix)).firstMatch
     }
 
+    /// La pestaña Historial, bajada hasta sus sesiones: el calendario va encima y, según las semanas del
+    /// mes, la primera puede quedar fuera de la pantalla (y entonces la lista no la crea).
+    @MainActor
+    func openHistory(timeout: TimeInterval = 20) {
+        tabBars.buttons["Historial"].tap()
+        showHistorySessions(timeout: timeout)
+    }
+
+    /// Baja despacio y aguantando antes de soltar, para que la lista no siga sola y deje atrás la
+    /// primera, hasta que se ve entera por encima de la barra de pestañas y caben otras debajo.
+    @MainActor
+    func showHistorySessions(timeout: TimeInterval = 20) {
+        XCTAssertTrue(staticTexts[AccessibilityID.calendarTitle].appears(timeout: timeout), "Falta el calendario")
+        for _ in 0..<4 where !(firstHistorySession.exists && firstHistorySession.frame.maxY < frame.height * 0.6) {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(firstHistorySession.appears(timeout: timeout), "No hay ninguna sesión")
+    }
+
     /// Progreso → Ejercicios → Press Banca → «Ver en Gráficas», hasta que sale su ficha.
     @MainActor
     func openExerciseFromProgress() {

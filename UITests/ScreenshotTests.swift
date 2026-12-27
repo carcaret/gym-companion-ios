@@ -57,7 +57,7 @@ final class ScreenshotTests: XCTestCase {
         confirmFinish.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
 
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         capture(app, "20-historial-lista")
