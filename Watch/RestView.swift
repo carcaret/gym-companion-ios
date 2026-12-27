@@ -67,7 +67,7 @@ struct RestRing: View {
     let day: RoutineTint?
     let isDimmed: Bool
 
-    private static let width: CGFloat = 7
+    private static let width: CGFloat = 6
 
     var body: some View {
         let color = Color(look.color(day))
@@ -89,8 +89,9 @@ struct RestRing: View {
 private struct ScreenEdge: Shape {
     let inset: CGFloat
 
-    /// Las esquinas de la pantalla del Series 10 de 46 mm, no del aspecto.
-    private static let screenRadius: CGFloat = 54
+    /// Casi las esquinas de la pantalla del Series 10 de 46 mm (54), no del aspecto: con las suyas, el
+    /// borde pisaba el último número de la hora (captura del CI, 2026-12-27).
+    private static let screenRadius: CGFloat = 50
 
     func path(in rect: CGRect) -> Path {
         let rect = rect.insetBy(dx: inset, dy: inset)

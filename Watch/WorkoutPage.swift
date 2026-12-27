@@ -105,6 +105,8 @@ struct WorkoutPage: View {
                 } bottom: {
                     Color.clear
                 }
+                // El mismo alto que cada página: si no, su mitad baja más y corta el nombre del ejercicio.
+                .padding(.bottom, Self.pageDotsHeight)
                 .allowsHitTesting(false)
             }
         }
