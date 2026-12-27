@@ -88,8 +88,8 @@ struct WatchTextTests {
     @Test("lo que dice el descanso en cada momento")
     func restLabel() {
         #expect(WatchText.restLabel(.idle) == "toca para descansar")
-        #expect(WatchText.restLabel(.resting(.seconds(30))) == "descanso")
-        #expect(WatchText.restLabel(.overdue(.seconds(95))) == "a por la siguiente")
+        #expect(WatchText.restLabel(.resting(.seconds(30))) == "Descanso")
+        #expect(WatchText.restLabel(.overdue(.seconds(95))) == "A por la siguiente")
     }
 
     @Test("el pulso redondeado, o una raya sin medida")

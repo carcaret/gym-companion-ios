@@ -6,7 +6,7 @@ enum LaunchArgument: String {
     case demo = "-demo"
     /// El reloj, sin entreno en curso.
     case demoWithoutWorkout = "-demo-sin-entreno"
-    /// El reloj, con `demo`: descansando desde hace los segundos que van detrás.
+    /// El reloj, con `demo`: descansando desde hace los segundos que van detrás, con el tiempo parado.
     case watchRest = "-descanso"
     /// El reloj, con `demo`: como con la muñeca bajada, que el simulador no sabe hacer.
     case watchWristDown = "-muneca-bajada"

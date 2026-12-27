@@ -46,7 +46,7 @@ final class WatchScreenshotTests: XCTestCase {
 
         let rest = app.buttons[AccessibilityID.watchRest]
         rest.tap()
-        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 5))
         capture(app, "72-reloj-descanso")
         rest.tap()
         XCTAssertTrue(app.staticTexts["toca para descansar"].appears(timeout: 5))
@@ -137,71 +137,95 @@ final class WatchScreenshotTests: XCTestCase {
         let app = launchDemo()
         let first = app.staticTexts["Press Banca"]
         XCTAssertTrue(first.appears(timeout: 20))
+        // La tarjeta, a todo el ancho: la etiqueta del botón junta sus partes y empieza por el nombre.
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Press Banca'")).firstMatch
+        XCTAssertTrue(card.exists)
+        assertCentered(card, in: app)
+        XCTAssertGreaterThan(card.frame.width, 178, "La tarjeta no llega a los lados: \(card.frame)")
         first.tap()
-        let long = app.buttons[AccessibilityID.watchExerciseRow(3)]
-        for _ in 0..<4 where !(long.exists && long.isHittable) { app.swipeUp() }
-        XCTAssertTrue(long.appears(timeout: 5), "La lista no enseña el cuarto ejercicio")
+        let third = app.buttons[AccessibilityID.watchExerciseRow(2)]
+        XCTAssertTrue(app.buttons[AccessibilityID.watchExerciseRow(0)].appears(timeout: 5), "No se abre la lista")
         capture(app, "80-reloj-lista")
-        long.tap()
+        for _ in 0..<4 where !(third.exists && third.isHittable) { app.swipeUp() }
+        XCTAssertTrue(third.appears(timeout: 5), "La lista no enseña el tercer ejercicio")
+        third.tap()
 
         let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
-        let name = app.staticTexts["Press Inclinado en Máquina"].firstMatch
-        XCTAssertTrue(name.becomesShown(in: exercises, timeout: 5), "No salta al ejercicio: \(name.frame), lista \(exercises.frame)")
+        let picked = app.staticTexts["Jalón al pecho"].firstMatch
+        XCTAssertTrue(picked.becomesShown(in: exercises, timeout: 5), "No salta al ejercicio: \(picked.frame), lista \(exercises.frame)")
+        capture(app, "81-reloj-cuatro-series")
+        exercises.swipeUp()
+        XCTAssertTrue(app.staticTexts["Press Inclinado en Máquina"].firstMatch.becomesShown(in: exercises, timeout: 5))
         let screen = app.windows.firstMatch.frame
         let last = app.staticTexts["Última"].firstMatch
         XCTAssertTrue(last.exists)
         XCTAssertLessThanOrEqual(last.frame.maxY, screen.maxY - 12, "«Última» no cabe: \(last.frame), pantalla \(screen)")
-        capture(app, "81-reloj-dos-lineas")
+        capture(app, "82-reloj-dos-lineas")
         exercises.swipeUp()
         XCTAssertTrue(app.staticTexts["Saltado"].firstMatch.becomesShown(in: exercises, timeout: 5))
-        capture(app, "82-reloj-saltado")
+        capture(app, "83-reloj-saltado")
     }
 
-    /// Descansando, la corona (aquí, deslizar) mira otro ejercicio y a los 4 segundos vuelve el que
-    /// se está haciendo.
+    /// Descansando, la corona (aquí, deslizar) mira otro ejercicio, y un toque en cualquier sitio
+    /// termina el descanso en el que se está haciendo. Con el tiempo de la demo parado: mirando no
+    /// pasan los 4 segundos.
     @MainActor
     func testMirarOtroDescansando() {
         let app = launchDemo(LaunchArgument.watchRest.rawValue, "30")
-        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 20))
         let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
         let mine = app.staticTexts["Press Banca"], other = app.staticTexts["Curl Bíceps"]
         XCTAssertTrue(mine.isShown(in: exercises))
-        capture(app, "83-reloj-descanso-a-medias")
+        capture(app, "84-reloj-descanso-a-medias")
         exercises.swipeUp()
-        XCTAssertTrue(other.becomesShown(in: exercises, timeout: 3))
-        capture(app, "84-reloj-mirando-otro")
-        XCTAssertTrue(mine.becomesShown(in: exercises, timeout: 10), "No vuelve al ejercicio que se está haciendo")
-        // Un toque en cualquier sitio lo termina, y el ejercicio sigue siendo el suyo.
-        mine.tap()
+        XCTAssertTrue(other.becomesShown(in: exercises, timeout: 5))
+        capture(app, "85-reloj-mirando-otro")
+        other.tap()
         XCTAssertTrue(app.staticTexts["toca para descansar"].appears(timeout: 5))
-        XCTAssertTrue(mine.isShown(in: exercises))
+        XCTAssertTrue(mine.becomesShown(in: exercises, timeout: 5), "Mirar otro ha cambiado el ejercicio que se está haciendo")
+        XCTAssertFalse(other.isShown(in: exercises))
+    }
+
+    /// Con el tiempo corriendo, a los 4 segundos vuelve solo el que se está haciendo. No se comprueba
+    /// que llegue a verse el otro (lo hace el test de arriba): en una máquina lenta ya habría vuelto.
+    @MainActor
+    func testVuelveElSuyoDescansando() {
+        let app = launchDemo()
+        let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
+        let mine = app.staticTexts["Press Banca"], other = app.staticTexts["Curl Bíceps"]
+        XCTAssertTrue(mine.appears(timeout: 20))
+        app.buttons[AccessibilityID.watchRest].tap()
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 5))
+        exercises.swipeUp()
+        XCTAssertTrue(mine.becomesShown(in: exercises, timeout: 15), "No vuelve al ejercicio que se está haciendo")
+        XCTAssertFalse(other.isShown(in: exercises))
     }
 
     @MainActor
     func testDescansoCumplido() {
         let app = launchDemo(LaunchArgument.watchRest.rawValue, "95")
-        XCTAssertTrue(app.staticTexts["a por la siguiente"].appears(timeout: 20))
-        capture(app, "85-reloj-descanso-cumplido")
+        XCTAssertTrue(app.staticTexts["A por la siguiente"].appears(timeout: 20))
+        capture(app, "86-reloj-descanso-cumplido")
     }
 
     @MainActor
     func testMunecaBajada() {
         let app = launchDemo(LaunchArgument.watchWristDown.rawValue)
         XCTAssertTrue(app.staticTexts["Press Banca"].appears(timeout: 20))
-        capture(app, "86-reloj-muneca-bajada")
+        capture(app, "87-reloj-muneca-bajada")
         app.buttons[AccessibilityID.watchRest].tap()
-        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 5))
-        capture(app, "87-reloj-muneca-bajada-descanso")
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 5))
+        capture(app, "88-reloj-muneca-bajada-descanso")
     }
 
     @MainActor
     func testLetraGrande() {
         let app = launchDemo(LaunchArgument.watchLargeText.rawValue)
         XCTAssertTrue(app.staticTexts["Press Banca"].appears(timeout: 20))
-        capture(app, "88-reloj-letra-grande")
+        capture(app, "89-reloj-letra-grande")
         app.buttons[AccessibilityID.watchRest].tap()
-        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 5))
-        capture(app, "89-reloj-letra-grande-descanso")
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 5))
+        capture(app, "90-reloj-letra-grande-descanso")
     }
 }
 

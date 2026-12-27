@@ -13,8 +13,8 @@ public enum WatchText {
     public static let last = "Última"
     public static let total = "total"
     public static let restIdle = "toca para descansar"
-    public static let resting = "descanso"
-    public static let restOverdue = "a por la siguiente"
+    public static let resting = "Descanso"
+    public static let restOverdue = "A por la siguiente"
     // Las unidades, en mayúsculas mientras se mide (como en Entreno de Apple); en el resumen son
     // etiquetas («Kcal activas», «ppm»).
     public static let heartRateUnit = "PPM"

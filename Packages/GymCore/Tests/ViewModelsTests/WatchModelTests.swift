@@ -277,7 +277,7 @@ struct WatchModelTests {
         let time = watch.model.time
         #expect(time.restPhase == .resting)
         #expect(time.rest == "0:45")
-        #expect(time.restLabel == "descanso")
+        #expect(time.restLabel == "Descanso")
         #expect(time.restProgress == 0.5)
         #expect(watch.alert.scheduled == [.seconds(90)])
     }
@@ -291,7 +291,7 @@ struct WatchModelTests {
         let time = watch.model.time
         #expect(time.restPhase == .overdue)
         #expect(time.rest == "1:40")
-        #expect(time.restLabel == "a por la siguiente")
+        #expect(time.restLabel == "A por la siguiente")
         #expect(time.restProgress == 1)
     }
 

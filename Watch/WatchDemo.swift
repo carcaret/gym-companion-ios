@@ -34,7 +34,7 @@ struct WatchDemo {
         await model.start()
         guard let rest else { return }
         model.tapRest()
-        recorder.advance(by: rest)
+        recorder.stop(after: rest)
     }
 
     /// Detrás de los de `DemoData`, los que cuesta que quepan: nombre de dos líneas, 5 y 6 series,
@@ -78,11 +78,12 @@ extension View {
 final class DemoWorkoutRecorder: WorkoutRecorder {
     var onMetrics: (@MainActor (WorkoutMetrics) -> Void)?
     private var startedAt: ContinuousClock.Instant?
-    private var skipped: Duration = .zero
+    private var stoppedAt: Duration?
 
-    /// Adelanta el tiempo del entreno.
-    func advance(by duration: Duration) {
-        skipped += duration
+    /// Adelanta el tiempo del entreno y lo para ahí: las capturas del descanso no dependen de lo que
+    /// tarde la máquina, tampoco la de mirar otro ejercicio, que duraría 4 segundos.
+    func stop(after duration: Duration) {
+        stoppedAt = elapsed() + duration
     }
 
     func start(on day: LocalDate) async throws {
@@ -91,13 +92,15 @@ final class DemoWorkoutRecorder: WorkoutRecorder {
     }
 
     func elapsed() -> Duration {
+        if let stoppedAt { return stoppedAt }
         guard let startedAt else { return .zero }
-        return .seconds(1421) + skipped + startedAt.duration(to: .now)
+        return .seconds(1421) + startedAt.duration(to: .now)
     }
 
     func end() async throws -> WorkoutSummary {
         let duration = elapsed()
         startedAt = nil
+        stoppedAt = nil
         return WorkoutSummary(duration: duration, activeEnergy: 412, totalEnergy: 520, averageHeartRate: 118)
     }
 }
