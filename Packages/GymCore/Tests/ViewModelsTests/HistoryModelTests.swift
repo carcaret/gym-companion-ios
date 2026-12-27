@@ -232,10 +232,10 @@ struct HistoryListTests {
         let history = await HistoryHarness.make()
         let rows = history.model.rows
         #expect(rows.map(\.date.iso) == ["2024-01-10", "2024-01-08", "2024-01-05"])
-        #expect(rows[1].routine == "Full Body - Día 1")
+        // Más corta desde el rediseño (#136): el nombre corto de la rutina, sin el mes ni el recuento.
+        #expect(rows[1].routine == "Día 1")
         #expect(rows[1].day == "8")
-        #expect(rows[1].month == "ENE")
-        #expect(rows[1].summary == "2 ejercicios · Press Banca · Curl Bíceps")
+        #expect(rows[1].summary == "Press Banca, Curl Bíceps")
     }
 
     // Propio de la app (2026-10-27): por meses, como Fotos o Fitness.
@@ -253,7 +253,7 @@ struct HistoryListTests {
         #expect(history.model.sections.map { $0.rows.map(\.date.iso) } == [["2026-10-20", "2026-10-02"], ["2026-09-30"], ["2025-12-15"]])
     }
 
-    @Test("cada sesión lleva el color de su rutina (filete y etiqueta de la PWA)")
+    @Test("cada sesión lleva el color de su rutina")
     func tint() async {
         let history = await HistoryHarness.make()
         #expect(history.model.rows[1].tint == .day1)
@@ -268,7 +268,7 @@ struct HistoryListTests {
 
     @Test("el resumen de una sesión larga dice cuántos ejercicios más hay")
     func longSummary() {
-        #expect(HistoryText.sessionSummary(["A", "B", "C", "D", "E"]) == "5 ejercicios · A · B · C +2")
+        #expect(HistoryText.shortSummary(["A", "B", "C", "D", "E"]) == "A, B y 3 más")
     }
 
     @Test("el título del detalle es la rutina y la fecha larga")

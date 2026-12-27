@@ -8,29 +8,34 @@ import Presentation
 /// en una hoja, como un contacto o un evento del Calendario (2026-10-27; la PWA tenía un «Guardar»
 /// por tarjeta, y cerrarla o volver tiraba lo corregido sin avisar): los cambios van sobre una copia
 /// de la sesión, la ✓ guarda lo cambiado y la ✕ con cambios pregunta antes de tirarlos. La edición
-/// va en `HistoryModel+Editing`; el estado es `internal` para que lo vea.
+/// va en `HistoryModel+Editing` y el calendario, en `HistoryModel+Calendar`; el estado es
+/// `internal` para que lo vean.
 @MainActor
 @Observable
 public final class HistoryModel {
     public struct Row: Hashable, Sendable, Identifiable {
         public var id: LocalDate { date }
         public let date: LocalDate
+        /// "Día 1".
         public let routine: String
+        /// El día del mes; el mes lo dice la sección, y `dateLabel` («14 de diciembre»), VoiceOver.
         public let day: String
-        public let month: String
-        /// "Hace 3 días"; más de un mes, nada.
-        public let relative: String?
+        public let dateLabel: String
         public let summary: String
-        /// Sin terminar: se pinta con tinte azul y el icono de pausa.
+        /// "2 récords"; sin ninguno, nada.
+        public let records: String?
+        /// Sin terminar: el círculo sin rellenar y «Incompleto».
         public let isIncomplete: Bool
         public let tint: RoutineTint?
     }
 
-    /// Un mes del Historial: «Octubre de 2026» y sus sesiones.
+    /// Un mes del Historial: «Octubre de 2026», sus entrenos terminados y sus sesiones.
     public struct MonthSection: Hashable, Sendable, Identifiable {
         public var id: String { title }
         public let title: String
         public let rows: [Row]
+        /// "10 entrenos".
+        public var workouts: String { HistoryText.workouts(rows.count { !$0.isIncomplete }) }
     }
 
     public struct DeletePrompt: Hashable, Sendable {
@@ -41,12 +46,10 @@ public final class HistoryModel {
         public let deletesFromFitness: Bool
     }
 
-    /// Lo que enseña el calendario (#136).
-    public enum CalendarSpan: String, CaseIterable, Sendable {
-        case month, year
-    }
-
-    public var calendarSpan = CalendarSpan.month
+    /// Mes o año, si se ha elegido (`calendarSpan`).
+    var chosenSpan: CalendarSpan?
+    /// El mes al que se ha pasado en el calendario; `nil`, el de hoy.
+    var chosenMonth: YearMonth?
     /// La sesión abierta en detalle; `nil` = la lista.
     public private(set) var selectedDate: LocalDate?
     var openCards: Set<Int> = []
@@ -61,7 +64,7 @@ public final class HistoryModel {
     public private(set) var deletePrompt: DeletePrompt?
 
     let app: AppModel
-    private let clock: any Clock
+    let clock: any Clock
     /// Los entrenos de Gym en Salud; `nil` en la demo, que no toca Salud.
     private let healthWorkouts: (any HealthWorkoutStore)?
 
@@ -75,15 +78,20 @@ public final class HistoryModel {
 
     // MARK: - Lista
 
+    public var isEmpty: Bool { data.history.isEmpty }
+
     public var rows: [Row] {
-        let today = clock.today()
+        let data = data
+        let routines = data.routines.map(\.id)
+        // Los de todas, de una pasada: pedirlos en cada fila recorrería el historial entero cada vez.
+        let records = Dictionary(grouping: data.history.exerciseRecords(), by: \.date).mapValues(\.count)
         return data.history.sortedNewestFirst().map { session in
-            let block = DateText.block(session.date)
-            return Row(date: session.date, routine: data.routines.name(of: session.routineID), day: block.day, month: block.month,
-                       relative: DateText.relative(session.date, today: today),
-                       summary: HistoryText.sessionSummary(session.logs.map { data.catalog.name(of: $0.exerciseID) }),
-                       isIncomplete: !session.completed,
-                       tint: RoutineTint.of(session.routineID, in: data.routines.map(\.id)))
+            Row(date: session.date, routine: RoutineText.shortName(data.routines.name(of: session.routineID)),
+                day: String(session.date.day), dateLabel: DateText.dayOfMonth(session.date),
+                summary: HistoryText.shortSummary(session.logs.map { data.catalog.name(of: $0.exerciseID) }),
+                records: HistoryText.records(records[session.date] ?? 0),
+                isIncomplete: !session.completed,
+                tint: RoutineTint.of(session.routineID, in: routines))
         }
     }
 
@@ -163,9 +171,14 @@ public final class HistoryModel {
         return data.routines.name(of: session.routineID)
     }
 
+    /// La sesión abierta como en su fila, para la cabecera: el círculo del día y los récords.
+    public var detailRow: Row? {
+        selectedDate.flatMap { date in rows.first { $0.date == date } }
+    }
+
     /// La fecha de la sesión, debajo del título.
     public var detailSubtitle: String {
-        session.map { HistoryText.detailSubtitle($0.date) } ?? ""
+        session.map { HistoryText.detailSubtitle($0.date, today: clock.today()) } ?? ""
     }
 
     public var isIncomplete: Bool { session.map { !$0.completed } ?? false }

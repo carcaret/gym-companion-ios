@@ -12,7 +12,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testDeslizarAMediasNoCierraElDetalleDelHistorial() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         first.tap()
@@ -27,19 +27,19 @@ final class NavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testDeslizarAMediasNoCierraLaVistaPrevia() {
-        let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Entrenar"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
-        app.buttons[AccessibilityID.routine("DIA1")].tap()
-        let start = app.buttons[AccessibilityID.startWorkout]
-        XCTAssertTrue(start.appears(timeout: 10))
+    func testDeslizarAMediasNoCierraLaFichaAbiertaDesdeEntrenar() {
+        let app = XCUIApplication.launchDemo(screen: RoutinesDemoScreen.day1)
+        let row = app.buttons[AccessibilityID.plannedExercise("press_banca")]
+        XCTAssertTrue(row.appears(timeout: 20))
+        row.tap()
+        let title = app.header("Press Banca")
+        XCTAssertTrue(title.appears(timeout: 10))
 
         swipeBackHalfway(app)
-        XCTAssertTrue(start.appears(timeout: 5), "Soltar a medias tiene que dejar la vista previa abierta")
+        XCTAssertTrue(title.appears(timeout: 5), "Soltar a medias tiene que dejar la ficha abierta")
 
         app.swipeBack()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 5), "Deslizar del todo vuelve al selector")
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 5), "Deslizar del todo vuelve al día que se miraba")
     }
 
     /// Como en iOS: cambiar de pestaña y volver deja la pantalla donde estaba (decisión del
@@ -47,7 +47,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testCambiarDePestanaConservaLaPantalla() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
@@ -61,11 +61,11 @@ final class NavigationTests: XCTestCase {
     }
 
     /// Tocar otra vez la pestaña activa vuelve a su pantalla de entrada: el detalle del historial,
-    /// la vista previa de una rutina y lo empujado en Progreso.
+    /// otro día en Entrenar y lo empujado en Progreso.
     @MainActor
     func testTocarOtraVezLaPestanaVuelveALaEntrada() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
@@ -74,15 +74,19 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(first.appears(timeout: 10), "Tocar otra vez Historial vuelve a la lista")
 
         app.tabBars.buttons["Entrenar"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 20))
+        XCTAssertTrue(app.header("Día 2").appears(timeout: 20), "En la demo toca el Día 2")
         app.buttons[AccessibilityID.routine("DIA1")].tap()
-        let start = app.buttons[AccessibilityID.startWorkout]
-        XCTAssertTrue(start.appears(timeout: 20))
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 10))
+        let row = app.buttons[AccessibilityID.plannedExercise("press_banca")]
+        XCTAssertTrue(row.appears(timeout: 10))
+        row.tap()
+        let exercise = app.header("Press Banca")
+        XCTAssertTrue(exercise.appears(timeout: 10))
         app.tabBars.buttons["Entrenar"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10), "Tocar otra vez Entrenar vuelve al selector")
-        // Hasta que la vista previa acaba de cerrarse: un toque en la barra de pestañas durante la
+        XCTAssertTrue(app.header("Día 2").appears(timeout: 10), "Tocar otra vez Entrenar vuelve al día que toca")
+        // Hasta que la ficha acaba de cerrarse: un toque en la barra de pestañas durante la
         // animación de volver se pierde, y el test seguía en esa pestaña (2026-10-26).
-        XCTAssertTrue(start.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(exercise.waitForNonExistence(timeout: 10))
 
         app.tabBars.buttons["Progreso"].tap()
         app.openExerciseFromProgress()
@@ -111,12 +115,10 @@ final class NavigationTests: XCTestCase {
         let app = XCUIApplication.launchDemo()
 
         app.tabBars.buttons["Entrenar"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 20))
-        app.buttons[AccessibilityID.routine("DIA1")].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 10))
-        assertSyncIndicator(app, "en la vista previa de una rutina")
+        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 20))
+        assertSyncIndicator(app, "en Entrenar, sobre su cabecera")
 
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let session = app.firstHistorySession
         XCTAssertTrue(session.appears(timeout: 10))
         session.tap()

@@ -373,7 +373,8 @@ struct ReciprocalSwapTests {
     @Test("4 — selector de días muestra aviso del intercambio pendiente")
     func note() async throws {
         let today = try await pendingOnDia1()
-        let note = try #require(today.model.routineRows.first { $0.id == "DIA1" }?.pendingNote)
+        today.model.select("DIA1")
+        let note = try #require(today.model.day?.pendingNote)
         #expect(note.contains("Sentadilla"))
         #expect(note.contains("Curl Bíceps"))
     }
@@ -776,7 +777,7 @@ struct FinishConfirmationTests {
         await today.model.confirmFinish()
         #expect(!today.model.isFinishPromptPresented)
         #expect(today.model.stage == .selector)
-        #expect(today.model.title == TodayText.selectorTitle)
+        #expect(today.model.title == TodayText.tab)
         #expect(await today.savedToday?.completed == true)
         #expect(await today.harness.remote.data?.history.session(on: today.today)?.completed == true)
     }
@@ -889,7 +890,7 @@ struct CompletedViewTests {
     @Test("vista completada: botón Volver tiene texto \"← Volver a rutinas\"")
     func backLabel() async {
         let today = await completed()
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("durante el entreno activo NO existe el botón Volver a rutinas")
@@ -903,14 +904,14 @@ struct CompletedViewTests {
     func back() async {
         let today = await completed()
         #expect(today.model.stage == .selector)
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("sin pulsar Volver, el resumen sigue visible al recargar la vista (botón Volver presente)")
     func staysCompleted() async {
         let today = await completed()
         #expect(today.model.stage == .selector)
-        #expect(today.model.subtitle == nil)
+        #expect(!today.model.isWorkoutPresented)
     }
 }
 
@@ -930,9 +931,9 @@ struct TodayNavigationButtonsTests {
     func back() async {
         let today = await TodayHarness.make()
         today.model.select("DIA1")
-        today.model.backToSelector()
+        today.model.reselect()  // Sin botón: tocar otra vez la pestaña
         #expect(today.model.stage == .selector)
-        #expect(today.model.previewCards.isEmpty)
+        #expect(today.model.day?.id == "DIA3", "El que toca")
     }
 
     @Test("completed view: botón Volver lleva al selector de rutinas")
@@ -942,7 +943,7 @@ struct TodayNavigationButtonsTests {
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
         #expect(today.model.stage == .selector)
-        #expect(!today.model.routineRows.isEmpty)
+        #expect(!today.model.dayOptions.isEmpty)
     }
 
     @Test("completed view: botón Volver actualiza el título a \"Rutinas\"")
@@ -951,7 +952,7 @@ struct TodayNavigationButtonsTests {
         await today.start()
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
-        #expect(today.model.title == "Rutinas")
+        #expect(today.model.title == "Entrenar")
     }
 
     @Test("completed view: botón Volver oculta la vista de completado")
@@ -969,9 +970,9 @@ struct TodayNavigationButtonsTests {
         await today.start()
         await today.finish()
         today.model.reselect()  // «Volver»: tocar otra vez la pestaña
-        #expect(today.model.routineRows.count == 3)
+        #expect(today.model.dayOptions.count == 3)
         today.model.select("DIA2")
-        #expect(today.model.stage == .preview("DIA2"))
+        #expect(today.model.stage == .day("DIA2"))
     }
 
     @Test("completed view: tras volver al selector y navegar a otra pestaña, volver a Hoy muestra el selector")

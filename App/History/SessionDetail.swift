@@ -13,15 +13,7 @@ struct SessionDetail: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                if model.isIncomplete {
-                    Label(HistoryText.incomplete, systemImage: "pause.fill")
-                        .scaledFont(11, .bold)
-                        .foregroundStyle(Theme.accentLight)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Theme.accent.opacity(0.18), in: .capsule)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                SessionHeader(model: model)
                 SessionCards(model: model)
             }
             .padding()
@@ -39,6 +31,31 @@ struct SessionDetail: View {
             NavigationStack { SessionEditor(model: model) }
                 // Lo que cuelga de la raíz queda debajo de la hoja: avisos y conflicto, aquí.
                 .syncPresentation(sync)
+        }
+    }
+}
+
+/// La cabecera del detalle: el día en su círculo, la rutina, la fecha y los récords. Es su propia vista
+/// para no volver a contarlos con cada tarjeta que se abre.
+private struct SessionHeader: View {
+    @Environment(\.look) private var look
+    let model: HistoryModel
+
+    var body: some View {
+        if let row = model.detailRow {
+            HStack(spacing: 12) {
+                DayCircle(row: row).accessibilityHidden(true)  // la fecha va al lado, entera
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.routine)
+                        .scaledFont(20, .bold)
+                        .foregroundStyle(Color(look.trainedDay(row.tint).background))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(model.detailSubtitle).scaledFont(14).foregroundStyle(Color(look.secondaryText))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                SessionTag(row: row)
+            }
+            .padding(.bottom, 4)
         }
     }
 }

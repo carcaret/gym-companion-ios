@@ -30,7 +30,7 @@ e2e/workout-completed-view.spec.js	Vista de entreno completado	vista completada:
 e2e/workout-completed-view.spec.js	Vista de entreno completado	vista completada: botón Volver está dentro de view-nav-actions	Contenedor del DOM de la PWA.
 e2e/workout-completed-view.spec.js	Vista de entreno completado	vista completada: view-nav-actions solo tiene un botón (ocupa ancho completo)	Maquetación del DOM de la PWA; en la app lo decide la vista.
 e2e/workout-completed-view.spec.js	Vista de entreno completado	vista completada: botón Volver ocupa el ancho del contenedor (flex: 1)	Ídem (anchura CSS).
-e2e/view-nav-buttons.spec.js	Botones de navegación en vistas (Volver + Ejercicio)	routine preview: botones Volver e Iniciar están en workout-actions	Contenedor del DOM de la PWA. Que la vista previa ofrece volver y empezar lo prueban «botón Volver vuelve al selector» y el selector de rutinas.
+e2e/view-nav-buttons.spec.js	Botones de navegación en vistas (Volver + Ejercicio)	routine preview: botones Volver e Iniciar están en workout-actions	Contenedor del DOM de la PWA. Que se vuelve al día que toca y se empieza lo prueban «botón Volver vuelve al selector» y el selector de rutinas.
 e2e/view-nav-buttons.spec.js	Botones de navegación en vistas (Volver + Ejercicio)	routine preview: botón Volver es el primero (izquierda)	Orden visual de dos botones: lo decide la vista.
 e2e/view-nav-buttons.spec.js	Botones de navegación en vistas (Volver + Ejercicio)	routine preview: botón Volver ocupa 1/3 del ancho, Iniciar 2/3	Anchuras CSS (flex 1 / flex 2).
 e2e/history-incomplete.spec.js	Historial — entrenos incompletos	card incompleta: icono de pausa contiene SVG	Detalle del HTML (el icono es un SVG). En la app el icono es un símbolo SF que la vista pinta si `Row.isIncomplete`.
@@ -128,3 +128,18 @@ workout.test.js	setParam	setParam repsExpected con clamp a 1 sincroniza actuales
 workout.test.js	adjustParam — casos borde	delta 0 en series no cambia nada	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
 workout.test.js	adjustParam — casos borde	sincronizar repsExpected con 1 sola serie	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
 workout.test.js	setParam — casos borde	series con decimal redondea	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	todas las cards empiezan colapsadas	La vista previa con tarjetas desplegables ya no existe: Entrenar es una lista de una línea por ejercicio (rediseño, #134, 2026-12-27).
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	clicar header expande la card	Ídem (#134): tocar un ejercicio abre su ficha.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	el chevron se sincroniza al expandir	Ídem (#134): no hay flecha.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	clicar una card expandida la colapsa	Ídem (#134): nada que plegar.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	las cards son independientes — varias pueden estar abiertas a la vez	Ídem (#134): nada que desplegar.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	cerrar una card no afecta a las demás	Ídem (#134): nada que plegar.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	el body expandido no contiene inputs de texto ni número	Ídem (#134): la lista no lleva campos.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	los parámetros se muestran como .param-value (no como inputs)	Ídem (#134): el peso y las reps son el texto de la fila.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	los botones +/- de parámetros no existen en modo lectura	Ídem (#134): la lista no lleva botones de parámetros.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	las series se muestran como .series-cell-static (no como inputs)	Ídem (#134): las reps van en una línea («10·10·8»), sin casillas.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	los labels de serie son S1, S2, S3...	Ídem (#134): sin casillas no hay etiquetas de serie; las del entreno son de su tarjeta.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	no hay botón Guardar en ninguna card de rutina preview	Ídem (#134): no hay tarjeta que guardar.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	volver al selector y re-entrar resetea el estado (todas cerradas)	Ídem (#134): no hay tarjetas abiertas que recordar; que se vuelve al día que toca lo prueba «botón Volver desde DIA2 regresa al selector».
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	iniciar entreno funciona correctamente después de expandir cards	Ídem (#134): no hay tarjetas que expandir antes; empezar lo prueban «iniciar desde DIA2 crea entry…» y `TodayStartOrResumeTests`.
+e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	el historial strip se muestra para ejercicios con historial	Ídem (#134): las últimas sesiones están en el entreno y en la ficha del ejercicio.

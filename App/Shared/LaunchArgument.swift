@@ -6,6 +6,12 @@ enum LaunchArgument: String {
     case demo = "-demo"
     /// El reloj, sin entreno en curso.
     case demoWithoutWorkout = "-demo-sin-entreno"
+    /// El reloj, con `demo`: descansando desde hace los segundos que van detrás, con el tiempo parado.
+    case watchRest = "-descanso"
+    /// El reloj, con `demo`: como con la muñeca bajada, que el simulador no sabe hacer.
+    case watchWristDown = "-muneca-bajada"
+    /// El reloj, con `demo`: con letra grande.
+    case watchLargeText = "-letra-grande"
     /// Con `demo`, el fichero de los datos estropeado (la pantalla de error).
     case unreadableData = "-datos-ilegibles"
     /// Con `demo`, el Día 1 con diez ejercicios más: no cabe en la pantalla ni con las tarjetas

@@ -24,7 +24,7 @@ final class TypingTests: XCTestCase {
 
         app.finishWorkout()
         // Sin pantalla de entreno terminado: el peso se mira en la sesión del Historial.
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         first.tap()
