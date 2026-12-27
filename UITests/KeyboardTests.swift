@@ -41,6 +41,9 @@ final class KeyboardTests: XCTestCase {
         let catalog = app.buttons[AccessibilityID.catalogButton]
         XCTAssertTrue(catalog.appears(timeout: 10))
         catalog.tap()
+        // En una pantalla empujada iOS esconde el buscador: sale al tirar de la lista.
+        XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
+        app.collectionViews.firstMatch.swipeDown()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.appears(timeout: 10))
         search.tap()
