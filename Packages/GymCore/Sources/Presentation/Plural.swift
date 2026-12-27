@@ -7,6 +7,18 @@ enum Plural {
         count == 1 ? "1 ejercicio" : "\(count) ejercicios"
     }
 
+    static func series(_ count: Int) -> String {
+        count == 1 ? "1 serie" : "\(count) series"
+    }
+
+    static func reps(_ count: Int) -> String {
+        count == 1 ? "1 rep" : "\(count) reps"
+    }
+
+    static func records(_ count: Int) -> String {
+        count == 1 ? "1 récord" : "\(count) récords"
+    }
+
     static func sessions(_ count: Int) -> String {
         count == 1 ? "1 sesión" : "\(count) sesiones"
     }

@@ -70,6 +70,12 @@ public struct Catalog: Hashable, Sendable {
         exercise.secondaryGroups = cleaned
         exercises[id] = exercise
     }
+
+    /// Pone, cambia o quita (`nil` o vacía) la nota fija de un ejercicio. Si no está en el catálogo,
+    /// no hace nada.
+    public mutating func setNote(_ note: String?, of id: ExerciseID) {
+        exercises[id]?.note = note
+    }
 }
 
 extension Catalog {

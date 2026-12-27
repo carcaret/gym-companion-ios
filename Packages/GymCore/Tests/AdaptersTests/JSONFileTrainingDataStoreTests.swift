@@ -53,4 +53,15 @@ struct JSONFileTrainingDataStoreTests {
         #expect(text.contains("\"date\" : \"2026-10-20\""))
         #expect(text.contains("\"weekStart\" : \"2026-10-19\""))
     }
+
+    @Test("un fichero de antes de la nota fija se sigue leyendo")
+    func withoutNote() async throws {
+        let file = try temporaryFile()
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("""
+        {"version": 1, "exercises": [{"id": "press", "name": "Press", "group": "pecho"}], "routines": [], "pendingSwaps": {}, "history": []}
+        """.utf8).write(to: file)
+        let data = try await JSONFileTrainingDataStore(file: file).load()
+        #expect(data?.catalog["press"] == Exercise(id: "press", name: "Press", group: .pecho))
+    }
 }

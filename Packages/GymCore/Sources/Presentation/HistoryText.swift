@@ -22,6 +22,26 @@ public enum HistoryText {
         return "\(Plural.exercises(names.count)) · \(preview)"
     }
 
+    /// "Press Banca, Curl Bíceps y 3 más" (los dos primeros): la fila, más corta, del rediseño
+    /// (2026-12-27).
+    public static func shortSummary(_ names: [String]) -> String {
+        guard !names.isEmpty else { return Plural.noExercises }
+        let preview = names.prefix(2).joined(separator: ", ")
+        return names.count > 2 ? "\(preview) y \(names.count - 2) más" : preview
+    }
+
+    /// "2 récords"; sin ninguno, nada.
+    public static func records(_ count: Int) -> String? { count > 0 ? Plural.records(count) : nil }
+
+    /// "12 semanas seguidas". La ficha pinta el número en grande y la etiqueta debajo; VoiceOver lee
+    /// la frase entera.
+    public static func weekStreak(_ weeks: Int) -> String { "\(weeks) \(weekStreakLabel(weeks))" }
+    public static func weekStreakLabel(_ weeks: Int) -> String { weeks == 1 ? "semana seguida" : "semanas seguidas" }
+
+    /// "98 entrenos en 2026", entera o solo la etiqueta.
+    public static func workouts(_ count: Int, inYear year: Int) -> String { "\(count) \(workoutsLabel(count, inYear: year))" }
+    public static func workoutsLabel(_ count: Int, inYear year: Int) -> String { "\(count == 1 ? "entreno" : "entrenos") en \(year)" }
+
     /// El detalle de una sesión: la rutina de título y la fecha larga debajo, de subtítulo («lun, 8
     /// ene 2024»); en una sola línea se cortaba (decisión del usuario, 2026-10-27).
     public static func detailSubtitle(_ date: LocalDate) -> String { DateText.long(date) }

@@ -170,9 +170,7 @@ public enum HistoryStrip {
     /// Lo que dice la cabecera: cuánto falta si alguna serie apuntada se queda corta, «cumplido» si
     /// están todas y ninguna se queda corta, y nada a medias, sin nada apuntado o saltado.
     public static func status(_ log: ExerciseLog) -> StripStatus? {
-        guard !log.skipped else { return nil }
-        if log.repShortfall > 0 { return .short(log.repShortfall) }
-        return log.isComplete ? .met : nil
+        log.repsToTarget.map { $0 == 0 ? .met : .short($0) }
     }
 
     /// Las reps del objetivo de una sesión: series × objetivo.

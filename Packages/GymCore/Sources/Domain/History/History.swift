@@ -133,23 +133,55 @@ extension Collection where Element == Session {
         return best
     }
 
-    /// Con qué valores arranca un ejercicio al planificar la sesión de `today`.
+    /// La sesión de la que salen los valores de un ejercicio al planificar la de `today`:
     ///
-    /// 1. La mejor sesión reciente (`bestRecentSession`).
+    /// 1. La mejor reciente (`bestRecentSession`).
     /// 2. Si no hay ninguna (ejercicio "dormido"), la vez más reciente que se hizo, terminada o no:
     ///    la más reciente y no la de más peso, para no resucitar pesos antiguos.
-    /// 3. Si nunca se hizo, `LogSeed.defaults`.
     ///
-    /// La sesión de `today` nunca cuenta (es la que se está planificando).
-    public func bestRecentSeed(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> LogSeed {
-        if let today, let best = bestRecentSession(for: exercise, today: today, weeks: weeks) {
-            return LogSeed(best.log)
-        }
+    /// `nil` si nunca se hizo. La sesión de `today` nunca cuenta (es la que se está planificando).
+    public func planSession(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> ExerciseSession? {
+        if let today, let best = bestRecentSession(for: exercise, today: today, weeks: weeks) { return best }
         for session in sortedChronologically().reversed() where session.date != today {
             if let log = session.logs.first(where: { $0.exerciseID == exercise && !$0.skipped }) {
-                return LogSeed(log)
+                return ExerciseSession(date: session.date, log: log)
             }
         }
-        return .defaults
+        return nil
+    }
+
+    /// Las reps que faltaron para el objetivo en la sesión de la que sale el plan de `today` (0: toca
+    /// subir); `nil` si nunca se hizo o esa sesión no lo dice (`ExerciseLog.repsToTarget`).
+    public func repsToTarget(for exercise: ExerciseID, today: LocalDate) -> Int? {
+        planSession(for: exercise, today: today)?.log.repsToTarget
+    }
+
+    /// Con qué valores arranca un ejercicio al planificar la sesión de `today`: los de `planSession`
+    /// y, si nunca se hizo, `LogSeed.defaults`.
+    public func bestRecentSeed(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> LogSeed {
+        planSession(for: exercise, today: today, weeks: weeks).map { LogSeed($0.log) } ?? .defaults
+    }
+
+    /// La última sesión terminada de cada ejercicio en la que se hizo (sin saltarlo), en una sola
+    /// pasada por el historial.
+    public func latestSessions() -> [ExerciseID: ExerciseSession] {
+        var latest: [ExerciseID: ExerciseSession] = [:]
+        for session in sortedChronologically() where session.completed {
+            for log in session.logs where !log.skipped {
+                latest[log.exerciseID] = ExerciseSession(date: session.date, log: log)
+            }
+        }
+        return latest
+    }
+}
+
+extension TrainingData {
+    /// Los ejercicios antiguos: con historial y en ninguna rutina de ahora, cada uno con su última
+    /// sesión. De la más reciente a la más antigua y, el mismo día, por nombre.
+    public func formerExercises() -> [ExerciseSession] {
+        let current = Set(routines.allExerciseIDs)
+        return history.latestSessions().values.filter { !current.contains($0.log.exerciseID) }.sorted { a, b in
+            a.date != b.date ? a.date > b.date : SpanishCollation.precedes(catalog.name(of: a.log.exerciseID), catalog.name(of: b.log.exerciseID))
+        }
     }
 }

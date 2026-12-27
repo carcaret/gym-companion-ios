@@ -108,6 +108,30 @@ struct PWAExportTests {
         """)
     }
 
+    @Test("la nota fija va en `nota`, detrás de los secundarios y solo si existe")
+    func note() throws {
+        let data = TrainingData(catalog: Catalog([
+            Exercise(id: "curl", name: "Curl", group: .biceps, secondaryGroups: [], note: "Codos «quietos»"), Exercise(id: "remo", name: "Remo", note: " "),
+        ]), routines: [])
+        #expect(String(decoding: PWAFormat.json(from: data), as: UTF8.self).hasPrefix("""
+        {
+          "exercises": {
+            "curl": {
+              "id": "curl",
+              "name": "Curl",
+              "grupo": "biceps",
+              "secundarios": [],
+              "nota": "Codos «quietos»"
+            },
+            "remo": {
+              "id": "remo",
+              "name": "Remo"
+            }
+          },
+        """))
+        #expect(try PWAFormat.trainingData(from: PWAFormat.json(from: data)).catalog == data.catalog)
+    }
+
     @Test("el db.json real vuelve igual (si está la PWA clonada al lado)",
           .enabled(if: ProcessInfo.processInfo.environment["PWA_DB_JSON"] != nil))
     func realData() throws {

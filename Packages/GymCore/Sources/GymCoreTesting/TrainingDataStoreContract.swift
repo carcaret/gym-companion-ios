@@ -51,11 +51,11 @@ public enum TrainingDataStoreContract: String, CaseIterable, Sendable, CustomTes
     }
 
     /// Datos con todas las variantes del modelo: secundarios sin tocar y vacíos, grupo
-    /// desconocido, series vacías, pesos con decimales, saltados, cambiados, puntuales, entreno
+    /// desconocido, nota fija, series vacías, pesos con decimales, saltados, cambiados, puntuales, entreno
     /// en curso, cambio recíproco pendiente y rutinas en un orden que no es el alfabético.
     public static let sample = TrainingData(
         catalog: Catalog([
-            Exercise(id: "press_banca", name: "Press Banca", group: .pecho),
+            Exercise(id: "press_banca", name: "Press Banca", group: .pecho, note: "Respaldo en el 3"),
             Exercise(id: "jalon_al_pecho", name: "Jalón al pecho", group: .espalda, secondaryGroups: []),
             Exercise(id: "curl", name: "Curl Bíceps", group: .biceps, secondaryGroups: [.hombros, .core]),
             Exercise(id: "raro", name: "Raro", group: "otro"),

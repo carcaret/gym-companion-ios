@@ -12,6 +12,8 @@ struct PWAExercise: Decodable {
     var name: String?
     var grupo: String?
     var secundarios: [String]?
+    /// La nota fija. Solo la escribe la app: la PWA no la conoce, pero la conserva.
+    var nota: String?
 }
 
 struct PWAPendingSwap: Decodable {
