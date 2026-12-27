@@ -9,6 +9,8 @@ import Presentation
 @MainActor
 final class LiveWorkoutActivity: WorkoutActivity {
     private static let logger = Logger(subsystem: "com.carcaret.gymcompanion", category: "actividad")
+    /// La última que enseñó la app, para saber si la quitó el usuario; `nil` cuando la quita la app.
+    private var last: Activity<WorkoutActivityAttributes>?
 
     var shown: ShownWorkoutActivity? {
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: Self.isVisible),
@@ -21,17 +23,28 @@ final class LiveWorkoutActivity: WorkoutActivity {
         for activity in Activity<WorkoutActivityAttributes>.activities {
             if let glance, !isShown, Self.isVisible(activity), activity.attributes.date == glance.date.iso {
                 await activity.update(Self.content(glance))
+                last = activity
                 isShown = true
             } else {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         }
-        if let glance, !isShown { create(glance) }
+        guard let glance else {
+            last = nil
+            return
+        }
+        if !isShown, !wasDismissed(date: glance.date.iso) { create(glance) }
+    }
+
+    /// Si el usuario la ha quitado deslizando: no se le vuelve a poner durante ese entreno. La que quita iOS a
+    /// las 8 horas queda en `ended`, y esa sí se crea otra vez.
+    private func wasDismissed(date: String) -> Bool {
+        last?.attributes.date == date && last?.activityState == .dismissed
     }
 
     private func create(_ glance: WorkoutGlance) {
         do {
-            _ = try Activity.request(attributes: WorkoutActivityAttributes(date: glance.date.iso), content: Self.content(glance), pushType: nil)
+            last = try Activity.request(attributes: WorkoutActivityAttributes(date: glance.date.iso), content: Self.content(glance), pushType: nil)
             Self.logger.notice("Creada")
         } catch {
             // En segundo plano, o con las actividades en vivo desactivadas en Ajustes.

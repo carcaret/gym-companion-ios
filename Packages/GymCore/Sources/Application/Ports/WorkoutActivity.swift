@@ -8,7 +8,8 @@ public protocol WorkoutActivity: AnyObject {
     var shown: ShownWorkoutActivity? { get }
 
     /// Enseña `glance`: crea la actividad si no la hay y la quita con `nil`. iOS solo deja crearla con la
-    /// app delante; si no puede, no pasa nada y se crea la próxima vez que se llame.
+    /// app delante; si no puede, no pasa nada y se crea la próxima vez que se llame. La que el usuario quita
+    /// deslizando no vuelve a salir en ese entreno.
     func show(_ glance: WorkoutGlance?) async
 }
 
