@@ -79,24 +79,14 @@ final class ScreenshotTests: XCTestCase {
 
         app.tabBars.buttons["Progreso"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.statsExercises].appears(timeout: 10))
-        capture(app, "40-progreso")  // plegada: solo los estancados
-        app.buttons[AccessibilityID.statsExercises].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.statsRow("press_banca")].appears(timeout: 10))
-        capture(app, "42-progreso-todos")
-
-        app.buttons[AccessibilityID.statsRow("press_banca")].tap()
-        XCTAssertTrue(app.buttons["Ver en Gráficas"].firstMatch.appears(timeout: 10))
-        capture(app, "43-progreso-ejercicio")  // sus últimas sesiones
-        app.buttons["Ver en Gráficas"].firstMatch.tap()
-        XCTAssertTrue(app.header("Press Banca").appears(timeout: 10))
+        app.openExerciseFromProgress()
         capture(app, "41-progreso-ficha")
         app.tabBars.buttons["Progreso"].tap()  // tocar otra vez la pestaña vuelve a Progreso
         XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10))
 
-        // El catálogo, en la barra de Progreso.
+        app.openAllExercises()
         app.buttons[AccessibilityID.catalogButton].tap()
         XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
-        capture(app, "50-catalogo")
 
         // Los ajustes, desde la nube de la pantalla de entrada de Entrenar.
         app.tabBars.buttons["Entrenar"].tap()

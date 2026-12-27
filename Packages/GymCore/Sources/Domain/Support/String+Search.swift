@@ -5,6 +5,13 @@ extension String {
         String(lowercased().map { Self.baseLetters[$0] ?? $0 })
     }
 
+    /// Si es lo que se busca: contiene `query`, sin mirar tildes, mayúsculas ni espacios a los lados. Una
+    /// búsqueda vacía lo encuentra todo.
+    public func matches(search query: String) -> Bool {
+        let needle = query.trimmingWhitespace().searchFolded
+        return needle.isEmpty || searchFolded.contains(needle)
+    }
+
     /// Sin espacios ni saltos de línea al principio ni al final (el `trim()` de JS).
     public func trimmingWhitespace() -> String {
         String(drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())

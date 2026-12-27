@@ -49,18 +49,39 @@ extension XCUIApplication {
         buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.historyPrefix)).firstMatch
     }
 
-    /// Progreso → Ejercicios → Press Banca → «Ver en Gráficas», hasta que sale su ficha.
+    /// Desplaza la pantalla hasta que el elemento queda entero encima de la barra de pestañas: Progreso no
+    /// cabe de una vez, y lo que está debajo de la barra existe pero el toque se lo lleva ella.
+    @MainActor
+    func reveal(_ element: XCUIElement) {
+        XCTAssertTrue(element.appears(timeout: 20))
+        let bar = tabBars.firstMatch
+        for _ in 0..<8 where element.frame.maxY > bar.frame.minY {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                       withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        XCTAssertLessThanOrEqual(element.frame.maxY, bar.frame.minY, "No se llega a \(element)")
+    }
+
+    /// Progreso → Todos los ejercicios, al final de la pantalla.
+    @MainActor
+    func openAllExercises() {
+        let all = buttons[AccessibilityID.allExercises]
+        reveal(all)
+        all.tap()
+        XCTAssertTrue(navigationBars["Todos los ejercicios"].appears(timeout: 10))
+    }
+
+    /// Progreso → Ejercicios → Press Banca, hasta que sale su ficha.
     @MainActor
     func openExerciseFromProgress() {
         let expand = buttons[AccessibilityID.statsExercises]
-        XCTAssertTrue(expand.appears(timeout: 20))
-        expand.tap()
+        reveal(expand)
         let row = buttons[AccessibilityID.statsRow("press_banca")]
-        XCTAssertTrue(row.appears(timeout: 10))
+        // Al volver a Progreso sigue desplegada.
+        if !row.exists { expand.tap() }
+        reveal(row)
         row.tap()
-        let open = buttons["Ver en Gráficas"].firstMatch
-        XCTAssertTrue(open.appears(timeout: 10))
-        open.tap()
         XCTAssertTrue(header("Press Banca").appears(timeout: 20))
     }
 

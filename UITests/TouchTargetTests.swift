@@ -61,26 +61,25 @@ final class TouchTargetTests: XCTestCase {
     }
 
     /// En Progreso se toca toda la fila, no solo la línea de texto: la cabecera de «Ejercicios»,
-    /// cada ejercicio, «Ver en Gráficas» y cada grupo muscular.
+    /// cada ejercicio, cada grupo muscular y «Todos los ejercicios».
     @MainActor
     func testLasFilasDeProgresoSeTocanEnteras() {
         let app = XCUIApplication.launchDemo()
         app.tabBars.buttons["Progreso"].tap()
         let expand = app.buttons[AccessibilityID.statsExercises]
-        XCTAssertTrue(expand.appears(timeout: 20))
+        app.reveal(expand)
         expand.tap()
         let row = app.buttons[AccessibilityID.statsRow("press_banca")]
         XCTAssertTrue(row.appears(timeout: 10))
-        row.tap()
-        let open = app.buttons["Ver en Gráficas"].firstMatch
-        XCTAssertTrue(open.appears(timeout: 10))
+        let all = app.buttons[AccessibilityID.allExercises]
+        XCTAssertTrue(all.appears(timeout: 10))
         let group = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.statsGroupPrefix)).firstMatch
         XCTAssertTrue(group.appears(timeout: 10))
 
         // Las secciones van a 16 pt de cada borde: la fila entera mide el ancho de la pantalla
         // menos 32.
         let sectionWidth = app.windows.firstMatch.frame.width - 32
-        for (name, element) in [("Ejercicios", expand), ("el ejercicio", row), ("Ver en Gráficas", open), ("el grupo", group)] {
+        for (name, element) in [("Ejercicios", expand), ("el ejercicio", row), ("el grupo", group), ("Todos los ejercicios", all)] {
             XCTAssertGreaterThanOrEqual(element.frame.width, sectionWidth - 1, "\(name) solo se toca en \(element.frame.width) pt")
             XCTAssertGreaterThanOrEqual(element.frame.height, 44, "\(name) mide \(element.frame.height) pt de alto")
         }

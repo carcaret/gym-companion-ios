@@ -567,14 +567,14 @@ a ser de 4). Lo anota cada test.
 | `e2e/estadisticas.spec.js` › Estadísticas › la tarjeta arranca plegada y solo muestra los estancados | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera de la tarjeta despliega y pliega el resto | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada fila trae nombre y frase; las reps van colapsadas | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera despliega y pliega las reps | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera despliega y pliega las reps | — | La fila ya no se despliega: abre la ficha del ejercicio, donde están sus últimas sesiones (rediseño, #137). |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada fila lleva su clase de color según el estado | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › el estancado va primero y el ejercicio sin recorrido al final | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › un ejercicio sin peso no muestra columna de kg | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › el ejercicio sin recorrido no ofrece botón de Gráficas | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › el ejercicio sin recorrido no ofrece botón de Gráficas | — | Ya no hay botón: la fila de cualquier ejercicio abre su ficha, que enseña lo que haya (rediseño, #137). |
 | `e2e/estadisticas.spec.js` › Estadísticas › el botón de dentro abre Gráficas con el ejercicio ya seleccionado | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › volver devuelve a Estadísticas | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › entrar a Gráficas desde la pestaña no muestra el botón de volver | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › entrar a Gráficas desde la pestaña no muestra el botón de volver | — | Gráficas ya no es una pestaña (rediseño, #133). |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada grupo pinta la franja de referencia con sus dos límites | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › tocar un grupo despliega y pliega sus ejercicios | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › las cinco pestañas caben sin solaparse | — | La barra de pestañas es la nativa de iOS (`TabView`): el sistema la reparte. Las cinco pestañas las prueba `ScreenshotTests.testPestanas`. |
@@ -852,4 +852,4 @@ a ser de 4). Lo anota cada test.
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 725 portados, 104 no aplican, 0 sin portar, de 829.
+**Total:** 722 portados, 107 no aplican, 0 sin portar, de 829.

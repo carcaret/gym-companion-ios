@@ -90,9 +90,9 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10), "Tocar otra vez Progreso cierra la ficha")
     }
 
-    /// «Ver en Gráficas» empuja la ficha del ejercicio dentro de Progreso, sin cambiar de pestaña, y se
-    /// vuelve deslizando desde el borde, como en iOS (decisión del usuario, 2026-10-25; hasta el
-    /// rediseño, sus gráficas).
+    /// Tocar un ejercicio empuja su ficha dentro de Progreso, sin cambiar de pestaña, y se vuelve
+    /// deslizando desde el borde, como en iOS (decisión del usuario, 2026-10-25; hasta el rediseño, sus
+    /// gráficas, con «Ver en Gráficas»).
     @MainActor
     func testLaFichaEntraEmpujadaEnProgreso() {
         let app = XCUIApplication.launchDemo()
@@ -135,21 +135,10 @@ final class NavigationTests: XCTestCase {
         assertSyncIndicator(app, "en la ficha, sobre su cabecera")
 
         app.tabBars.buttons["Progreso"].tap()
-        let all = app.buttons[AccessibilityID.allExercises]
-        XCTAssertTrue(all.appears(timeout: 10))
-        all.tap()
-        XCTAssertTrue(app.navigationBars["Todos los ejercicios"].appears(timeout: 10))
+        app.openAllExercises()
         assertSyncIndicator(app, "en todos los ejercicios")
 
-        app.tabBars.buttons["Progreso"].tap()
-        XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10))
-        // El catálogo, en la barra de Progreso, a la izquierda de la nube: el borde izquierdo es
-        // para volver (repaso de la HIG, 2026-10-28).
-        let catalog = app.buttons[AccessibilityID.catalogButton]
-        let indicator = app.buttons[AccessibilityID.syncIndicator]
-        XCTAssertGreaterThan(catalog.frame.minX, app.windows.firstMatch.frame.midX, "El catálogo va a la derecha")
-        XCTAssertLessThanOrEqual(catalog.frame.maxX, indicator.frame.minX, "El catálogo va a la izquierda de la nube")
-        catalog.tap()
+        app.buttons[AccessibilityID.catalogButton].tap()
         XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
         assertSyncIndicator(app, "en el catálogo")
     }

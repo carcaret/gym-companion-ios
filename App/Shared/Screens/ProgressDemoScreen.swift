@@ -7,6 +7,8 @@ enum ProgressDemoScreen: String, CaseIterable, Sendable {
 }
 
 extension AccessibilityID {
+    static let progressBody = "progress-body"
     static let allExercises = "all-exercises"
+    static func allExercisesFilter(_ title: String) -> String { "all-exercises-filter-\(title)" }
     static func allExercisesRow(_ exercise: String) -> String { "all-exercises-\(exercise)" }
 }

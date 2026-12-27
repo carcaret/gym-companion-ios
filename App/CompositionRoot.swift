@@ -25,7 +25,6 @@ struct CompositionRoot {
     let rest: RestModel
     let history: HistoryModel
     let progress: ProgressModel
-    let allExercises: AllExercisesModel
     /// El del mes que toca, para la tarjeta de Progreso.
     let monthSummary: MonthSummaryModel
     let catalog: CatalogModel
@@ -70,7 +69,6 @@ struct CompositionRoot {
             WatchConnectivityWorkoutDeleter(finder: HealthKitWorkoutStore(), publisher: $0)
         })
         progress = ProgressModel(app: model, clock: clock)
-        allExercises = AllExercisesModel(app: model)
         monthSummary = MonthSummaryModel(app: model, clock: clock)
         catalog = CatalogModel(app: model)
         // Lo de Salud va al `salud.json`, junto al `db.json` (en la demo no: no toca Salud ni GitHub).
@@ -87,6 +85,11 @@ struct CompositionRoot {
             history.open(date)
             navigation.show(.history)
         }
+    }
+
+    /// Todos los ejercicios: un modelo por pantalla empujada, que empieza sin filtro.
+    func allExercises() -> AllExercisesModel {
+        AllExercisesModel(app: model)
     }
 
     /// El resumen de un mes concreto.

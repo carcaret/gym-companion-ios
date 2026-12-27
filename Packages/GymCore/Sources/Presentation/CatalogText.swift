@@ -1,6 +1,8 @@
 /// Los textos del catálogo de ejercicios (sección catálogo de `views/estadisticas.js`).
 public enum CatalogText {
-    /// El botón de la barra de Progreso que abre el catálogo, para VoiceOver.
+    /// El botón de Todos los ejercicios que lo abre.
+    public static let open = "Catálogo"
+    /// Para VoiceOver.
     public static let openLabel = "Catálogo de ejercicios"
     private static func total(_ count: Int) -> String { "\(count) en total" }
     private static func withoutGroup(_ count: Int) -> String { "\(count) sin grupo" }
