@@ -15,7 +15,7 @@ import WatchAdapters
 @MainActor
 final class WatchCompositionRoot {
     let model: WatchModel
-    private let demo: WatchSnapshot?
+    private let demo: WatchDemo?
     /// Fuera de la demo: lo que envía el iPhone.
     private let receiver: WatchConnectivityReceiver?
     /// Cuántos borrados de Salud están en marcha.
@@ -27,25 +27,24 @@ final class WatchCompositionRoot {
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         let clock = SystemClock()
-        demo = WatchDemo.snapshot(arguments: arguments, today: clock.today())
-        if demo == nil {
+        demo = WatchDemo(arguments: arguments, today: clock.today())
+        if let demo {
+            model = WatchModel(clock: clock, recorder: demo.recorder, restAlert: DemoRestAlert())
+            receiver = nil
+        } else {
             model = WatchModel(clock: clock, recorder: HealthKitWorkoutRecorder(), restAlert: WatchKitRestAlert(),
                                phone: WatchConnectivityWorkoutFinisher(), phoneStarter: WatchConnectivityWorkoutStarter())
             let receiver = WatchConnectivityReceiver()
             self.receiver = receiver
             receiver.start()
             Task { await deleteWorkouts(from: receiver) }
-        } else {
-            model = WatchModel(clock: clock, recorder: DemoWorkoutRecorder(), restAlert: DemoRestAlert())
-            receiver = nil
         }
     }
 
     /// Lo que llega del iPhone, mientras la app esté abierta. En la demo, el entreno ya empezado.
     func listen() async {
         if let demo {
-            await model.receive(demo)
-            if demo.workout != nil { await model.start() }
+            await demo.play(on: model)
             return
         }
         guard let receiver else { return }

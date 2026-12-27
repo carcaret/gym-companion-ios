@@ -5,7 +5,8 @@ import Presentation
 
 /// La app del reloj: la app de entreno. Con el entreno en curso que llega del iPhone (`receive`),
 /// mide la sesión en Salud (`WorkoutRecorder`) y enseña el tiempo, el descanso y el ejercicio que
-/// se elige con la corona. El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
+/// se elige con la corona o en la lista. Descansando, la corona solo mira otro ejercicio
+/// (`ExercisePeek`). El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
 /// que se apunta en el iPhone. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
 /// rutinas: elegir una y «Empezar» mide en seguida y pide al iPhone que la empiece. Empezar o
 /// terminar en uno de los dos lo hace en el otro.
@@ -23,8 +24,12 @@ public final class WatchModel {
     }
 
     public private(set) var exercises: [Exercise] = []
-    /// El ejercicio que se ve, por posición (la corona).
+    /// El ejercicio en el que se está, por posición.
     public private(set) var exerciseIndex = 0
+    /// El color de la rutina del entreno.
+    public private(set) var workoutTint: RoutineTint?
+    /// La lista con todos los ejercicios del entreno.
+    public private(set) var isExerciseListPresented = false
     public var tab: Tab = .workout
     /// La alerta de «Terminar».
     public private(set) var isFinishPromptPresented = false
@@ -41,6 +46,7 @@ public final class WatchModel {
     private var shownWorkout: WorkoutKey?
     private var startError: String?
     private var rest = RestTimer()
+    private var peek = ExercisePeek()
     /// Sin entreno en curso, las rutinas para empezarlo aquí.
     private var startable: WatchSnapshot.Start?
     /// El día del entreno empezado aquí, mientras no llegue del iPhone: lo que llega sin entreno
@@ -76,7 +82,7 @@ public final class WatchModel {
         case .idle, .starting:
             if let shownWorkout {
                 return .ready(Ready(routine: shownWorkout.routineName, detail: WatchText.exerciseCount(exercises.count),
-                                    error: startError, isStarting: phase == .starting))
+                                    error: startError, isStarting: phase == .starting, tint: workoutTint))
             }
             if waiting { return .message(WatchText.waiting) }
             let routines = routineRows
@@ -85,12 +91,21 @@ public final class WatchModel {
     }
 
     /// Las rutinas que se pueden empezar aquí, con el color de cada una; las que no tienen
-    /// ejercicios, no (no hay nada que medir).
+    /// ejercicios, no (no hay nada que medir). La que toca, primera; las otras, en su orden.
     private var routineRows: [RoutineRow] {
-        guard let routines = startable?.routines else { return [] }
-        return routines.filter { !$0.plan.exercises.isEmpty }.map { routine in
-            RoutineRow(id: routine.id, name: routine.plan.routineName, tint: tint(of: routine.id))
+        guard let startable else { return [] }
+        let rows = startable.routines.filter { !$0.plan.exercises.isEmpty }.map { routine in
+            RoutineRow(id: routine.id, name: routine.plan.routineName, tint: tint(of: routine.id),
+                       detail: startable.rotation.map { detail(of: routine, in: $0) }, isDue: routine.id == startable.rotation?.due)
         }
+        return rows.filter(\.isDue) + rows.filter { !$0.isDue }
+    }
+
+    /// Los días, con la fecha del reloj: lo recibido puede ser de ayer.
+    private func detail(of routine: WatchSnapshot.Routine, in rotation: WatchSnapshot.Rotation) -> String {
+        routine.id == rotation.due
+            ? WatchText.due(exercises: routine.plan.exercises.count)
+            : WatchText.lastDone(rotation.lastWorkouts[routine.id], today: clock.today())
     }
 
     /// El de la rutina entre todas las del iPhone (también las que no salen), como en el iPhone.
@@ -116,6 +131,14 @@ public final class WatchModel {
         exercises.indices.contains(exerciseIndex) ? exercises[exerciseIndex] : nil
     }
 
+    /// El ejercicio que se ve: el que se mira con la corona mientras se descansa o, si no, en el que
+    /// se está. Se lee cada segundo, como `time`.
+    public var visibleExerciseIndex: Int {
+        let now = recorder.elapsed()
+        guard rest.isRunning(at: now), let index = peek.index(at: now) else { return exerciseIndex }
+        return clamped(index)
+    }
+
     /// Se lee cada segundo: depende del tiempo que lleva la sesión.
     public var time: Time {
         let now = recorder.elapsed()
@@ -126,7 +149,7 @@ public final class WatchModel {
         case .overdue(let elapsed): (elapsed, .overdue, 1)
         }
         return Time(elapsed: WatchText.duration(now), rest: WatchText.duration(resting), restLabel: WatchText.restLabel(state),
-                    restPhase: restPhase, restProgress: progress)
+                    restHint: WatchText.restHint(state), restPhase: restPhase, restProgress: progress)
     }
 
     /// Lo último del iPhone. Si se estaba midiendo y el entreno ha terminado allí, se termina aquí;
@@ -140,6 +163,7 @@ public final class WatchModel {
             if startedHere == today, phase == .recording { return }
             let hadWorkout = shownWorkout != nil
             shownWorkout = nil
+            workoutTint = nil
             exercises = []
             exerciseIndex = 0
             if hadWorkout { await finish() }
@@ -156,9 +180,11 @@ public final class WatchModel {
         if key != shownWorkout {
             shownWorkout = key
             exerciseIndex = 0
+            peek.end()
+            closeExerciseList()
         }
+        workoutTint = workout.routineID.flatMap { RoutineTint.of($0, in: workout.routineOrder) }
         let count = workout.exercises.count
-        exerciseIndex = min(exerciseIndex, max(count - 1, 0))
         exercises = workout.exercises.enumerated().map { index, exercise in
             Exercise(
                 id: index,
@@ -166,17 +192,54 @@ public final class WatchModel {
                 position: WatchText.position(index, of: count),
                 weight: WatchText.weight(exercise.weight),
                 planReps: WatchText.planReps(exercise),
+                seriesReps: WatchText.seriesReps(exercise),
+                summary: WatchText.summary(exercise),
                 lastReps: exercise.lastAtTodayWeight.map { LogText.reps($0.reps) },
                 isSkipped: exercise.skipped,
                 status: exercise.skipped ? WatchText.skipped : nil,
-                firstTime: exercise.isFirstTime ? WatchText.firstTime : nil
+                firstTime: exercise.isFirstTime ? WatchText.firstTime : nil,
+                spokenPosition: WatchText.spokenPosition(index, of: count),
+                spokenReps: WatchText.spokenReps(WatchText.plannedReps(exercise)),
+                spokenLastReps: exercise.lastAtTodayWeight.map { WatchText.spokenReps($0.reps) }
             )
+        }
+        exerciseIndex = clamped(exerciseIndex)
+    }
+
+    private func clamped(_ index: Int) -> Int {
+        min(max(index, 0), max(exercises.count - 1, 0))
+    }
+
+    /// Pasa al ejercicio en esa posición, sin salirse de los que hay.
+    public func showExercise(at index: Int) {
+        exerciseIndex = clamped(index)
+    }
+
+    /// La corona: cambia de ejercicio y, descansando, solo mira otro, sin cambiar el que se hace.
+    public func turnCrown(to index: Int) {
+        let now = recorder.elapsed()
+        guard rest.isRunning(at: now) else { return showExercise(at: index) }
+        let index = clamped(index)
+        if index == exerciseIndex {
+            peek.end()
+        } else {
+            peek.look(at: index, now: now)
         }
     }
 
-    /// La corona: el ejercicio en esa posición, sin salirse de los que hay.
-    public func showExercise(at index: Int) {
-        exerciseIndex = min(max(index, 0), max(exercises.count - 1, 0))
+    /// Tocar la tarjeta del ejercicio: todos los del entreno.
+    public func openExerciseList() {
+        isExerciseListPresented = true
+    }
+
+    /// Tocar uno de la lista: salta a él.
+    public func pickExercise(at index: Int) {
+        showExercise(at: index)
+        closeExerciseList()
+    }
+
+    public func closeExerciseList() {
+        isExerciseListPresented = false
     }
 
     /// Tocar una rutina de la lista: su pantalla de «Empezar».
@@ -221,7 +284,8 @@ public final class WatchModel {
         guard await beginRecording(), shownWorkout == nil else { return }
         closeChosen()
         startedHere = today
-        show(WatchSnapshot.Workout(date: today, routineName: routine.plan.routineName, exercises: routine.plan.exercises))
+        show(WatchSnapshot.Workout(date: today, routineName: routine.plan.routineName, exercises: routine.plan.exercises,
+                                   routineID: routine.id, routineOrder: startable?.routines.map(\.id) ?? []))
         phoneStarter?.requestStart(PhoneWorkoutStart(routine: routine.id, day: today))
     }
 
@@ -250,6 +314,7 @@ public final class WatchModel {
             return false
         }
         rest = RestTimer()
+        peek.end()
         tab = .workout
         phase = .recording
         return true
@@ -260,6 +325,7 @@ public final class WatchModel {
         guard phase == .recording else { return }
         let now = recorder.elapsed()
         rest.tap(at: now)
+        peek.end()
         if rest.isRunning(at: now) {
             restAlert.schedule(after: RestTimer.alertAfter)
         } else {
@@ -295,6 +361,8 @@ public final class WatchModel {
         startedHere = nil
         restAlert.cancel()
         rest = RestTimer()
+        peek.end()
+        closeExerciseList()
         if let summary = try? await recorder.end() {
             phase = .summary(Summary(summary))
         } else {

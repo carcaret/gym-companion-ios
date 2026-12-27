@@ -230,6 +230,31 @@ struct WatchStartTests {
         #expect(try #require(data.watchSnapshot(today: today).start).completedRoutineName == "Día 2")
     }
 
+    @Test("la rutina que toca y cuándo se hizo cada una por última vez; la nunca hecha, sin fecha")
+    func rotation() throws {
+        let data = data(history: [
+            makeSession("2026-10-14", completed: true, logs: [makeLog()]),
+            makeSession("2026-10-21", completed: true, logs: [makeLog()]),
+        ])
+        let start = try #require(data.watchSnapshot(today: today).start)
+        #expect(start.rotation == WatchSnapshot.Rotation(due: "DIA2", lastWorkouts: ["DIA1": "2026-10-21"]))
+    }
+
+    @Test("con el entreno de hoy terminado, toca la siguiente")
+    func rotationAfterToday() throws {
+        let data = data(history: [makeSession(today, routine: "DIA2", completed: true, logs: [makeLog("remo", actual: [10, 10, 10])])])
+        let start = try #require(data.watchSnapshot(today: today).start)
+        #expect(start.rotation == WatchSnapshot.Rotation(due: "DIA1", lastWorkouts: ["DIA2": today]))
+    }
+
+    @Test("el entreno en curso dice qué rutina es y entre cuáles, para su color")
+    func routineOfWorkout() throws {
+        let data = data(history: [makeSession(today, routine: "DIA2", completed: false, logs: [makeLog("remo")])])
+        let workout = try #require(data.watchSnapshot(today: today).workout)
+        #expect(workout.routineID == "DIA2")
+        #expect(workout.routineOrder == ["DIA1", "DIA2"])
+    }
+
     @Test("con un entreno en curso, no hay rutinas que empezar")
     func active() {
         let snapshot = data(history: [makeSession(today, completed: false, logs: [makeLog()])]).watchSnapshot(today: today)
