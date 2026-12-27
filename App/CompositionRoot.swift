@@ -18,6 +18,10 @@ struct CompositionRoot {
     let sync: SyncModel
     /// Lo que dura el bocadillo de una gráfica (más con `-bocadillos-largos`).
     let bubbleDuration: Duration
+    /// El aspecto de la app (otro con `-demo -aspecto`).
+    let look: Look
+    /// Si en vez de la app sale la muestra de las piezas (`-demo -piezas`).
+    let showsComponents: Bool
     let navigation: NavigationModel
     let today: TodayModel
     let history: HistoryModel
@@ -52,6 +56,8 @@ struct CompositionRoot {
         model = AppModel(repository: repository, watch: watchPublisher.map { WatchRelay(publisher: $0, clock: clock) })
         sync = SyncModel(repository: repository, app: model, noticeDuration: demo.noticeDuration)
         bubbleDuration = demo.bubbleDuration
+        look = demo.look
+        showsComponents = demo.showsComponents
         navigation = NavigationModel()
         // Empezar el entreno abre el reloj para que lo mida (en la demo no: no hay reloj).
         today = TodayModel(app: model, clock: clock, watchLauncher: demo.isDemo ? nil : HealthKitWatchLauncher())
