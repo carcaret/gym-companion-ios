@@ -115,7 +115,7 @@ struct TodayFinishedOnWatchTests {
 @MainActor
 @Suite("Empezar en el reloj empieza en el iPhone")
 struct TodayStartedOnWatchTests {
-    @Test("empieza el entreno de esa rutina, como «Iniciar entreno», sin volver a abrir el reloj")
+    @Test("empieza el entreno de esa rutina, como «Empezar», sin volver a abrir el reloj")
     func starts() async {
         let launcher = RecordingWatchWorkoutLauncher()
         let today = await TodayHarness.make(watchLauncher: launcher)
@@ -126,13 +126,18 @@ struct TodayStartedOnWatchTests {
         #expect(launcher.launches == 0)
     }
 
-    @Test("con la vista previa de otra rutina abierta, pasa al entreno empezado")
+    @Test("mirando otro día, pasa a seguir el entreno empezado")
     func fromPreview() async {
         let today = await TodayHarness.make()
         today.model.select("DIA1")
         await today.model.startFromWatch(PhoneWorkoutStart(routine: "DIA2", day: today.today))
         #expect(today.model.stage == .active)
         #expect(await today.savedToday?.routineID == "DIA2")
+        #expect(today.model.day?.id == "DIA2")
+        #expect(today.model.hasActiveWorkout)
+        #expect(!today.model.isWorkoutPresented, "La pantalla no salta: ofrece seguirlo")
+        await today.model.requestStart()
+        #expect(today.model.isWorkoutPresented)
     }
 
     @Test("con el entreno de hoy terminado, lo sustituye sin preguntar: ya se preguntó en el reloj")

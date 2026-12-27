@@ -26,9 +26,10 @@ public struct AppLifecycle {
     }
 
     /// Al volver a la app, lo que haría la PWA al recargar: subir lo pendiente o bajar lo que se
-    /// haya cambiado en GitHub. Y poner el reloj al día (puede ser otro día) y subir lo de Salud
-    /// si ha cambiado. Sin datos cargados, nada.
+    /// haya cambiado en GitHub. Y poner al día Entrenar y el reloj (puede ser otro día) y subir lo
+    /// de Salud si ha cambiado. Sin datos cargados, nada.
     public func becameActive() async {
+        today.refreshDay()
         guard app.data != nil else { return }
         app.refreshWatch()
         await sync.synchronize()

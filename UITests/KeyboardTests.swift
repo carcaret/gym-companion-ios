@@ -30,7 +30,7 @@ final class KeyboardTests: XCTestCase {
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(app.navigationBars["Historial"].appears(timeout: 5))
         app.tabBars.buttons["Entrenar"].tap()
-        XCTAssertTrue(app.navigationBars["Rutinas"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 5))
     }
 
     /// También en una pantalla que es una lista (el catálogo): tocar fuera del buscador lo cierra.

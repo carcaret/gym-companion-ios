@@ -20,6 +20,10 @@ racha solo cuenta sesiones al peso actual» y «ordena estancados primero y sin-
 se alargaron las fechas para llegar al umbral (en los dos de la racha, con una sesión más, que pasa
 a ser de 4). Lo anota cada test.
 
+Rediseño del iPhone (#134, 2026-12-27): el selector de rutinas y la vista previa son una sola pantalla,
+que se abre en el día que toca. Los tests que siguen comprobando algo lo miran ahí; los de las tarjetas
+desplegables de la vista previa, que ya no existen, constan como que no aplican.
+
 | Test de la PWA | Test nativo | Notas |
 |---|---|---|
 | `bar-colors.test.js` › computeRepShortfall › todas las series clavan el objetivo → 0 | `MetricsTests.swift` |  |
@@ -646,21 +650,21 @@ a ser de 4). Lo anota cada test.
 | `e2e/persistence.spec.js` › Persistencia y datos › finalizar entreno → historial muestra entry con datos correctos | `TrainingRepositorySyncTests.swift` |  |
 | `e2e/records.spec.js` › Deteccion de PRs › subir peso por encima del historico y completar reps muestra badge PR | `TodayEditingTests.swift` |  |
 | `e2e/records.spec.js` › Deteccion de PRs › mismos valores que historico NO muestra badge | `TodayEditingTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › todas las cards empiezan colapsadas | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › todas las cards empiezan colapsadas | — | La vista previa con tarjetas desplegables ya no existe: Entrenar es una lista de una línea por ejercicio (rediseño, #134, 2026-12-27). |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › hay una card por ejercicio de la rutina | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las cards muestran nombre y subtitle antes de expandir | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › clicar header expande la card | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el chevron se sincroniza al expandir | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › clicar una card expandida la colapsa | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las cards son independientes — varias pueden estar abiertas a la vez | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › cerrar una card no afecta a las demás | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el body expandido no contiene inputs de texto ni número | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los parámetros se muestran como .param-value (no como inputs) | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los botones +/- de parámetros no existen en modo lectura | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las series se muestran como .series-cell-static (no como inputs) | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › clicar header expande la card | — | Ídem (#134): tocar un ejercicio abre su ficha. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el chevron se sincroniza al expandir | — | Ídem (#134): no hay flecha. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › clicar una card expandida la colapsa | — | Ídem (#134): nada que plegar. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las cards son independientes — varias pueden estar abiertas a la vez | — | Ídem (#134): nada que desplegar. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › cerrar una card no afecta a las demás | — | Ídem (#134): nada que plegar. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el body expandido no contiene inputs de texto ni número | — | Ídem (#134): la lista no lleva campos. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los parámetros se muestran como .param-value (no como inputs) | — | Ídem (#134): el peso y las reps son el texto de la fila. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los botones +/- de parámetros no existen en modo lectura | — | Ídem (#134): la lista no lleva botones de parámetros. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las series se muestran como .series-cell-static (no como inputs) | — | Ídem (#134): las reps van en una línea («10·10·8»), sin casillas. |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los param-value muestran los valores del último entreno (press_banca) | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › las series-cell-static muestran las reps reales del último entreno | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los labels de serie son S1, S2, S3... | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › los labels de serie son S1, S2, S3... | — | Ídem (#134): sin casillas no hay etiquetas de serie; las del entreno son de su tarjeta. |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › second exercise shows correct param values (curl_biceps) | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › second exercise shows correct series values (curl_biceps) | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › series con val >= expected tienen clase done (verde) | `TodaySelectorTests.swift` |  |
@@ -669,11 +673,11 @@ a ser de 4). Lo anota cada test.
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › ejercicio sin historial de reps muestra — en las series | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de series tiene label "Reps por serie" | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de params tiene los labels correctos | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › no hay botón Guardar en ninguna card de rutina preview | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › volver al selector y re-entrar resetea el estado (todas cerradas) | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › iniciar entreno funciona correctamente después de expandir cards | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › no hay botón Guardar en ninguna card de rutina preview | — | Ídem (#134): no hay tarjeta que guardar. |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › volver al selector y re-entrar resetea el estado (todas cerradas) | — | Ídem (#134): no hay tarjetas abiertas que recordar; que se vuelve al día que toca lo prueba «botón Volver desde DIA2 regresa al selector». |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › iniciar entreno funciona correctamente después de expandir cards | — | Ídem (#134): no hay tarjetas que expandir antes; empezar lo prueban «iniciar desde DIA2 crea entry…» y `TodayStartOrResumeTests`. |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › DIA2 muestra sus propios ejercicios con valores correctos | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el historial strip se muestra para ejercicios con historial | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › el historial strip se muestra para ejercicios con historial | — | Ídem (#134): las últimas sesiones están en el entreno y en la ficha del ejercicio. |
 | `e2e/routine.spec.js` › Gestion de rutina › añadir ejercicio existente a rutina se guarda en DB | `TodaySelectorTests.swift` |  |
 | `e2e/routine.spec.js` › Gestion de rutina › crear ejercicio nuevo se guarda en DB y rutina | `TodaySelectorTests.swift` |  |
 | `e2e/routine.spec.js` › Gestion de rutina › crear ejercicio con nombre duplicado muestra warning y modal sigue abierto | `TodaySelectorTests.swift` |  |
@@ -734,7 +738,7 @@ a ser de 4). Lo anota cada test.
 | `e2e/validation-history.spec.js` › Validación en edición de Historial › colapsar sin guardar NO persiste cambio en localStorage | `HistoryModelTests.swift` |  |
 | `e2e/validation-workout.spec.js` › Validación en vista Hoy › todas las reps completas → finalizar funciona normalmente | `TodayEditingTests.swift` |  |
 | `e2e/validation-workout.spec.js` › Validación en vista Hoy › series 0 (manual input) → se clampea a 1 por setParam | `TodayEditingTests.swift` |  |
-| `e2e/view-nav-buttons.spec.js` › Botones de navegación en vistas (Volver + Ejercicio) › routine preview: botones Volver e Iniciar están en workout-actions | — | Contenedor del DOM de la PWA. Que la vista previa ofrece volver y empezar lo prueban «botón Volver vuelve al selector» y el selector de rutinas. |
+| `e2e/view-nav-buttons.spec.js` › Botones de navegación en vistas (Volver + Ejercicio) › routine preview: botones Volver e Iniciar están en workout-actions | — | Contenedor del DOM de la PWA. Que se vuelve al día que toca y se empieza lo prueban «botón Volver vuelve al selector» y el selector de rutinas. |
 | `e2e/view-nav-buttons.spec.js` › Botones de navegación en vistas (Volver + Ejercicio) › routine preview: botón Volver es el primero (izquierda) | — | Orden visual de dos botones: lo decide la vista. |
 | `e2e/view-nav-buttons.spec.js` › Botones de navegación en vistas (Volver + Ejercicio) › routine preview: botón Volver tiene texto "← Volver" y estilo btn-secondary | — | En iOS no hay botón «Volver» abajo: la pantalla entra empujada y se vuelve con la flecha de la barra o deslizando desde el borde (decisión del usuario, 2026-10-25). Que volver funciona lo prueba «botón Volver vuelve…». |
 | `e2e/view-nav-buttons.spec.js` › Botones de navegación en vistas (Volver + Ejercicio) › routine preview: no existe botón + Ejercicio | `TodayEditingTests.swift` |  |
@@ -852,4 +856,4 @@ a ser de 4). Lo anota cada test.
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 725 portados, 104 no aplican, 0 sin portar, de 829.
+**Total:** 710 portados, 119 no aplican, 0 sin portar, de 829.
