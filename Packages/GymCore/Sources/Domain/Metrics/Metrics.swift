@@ -31,6 +31,18 @@ extension ExerciseLog {
         actualReps.compactMap { $0 }.reduce(0) { $0 + Swift.max(0, targetReps - $1) }
     }
 
+    /// Lo que falta para que todas las series lleguen al objetivo: las reps que faltan en las
+    /// apuntadas (`repShortfall`); 0 si están todas y llegan, y toca subir. `nil` si no dice nada:
+    /// saltado, sin nada apuntado, o a medias sin ninguna serie corta.
+    public var repsToTarget: Int? {
+        guard !skipped else { return nil }
+        if repShortfall > 0 { return repShortfall }
+        return isComplete ? 0 : nil
+    }
+
+    /// Hecho de verdad: sin saltar y con alguna rep apuntada.
+    var isDone: Bool { !skipped && totalReps > 0 }
+
     /// La métrica con la que se compara una sesión con otra: el 1RM estimado si hay peso; sin
     /// peso, el volumen (en reps). (`getPrimaryMetric` en la PWA.)
     public var primaryMetric: Double {

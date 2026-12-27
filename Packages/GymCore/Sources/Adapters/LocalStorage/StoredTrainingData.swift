@@ -17,6 +17,7 @@ struct StoredExercise: Codable {
     var name: String
     var group: String?
     var secondaryGroups: [String]?
+    var note: String?
 }
 
 struct StoredRoutine: Codable {
@@ -59,7 +60,7 @@ extension StoredTrainingData {
     init(_ data: TrainingData) {
         version = Self.currentVersion
         exercises = data.catalog.all.map {
-            StoredExercise(id: $0.id.rawValue, name: $0.name, group: $0.group?.rawValue, secondaryGroups: $0.secondaryGroups?.map(\.rawValue))
+            StoredExercise(id: $0.id.rawValue, name: $0.name, group: $0.group?.rawValue, secondaryGroups: $0.secondaryGroups?.map(\.rawValue), note: $0.note)
         }
         routines = data.routines.map { StoredRoutine(id: $0.id.rawValue, name: $0.name, exerciseIDs: $0.exerciseIDs.map(\.rawValue)) }
         pendingSwaps = Dictionary(uniqueKeysWithValues: data.pendingSwaps.map { routine, swap in
@@ -88,7 +89,7 @@ extension StoredTrainingData {
         }
         return TrainingData(
             catalog: Catalog(exercises.map {
-                Exercise(id: ExerciseID($0.id), name: $0.name, group: $0.group.map { MuscleGroup($0) }, secondaryGroups: $0.secondaryGroups?.map { MuscleGroup($0) })
+                Exercise(id: ExerciseID($0.id), name: $0.name, group: $0.group.map { MuscleGroup($0) }, secondaryGroups: $0.secondaryGroups?.map { MuscleGroup($0) }, note: $0.note)
             }),
             routines: routines.map { Routine(id: RoutineID($0.id), name: $0.name, exerciseIDs: $0.exerciseIDs.map { ExerciseID($0) }) },
             pendingSwaps: swaps,

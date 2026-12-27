@@ -28,9 +28,18 @@ struct GymCompanionApp: App {
         }
     }
 
+    @ViewBuilder private var content: some View {
+        if root.showsComponents {
+            ComponentsGallery()
+        } else {
+            RootView(root: root)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView(root: root)
+            content
+                .environment(\.look, root.look)
                 .dismissesKeyboardOnTapOutside()
                 .task { await lifecycle.launch() }
                 .task { await root.sync.observe() }

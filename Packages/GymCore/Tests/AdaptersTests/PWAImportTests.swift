@@ -66,6 +66,20 @@ struct PWAImportTests {
         #expect(data.catalog["c"] == Exercise(id: "c", name: "C", group: .espalda, secondaryGroups: [.biceps, .hombros]))
     }
 
+    @Test("la nota fija de un ejercicio; vacía o ausente, no hay")
+    func note() throws {
+        let data = try importing("""
+        {"exercises": {
+          "a": {"id": "a", "name": "A", "nota": " Respaldo en el 3 "},
+          "b": {"id": "b", "name": "B", "nota": ""},
+          "c": {"id": "c", "name": "C"}
+        }, "history": []}
+        """)
+        #expect(data.catalog["a"]?.note == "Respaldo en el 3")
+        #expect(data.catalog["b"]?.note == nil)
+        #expect(data.catalog["c"]?.note == nil)
+    }
+
     @Test("DB vieja sin rutinas, sin pendientes ni campos opcionales de los logs")
     func oldDatabase() throws {
         let data = try importing("""

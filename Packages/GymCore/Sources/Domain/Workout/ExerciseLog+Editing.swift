@@ -89,6 +89,25 @@ extension ExerciseLog {
         syncTargetToMax()
     }
 
+    /// Repite la serie `index`, con sus reps, justo detrás de ella. Si no existe, no cambia nada.
+    public mutating func duplicateSeries(at index: Int) {
+        var reps = seriesReps
+        guard reps.indices.contains(index) else { return }
+        reps.insert(reps[index], at: index + 1)
+        setSeriesReps(reps)
+    }
+
+    /// Queda más de una serie: se puede quitar cualquiera.
+    public var canRemoveSeries: Bool { series > 1 }
+
+    /// Quita la serie `index`. Nunca deja menos de una; si no existe, no cambia nada.
+    public mutating func removeSeries(at index: Int) {
+        var reps = seriesReps
+        guard canRemoveSeries, reps.indices.contains(index) else { return }
+        reps.remove(at: index)
+        setSeriesReps(reps)
+    }
+
     /// Alterna el salto. Reversible: no borra nada. Devuelve el estado nuevo.
     @discardableResult
     public mutating func toggleSkip() -> Bool {
@@ -103,6 +122,13 @@ extension ExerciseLog {
     private mutating func setRepValue(at index: Int, _ value: Int?) {
         while actualReps.count <= index { actualReps.append(nil) }
         actualReps[index] = value
+    }
+
+    /// Las series pasan a ser esas, con el objetivo en la mejor.
+    private mutating func setSeriesReps(_ reps: [Int?]) {
+        series = reps.count
+        actualReps = reps
+        syncTargetToMax()
     }
 
     /// Tras editar una serie, el objetivo sigue al máximo de las reps hechas (sube y baja). Si

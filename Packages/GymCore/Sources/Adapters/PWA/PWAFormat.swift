@@ -21,7 +21,7 @@ public enum PWAFormat {
 
         var catalog = exercises.map { id, exercise in
             Exercise(id: ExerciseID(id), name: exercise.name ?? id, group: exercise.grupo.flatMap { $0.isEmpty ? nil : MuscleGroup($0) },
-                     secondaryGroups: exercise.secundarios?.map { MuscleGroup($0) })
+                     secondaryGroups: exercise.secundarios?.map { MuscleGroup($0) }, note: exercise.nota)
         }
         var known = Set(exercises.keys)
         for log in history.flatMap(\.logs) where known.insert(log.exercise_id).inserted {
@@ -75,7 +75,7 @@ public enum PWAFormat {
 extension PWAFormat {
     /// Escribe el `db.json` que lee la PWA: los mismos campos y en el mismo orden que ella, con el
     /// nombre del ejercicio copiado en cada log, y los campos opcionales solo cuando hacen falta
-    /// (`skipped` y `oneOff` solo si son `true`; `grupo` y `secundarios` solo si existen).
+    /// (`skipped` y `oneOff` solo si son `true`; `grupo`, `secundarios` y `nota` solo si existen).
     /// Formato de `JSON.stringify(db, null, 2)`, para que los commits muestren solo lo que cambia.
     ///
     /// Lo que la PWA no puede guardar se pierde: el nombre de las rutinas que no son DIA1–DIA3
@@ -89,6 +89,7 @@ extension PWAFormat {
             var fields: [(key: String, value: JSONValue)] = [("id", .string(exercise.id.rawValue)), ("name", .string(exercise.name))]
             if let group = exercise.group { fields.append(("grupo", .string(group.rawValue))) }
             if let secondaries = exercise.secondaryGroups { fields.append(("secundarios", .array(secondaries.map { .string($0.rawValue) }))) }
+            if let note = exercise.note { fields.append(("nota", .string(note))) }
             return (exercise.id.rawValue, .object(fields))
         }
         let routines = data.routines.map { routine -> (key: String, value: JSONValue) in

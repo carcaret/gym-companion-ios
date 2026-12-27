@@ -57,16 +57,22 @@ extension TrainingData {
     /// Series por grupo muscular en las `weeks` semanas anteriores a `anchor` (incluidas las dos
     /// puntas), sin las sesiones saltadas, de más a menos series totales.
     public func groupSets(anchor: LocalDate, weeks: Int = ProgressWindow.weeks) -> [GroupSets] {
+        let from = anchor.adding(days: -weeks * 7)
+        return groupSets(of: history.filter { (from...anchor).contains($0.date) }, weeks: Double(weeks))
+    }
+
+    /// Las series por grupo de esas sesiones, que ocupan `weeks` semanas: la cuenta es la misma en
+    /// Progreso y en el resumen del mes.
+    func groupSets(of sessions: [Session], weeks: Double) -> [GroupSets] {
         struct Tally {
             var sets = 0, sessions = 0, indirectSets = 0.0
             // Por id: dos ejercicios con el mismo nombre son dos filas, no una suma.
             var exercises: [ExerciseID: (sets: Int, sessions: Int)] = [:]
             var indirect: [ExerciseID: Double] = [:]
         }
-        let from = anchor.adding(days: -weeks * 7)
         var tallies: [MuscleGroup?: Tally] = [:]
 
-        for session in history where (from...anchor).contains(session.date) {
+        for session in sessions {
             for log in session.logs where !log.skipped {
                 let exercise = catalog[log.exerciseID]
                 var direct = tallies[exercise?.group, default: Tally()]
@@ -83,13 +89,12 @@ extension TrainingData {
             }
         }
 
-        let perWeek = Double(weeks)
         return tallies.map { group, tally in
             GroupSets(
                 group: group, sets: tally.sets, indirectSets: tally.indirectSets, sessions: tally.sessions,
-                setsPerWeek: Double(tally.sets) / perWeek,
+                setsPerWeek: Double(tally.sets) / weeks,
                 exercises: tally.exercises
-                    .map { ExerciseSets(name: catalog.name(of: $0.key), sets: $0.value.sets, sessions: $0.value.sessions, setsPerWeek: Double($0.value.sets) / perWeek) }
+                    .map { ExerciseSets(name: catalog.name(of: $0.key), sets: $0.value.sets, sessions: $0.value.sessions, setsPerWeek: Double($0.value.sets) / weeks) }
                     .sorted { $0.sets != $1.sets ? $0.sets > $1.sets : SpanishCollation.precedes($0.name, $1.name) },
                 indirect: tally.indirect.map { IndirectSets(name: catalog.name(of: $0.key), sets: $0.value) }
                     .sorted { $0.sets != $1.sets ? $0.sets > $1.sets : SpanishCollation.precedes($0.name, $1.name) }

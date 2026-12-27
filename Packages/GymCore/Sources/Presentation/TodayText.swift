@@ -24,6 +24,20 @@ public enum TodayText {
         return "\(Plural.exercises(names.count)) · \(preview)"
     }
 
+    // La cabecera del día (rediseño, 2026-12-27)
+    public static let dueToday = "Te toca hoy"
+    /// "Último, el 14/12": cuándo se hizo por última vez la rutina que se mira.
+    public static func lastDone(_ date: LocalDate) -> String { "Último, el \(DateText.short(date))" }
+    /// "7 ejercicios · 25 series"; vacía, "Sin ejercicios".
+    public static func contents(exercises: Int, series: Int) -> String {
+        exercises == 0 ? Plural.noExercises : "\(Plural.exercises(exercises)) · \(Plural.series(series))"
+    }
+    /// La etiqueta de un ejercicio, respecto al objetivo: "+3 reps", lo que falta, o "Sube" si ya se
+    /// cumplió (`repsToTarget`, 0).
+    public static func targetTag(repsToTarget reps: Int) -> String {
+        reps > 0 ? "+\(Plural.reps(reps))" : "Sube"
+    }
+
     public static func pendingSwapNote(to: String, from: String) -> String {
         "Próxima vez: \(to) en vez de \(from)"
     }
@@ -34,6 +48,18 @@ public enum TodayText {
     public static let targetRepsLabel = "Reps obj."
     public static let seriesSectionLabel = "Reps por serie"
     public static func seriesLabel(_ index: Int) -> String { "S\(index + 1)" }
+    /// Debajo de cada serie, sus reps en la sesión anterior: "antes 9", o "nueva" si no la tenía.
+    public static func previousReps(at index: Int, in previous: ExerciseLog?) -> String {
+        guard let reps = previous?.seriesReps, reps.indices.contains(index) else { return "nueva" }
+        return "antes \(LogText.reps([reps[index]]))"
+    }
+    /// "Antes, 4 series", si ahora no son las mismas.
+    public static func previousSeries(_ previous: Int, current: Int) -> String? {
+        previous == current ? nil : "Antes, \(Plural.series(previous))"
+    }
+    /// El menú de una serie; `index` empieza en 0 y el texto, en 1.
+    public static func duplicateSeries(_ index: Int) -> String { "Duplicar serie \(index + 1)" }
+    public static func removeSeries(_ index: Int) -> String { "Quitar serie \(index + 1)" }
     public static let swapLabel = "Cambiar por otro"
     public static func skipLabel(skipped: Bool) -> String { skipped ? "Reactivar" : "Saltar" }
     public static func removeLabel(oneOff: Bool) -> String { oneOff ? "Quitar" : "Quitar de rutina" }

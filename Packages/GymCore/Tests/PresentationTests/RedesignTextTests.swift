@@ -1,0 +1,75 @@
+import Domain
+import Presentation
+import Testing
+
+/// Los textos nuevos del rediseño (#131).
+@Suite("Textos de Entrenar")
+struct TodayRedesignTextTests {
+    @Test("la cabecera del día")
+    func header() {
+        #expect(TodayText.dueToday == "Te toca hoy")
+        #expect(TodayText.lastDone("2026-12-14") == "Último, el 14/12")
+        #expect(TodayText.contents(exercises: 7, series: 25) == "7 ejercicios · 25 series")
+        #expect(TodayText.contents(exercises: 1, series: 1) == "1 ejercicio · 1 serie")
+        #expect(TodayText.contents(exercises: 0, series: 0) == "Sin ejercicios")
+    }
+
+    @Test("lo que falta para el objetivo")
+    func target() {
+        #expect(TodayText.targetTag(repsToTarget: 3) == "+3 reps")
+        #expect(TodayText.targetTag(repsToTarget: 1) == "+1 rep")
+        #expect(TodayText.targetTag(repsToTarget: 0) == "Sube")
+    }
+
+    @Test("debajo de cada serie, lo de la última vez")
+    func previousReps() {
+        let previous = ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: [10, 9], weight: 50)
+        #expect(TodayText.previousReps(at: 1, in: previous) == "antes 9")
+        #expect(TodayText.previousReps(at: 2, in: previous) == "antes —")
+        #expect(TodayText.previousReps(at: 3, in: previous) == "nueva")
+        #expect(TodayText.previousReps(at: 0, in: nil) == "nueva")
+    }
+
+    @Test("cuántas series fueron la última vez, solo si no son las mismas")
+    func previousSeries() {
+        #expect(TodayText.previousSeries(4, current: 3) == "Antes, 4 series")
+        #expect(TodayText.previousSeries(1, current: 2) == "Antes, 1 serie")
+        #expect(TodayText.previousSeries(3, current: 3) == nil)
+    }
+
+    @Test("el menú de una serie, contando desde 1")
+    func menu() {
+        #expect(TodayText.duplicateSeries(1) == "Duplicar serie 2")
+        #expect(TodayText.removeSeries(1) == "Quitar serie 2")
+    }
+}
+
+@Suite("Textos del calendario y los récords")
+struct HistoryRedesignTextTests {
+    @Test("los dos primeros ejercicios y cuántos más")
+    func names() {
+        #expect(HistoryText.shortSummary(["Press", "Curl", "Remo", "Fondos", "Prensa"]) == "Press, Curl y 3 más")
+        #expect(HistoryText.shortSummary(["Press", "Curl", "Remo"]) == "Press, Curl y 1 más")
+        #expect(HistoryText.shortSummary(["Press", "Curl"]) == "Press, Curl")
+        #expect(HistoryText.shortSummary(["Press"]) == "Press")
+        #expect(HistoryText.shortSummary([]) == "Sin ejercicios")
+    }
+
+    @Test("los récords de una sesión; sin ninguno, nada")
+    func records() {
+        #expect(HistoryText.records(2) == "2 récords")
+        #expect(HistoryText.records(1) == "1 récord")
+        #expect(HistoryText.records(0) == nil)
+    }
+
+    @Test("las semanas seguidas y los entrenos del año, con su número o solo la etiqueta")
+    func counters() {
+        #expect(HistoryText.weekStreak(12) == "12 semanas seguidas")
+        #expect(HistoryText.weekStreak(1) == "1 semana seguida")
+        #expect(HistoryText.weekStreak(0) == "0 semanas seguidas")
+        #expect(HistoryText.weekStreakLabel(1) == "semana seguida")
+        #expect(HistoryText.workouts(98, inYear: 2026) == "98 entrenos en 2026")
+        #expect(HistoryText.workouts(1, inYear: 2026) == "1 entreno en 2026")
+        #expect(HistoryText.workoutsLabel(98, inYear: 2026) == "entrenos en 2026")
+    }
+}
