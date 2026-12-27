@@ -1,6 +1,9 @@
-/// Lo que se puede ajustar de un ejercicio con los botones −/+ o tecleando.
+/// Lo que se puede ajustar de un ejercicio con el − / + o tecleando: el peso o las reps de una serie.
+/// El objetivo no se toca, sigue a la mejor serie; las series se duplican y se quitan (decisión del
+/// usuario, 2026-12-27).
 public enum LogParameter: Hashable, Sendable {
-    case weight, series, targetReps
+    case weight
+    case reps(series: Int)
 }
 
 extension ExerciseLog {
@@ -20,10 +23,20 @@ extension ExerciseLog {
         return 5
     }
 
-    /// Un paso de los botones −/+ (`direction` = −1 o 1): en el peso, el escalón de su carga.
+    /// Un paso del − / + (`direction` = −1 o 1): en el peso, el escalón de su carga; en una serie, una
+    /// rep. Bajarla a 0 la quita, menos si es la única.
     public mutating func step(_ parameter: LogParameter, direction: Int) {
-        let delta = parameter == .weight ? Double(direction) * Self.weightStep(for: weight) : Double(direction)
-        adjust(parameter, by: delta)
+        switch parameter {
+        case .weight:
+            adjustWeight(by: Double(direction) * Self.weightStep(for: weight))
+        case .reps(let index):
+            guard seriesReps.indices.contains(index) else { return }
+            if canRemoveSeries, (rep(at: index) ?? targetReps) + direction <= 0 {
+                removeSeries(at: index)
+            } else {
+                adjustRep(at: index, by: direction)
+            }
+        }
     }
 
     /// Las reps de cada serie, tantas como series: las que faltan, vacías (`nil`).
@@ -43,37 +56,14 @@ extension ExerciseLog {
         return log
     }
 
-    /// Botones −/+. El peso se redondea a 0,1 kg y no baja de 0; las series no bajan de 1 (la
-    /// nueva serie arranca con el objetivo); el objetivo no baja de 1 y arrastra a todas las reps.
-    public mutating func adjust(_ parameter: LogParameter, by delta: Double) {
-        switch parameter {
-        case .weight:
-            weight = max(0, jsRound((weight + delta) * 10) / 10)
-        case .series:
-            let newSeries = max(1, series + Int(delta))
-            if newSeries > series { actualReps.append(targetReps) } else if newSeries < series { _ = actualReps.popLast() }
-            series = newSeries
-        case .targetReps:
-            targetReps = max(1, targetReps + Int(delta))
-            actualReps = actualReps.map { _ in targetReps }
-        }
+    /// El peso se redondea a 0,1 kg y no baja de 0.
+    public mutating func adjustWeight(by delta: Double) {
+        weight = max(0, jsRound((weight + delta) * 10) / 10)
     }
 
-    /// Valor tecleado (ya leído del texto; ilegible = 0). Mismos límites que `adjust`; las series
-    /// y el objetivo se redondean al entero más cercano.
-    public mutating func set(_ parameter: LogParameter, to value: Double) {
-        switch parameter {
-        case .weight:
-            weight = max(0, value)
-        case .series:
-            let newSeries = max(1, Int(jsRound(value)))
-            while actualReps.count < newSeries { actualReps.append(targetReps) }
-            while actualReps.count > newSeries { actualReps.removeLast() }
-            series = newSeries
-        case .targetReps:
-            targetReps = max(1, Int(jsRound(value)))
-            actualReps = actualReps.map { _ in targetReps }
-        }
+    /// Peso tecleado. No baja de 0.
+    public mutating func setWeight(to value: Double) {
+        weight = max(0, value)
     }
 
     /// −/+ de las reps de una serie; una serie vacía parte del objetivo. Nunca baja de 0.

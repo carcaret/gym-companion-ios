@@ -18,7 +18,7 @@ final class ReorderTests: XCTestCase {
         card(app, "press_banca").tap()
         let plus = app.buttons[AccessibilityID.parameter(.weight, .plus)].firstMatch
         XCTAssertTrue(plus.appears(timeout: 5))
-        let weight = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch
+        let weight = app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch
         let before = weight.value as? String
 
         drag(plus, toSlot: 2, top: top)
@@ -59,7 +59,7 @@ final class ReorderTests: XCTestCase {
     @MainActor
     func testSiNoCabenSeDesplazaAlLlegarAlBorde() {
         let (app, _) = startWorkout(.longWorkout)
-        let edge = app.buttons[AccessibilityID.addExercise].frame.minY - 15
+        let edge = app.buttons[AccessibilityID.workoutRest].frame.minY - 15
 
         drag(card(app, "press_banca"), toY: edge, holding: 3)
 

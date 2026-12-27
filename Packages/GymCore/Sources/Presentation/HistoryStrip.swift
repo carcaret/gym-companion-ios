@@ -15,13 +15,13 @@ public struct BarDetail: Hashable, Sendable {
     public var tooltip: String { [e1RM, done].compactMap(\.self).joined(separator: "\n") }
 }
 
-/// Una sesión de la tira: las reps hechas (la altura) y el objetivo (la raya), en 0…1 sobre la escala
-/// común de la tira (`HistoryStrip.scale`), y el peso, escrito en la primera y donde cambia.
+/// Una sesión de la tira: las reps hechas, en 0…1 sobre la escala común de la tira
+/// (`HistoryStrip.scale`), y el peso, escrito en la primera y donde cambia.
 public struct StripSession: Hashable, Sendable {
     /// La altura de las reps hechas, 0…1 (0 si quedan por debajo del suelo de la escala).
     public let done: Double
-    /// La altura de la raya del objetivo (series × objetivo), 0…1.
-    public let target: Double
+    /// Más apagada cuanto más atrás queda su peso: 1 el de hoy, 0,5 el anterior y 0,25 los demás.
+    public let opacity: Double
     /// La de hoy (en el Historial, la sesión que se ve).
     public let isCurrent: Bool
     /// «28 kg» en la primera sesión y en cada una con un peso distinto de la anterior; si no, `nil`.
@@ -32,9 +32,9 @@ public struct StripSession: Hashable, Sendable {
     public let targetReps: Int
     public let detail: BarDetail
 
-    public init(done: Double, target: Double, isCurrent: Bool, weightLabel: String?, startsNewWeight: Bool, targetReps: Int, detail: BarDetail) {
+    public init(done: Double, opacity: Double, isCurrent: Bool, weightLabel: String?, startsNewWeight: Bool, targetReps: Int, detail: BarDetail) {
         self.done = done
-        self.target = target
+        self.opacity = opacity
         self.isCurrent = isCurrent
         self.weightLabel = weightLabel
         self.startsNewWeight = startsNewWeight
@@ -111,9 +111,9 @@ public struct HistoryStripContent: Hashable, Sendable {
 }
 
 /// La tira de historial de cada ejercicio: las últimas sesiones terminadas (6 semanas, 6 como mucho)
-/// más la de hoy. Cada barra son las reps hechas, con una raya en el objetivo, sobre una escala común
-/// recortada (decisión del usuario, 2026-12-03; en la PWA, `buildHistoryStripHtml`: la altura era el
-/// e1RM y el color, si se cumplió el objetivo).
+/// más la de hoy. Cada barra son las reps hechas sobre una escala común recortada (decisión del usuario,
+/// 2026-12-03; en la PWA, `buildHistoryStripHtml`: la altura era el e1RM y el color, si se cumplió el
+/// objetivo). Sin raya en el objetivo, y con los pesos anteriores más apagados (2026-12-27).
 public enum HistoryStrip {
     static let columns = RecentWindow.maxSessions
     /// Reps de margen bajo la sesión más baja.
@@ -136,13 +136,14 @@ public enum HistoryStrip {
             min(1, max(0, (reps - range.lowerBound) / (range.upperBound - range.lowerBound)))
         }
 
+        let weights = weightsByRecency(shown.filter { !$0.log.skipped }.map(\.log.weight))
         var previousWeight: Double?
         let bars = Array(repeating: StripBar(kind: .empty, dateLabel: ""), count: columns - shown.count) + shown.map { item in
             let label = DateText.short(item.date)
             guard !item.log.skipped else { return StripBar(kind: .skipped, dateLabel: label) }
             let weight = item.log.weight
             let changes = previousWeight != weight
-            let session = StripSession(done: level(Double(item.log.totalReps)), target: level(Double(targetReps(item.log))),
+            let session = StripSession(done: level(Double(item.log.totalReps)), opacity: opacity(of: weight, in: weights),
                                        isCurrent: item.isCurrent, weightLabel: changes ? LogText.weight(weight) : nil,
                                        startsNewWeight: changes && previousWeight != nil, targetReps: targetReps(item.log),
                                        detail: detail(item.log))
@@ -152,13 +153,25 @@ public enum HistoryStrip {
         return HistoryStripContent(bars: bars, status: hasCurrent ? status(current) : nil)
     }
 
-    /// La escala de la tira, en reps: arriba, el mayor de lo hecho y de los objetivos; abajo, 2 reps
-    /// por debajo de lo más bajo (hecho o raya) de las sesiones completas (una a medias no lo hunde),
-    /// con un recorrido de 8 reps como poco y nunca por debajo de 0.
+    /// Los pesos de la tira sin repetir, del más reciente al más antiguo.
+    private static func weightsByRecency(_ weights: [Double]) -> [Double] {
+        weights.reversed().reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    private static func opacity(of weight: Double, in weights: [Double]) -> Double {
+        switch weights.firstIndex(of: weight) {
+        case 0: 1
+        case 1: 0.5
+        default: 0.25
+        }
+    }
+
+    /// La escala de la tira, en reps: arriba, lo más alto; abajo, 2 reps por debajo de lo más bajo de las
+    /// sesiones completas (una a medias no lo hunde), con un recorrido de 8 reps como poco y nunca por
+    /// debajo de 0.
     public static func scale(_ logs: [ExerciseLog]) -> ClosedRange<Double> {
-        var upper = logs.map { Double(max($0.totalReps, targetReps($0))) }.max() ?? 0
-        // Lo más bajo de cada sesión completa, lo hecho o su raya: así la raya nunca cae bajo el suelo.
-        let complete = logs.filter { $0.isComplete }.map { Double(min($0.totalReps, targetReps($0))) }
+        var upper = logs.map { Double($0.totalReps) }.max() ?? 0
+        let complete = logs.filter(\.isComplete).map { Double($0.totalReps) }
         var lower = min((complete.min() ?? upper) - floorMargin, upper - minimumSpan)
         if lower < 0 {
             lower = 0

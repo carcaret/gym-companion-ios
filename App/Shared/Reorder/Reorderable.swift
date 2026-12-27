@@ -38,9 +38,11 @@ private struct ReorderableRow<ID: Hashable & Sendable>: ViewModifier {
     let rowHeight: CGFloat
     let reorder: ReorderModel<ID>
     let move: (Int, Int) async -> Void
+    @State private var holdAreas = HoldAreas()
 
     func body(content: Content) -> some View {
         content
+            .environment(\.holdAreas, holdAreas)
             // Sin sus botones mientras se arrastra: si no, soltar cuenta también como un toque.
             .disabled(reorder.isDragging)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
@@ -49,6 +51,7 @@ private struct ReorderableRow<ID: Hashable & Sendable>: ViewModifier {
             .onDisappear { reorder.place(id, at: nil) }
             // En cada fila y no en la lista: así se sabe cuál es sin buscarla por su sitio.
             .gesture(HoldAndDragGesture(
+                excluded: holdAreas,
                 began: { reorder.lift(id, among: items, rowHeight: rowHeight, at: $0) },
                 moved: { reorder.move(to: $0) },
                 ended: { Task { await reorder.drop(move) } },

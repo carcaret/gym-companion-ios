@@ -3,6 +3,8 @@ import Presentation
 import Testing
 
 // Portados de tests/unit/workout.test.js de la PWA: setParam y setRep reciben el texto del campo.
+// Los de setParam con las series y el objetivo están en docs/pwa-tests-no-aplican.tsv: ya no se teclean
+// (decisión del usuario, 2026-12-27).
 
 private func makeLog(weight: Double = 50, series: Int = 3, expected: Int = 10, actual: [Int?]? = nil) -> ExerciseLog {
     ExerciseLog(exerciseID: "press_banca", series: series, targetReps: expected,
@@ -23,67 +25,6 @@ struct SetParamTests {
     @Test("setParam weight con NaN → 0")
     func weightNaN() { var log = makeLog(weight: 50); log.set(.weight, text: "abc"); #expect(log.weight == 0) }
 
-    @Test("setParam series con valor válido")
-    func series() {
-        var log = makeLog(series: 3, expected: 10, actual: [10, 8, 9])
-        log.set(.series, text: "4")
-        #expect(log.series == 4)
-        #expect(log.actualReps == [10, 8, 9, 10])
-    }
-
-    @Test("setParam series ajusta array de reps.actual (truncate)")
-    func seriesTruncate() {
-        var log = makeLog(series: 3, actual: [10, 8, 9])
-        log.set(.series, text: "2")
-        #expect(log.series == 2)
-        #expect(log.actualReps == [10, 8])
-    }
-
-    @Test("setParam series con 0 → clamp a 1")
-    func seriesZero() {
-        var log = makeLog(series: 3, actual: [10, 8, 9])
-        log.set(.series, text: "0")
-        #expect(log.series == 1)
-        #expect(log.actualReps == [10])
-    }
-
-    @Test("setParam repsExpected con valor válido")
-    func target() { var log = makeLog(expected: 10); log.set(.targetReps, text: "12"); #expect(log.targetReps == 12) }
-
-    @Test("setParam repsExpected con 0 → clamp a 1")
-    func targetZero() { var log = makeLog(expected: 10); log.set(.targetReps, text: "0"); #expect(log.targetReps == 1) }
-
-    @Test("setParam repsExpected sincroniza todas las reps actuales al nuevo valor")
-    func targetSyncs() {
-        var log = makeLog(series: 3, expected: 11, actual: [11, 11, 9])
-        log.set(.targetReps, text: "12")
-        #expect(log.targetReps == 12)
-        #expect(log.actualReps == [12, 12, 12])
-    }
-
-    @Test("setParam repsExpected sincroniza al bajar")
-    func targetSyncsDown() {
-        var log = makeLog(series: 3, expected: 11, actual: [11, 11, 9])
-        log.set(.targetReps, text: "8")
-        #expect(log.targetReps == 8)
-        #expect(log.actualReps == [8, 8, 8])
-    }
-
-    @Test("setParam repsExpected sincroniza reps null")
-    func targetSyncsNulls() {
-        var log = makeLog(series: 3, expected: 10, actual: [nil, nil, nil])
-        log.set(.targetReps, text: "15")
-        #expect(log.actualReps == [15, 15, 15])
-    }
-
-    @Test("setParam repsExpected con clamp a 1 sincroniza actuales a 1")
-    func targetClampSyncs() {
-        var log = makeLog(series: 2, expected: 5, actual: [5, 4])
-        log.set(.targetReps, text: "0")
-        #expect(log.targetReps == 1)
-        #expect(log.actualReps == [1, 1])
-    }
-
     @Test("setParam weight NO toca reps.actual")
     func weightKeepsReps() {
         var log = makeLog(weight: 50, series: 3, expected: 10, actual: [11, 9, 10])
@@ -98,12 +39,18 @@ struct SetParamTests {
         log.set(.weight, text: "52,5")
         #expect(log.weight == 52.5)
     }
-}
 
-@Suite("setParam — casos borde")
-struct SetParamEdgeCaseTests {
-    @Test("series con decimal redondea")
-    func rounds() { var log = makeLog(series: 3, actual: [10, 8, 9]); log.set(.series, text: "2.7"); #expect(log.series == 3) }
+    @Test("las reps de una serie: vacío la deja sin rellenar, y una serie que no existe no cambia nada")
+    func reps() {
+        var log = makeLog(expected: 10, actual: [10, 8, 9])
+        log.set(.reps(series: 1), text: "12")
+        #expect(log.actualReps == [10, 12, 9])
+        #expect(log.targetReps == 12)
+        log.set(.reps(series: 0), text: "")
+        #expect(log.actualReps == [nil, 12, 9])
+        log.set(.reps(series: 3), text: "7")
+        #expect(log.actualReps == [nil, 12, 9])
+    }
 }
 
 @Suite("setRep")

@@ -8,13 +8,13 @@ final class RoutesTests: XCTestCase {
     }
 
     @MainActor
-    func testDesdeEntrenar() { checkRoutes(tab: "routines", title: "Rutinas", button: "Entrenar") }
+    func testDesdeEntrenar() { checkRoutes(tab: "routines", button: "Entrenar") { $0.buttons[AccessibilityID.startWorkout] } }
 
     @MainActor
-    func testDesdeHistorial() { checkRoutes(tab: "history", title: "Historial", button: "Historial") }
+    func testDesdeHistorial() { checkRoutes(tab: "history", button: "Historial") { $0.navigationBars["Historial"] } }
 
     @MainActor
-    func testDesdeProgreso() { checkRoutes(tab: "progress", title: "Progreso", button: "Progreso") }
+    func testDesdeProgreso() { checkRoutes(tab: "progress", button: "Progreso") { $0.navigationBars["Progreso"] } }
 
     /// Salir del entreno no lo termina: se vuelve deslizando y se sigue desde Entrenar.
     @MainActor
@@ -28,9 +28,9 @@ final class RoutesTests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.finishWorkout].appears(timeout: 10), "Seguir vuelve al entreno")
     }
 
-    /// `tab`, el nombre de `-pestana`; `title`, el de su pantalla de entrada, y `button`, su pestaña.
+    /// `tab`, el nombre de `-pestana`; `button`, su pestaña, y `entry`, algo de su pantalla de entrada.
     @MainActor
-    private func checkRoutes(tab: String, title: String, button: String) {
+    private func checkRoutes(tab: String, button: String, entry: (XCUIApplication) -> XCUIElement) {
         // Todos los ejercicios y, desde ahí, la ficha de uno.
         var app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.allExercises, tab: tab)
         checkRoute(app, app.navigationBars["Todos los ejercicios"], button: button)
@@ -39,12 +39,12 @@ final class RoutesTests: XCTestCase {
         app.swipeBack()
         XCTAssertTrue(app.navigationBars["Todos los ejercicios"].appears(timeout: 10), "Deslizar cierra solo la ficha")
         app.swipeBack()
-        XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), "Deslizar vuelve a \(title)")
+        XCTAssertTrue(entry(app).appears(timeout: 10), "Deslizar vuelve a \(button)")
 
         app = XCUIApplication.launchDemo(screen: MonthDemoScreen.month, tab: tab)
         checkRoute(app, app.navigationBars["Resumen del mes"], button: button)
         app.swipeBack()
-        XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), "Deslizar vuelve a \(title)")
+        XCTAssertTrue(entry(app).appears(timeout: 10), "Deslizar vuelve a \(button)")
     }
 
     @MainActor

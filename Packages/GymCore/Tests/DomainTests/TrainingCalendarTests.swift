@@ -106,3 +106,21 @@ struct TrainingCalendarTests {
         #expect(longest.weeks[53][0]?.date == "2040-12-31")
     }
 }
+
+@Suite("Los meses del calendario")
+struct CalendarMonthsTests {
+    private func month(_ date: LocalDate) -> YearMonth { YearMonth(of: date) }
+
+    @Test("desde el del primer entreno terminado hasta el de hoy, aunque este aún no tenga ninguno")
+    func range() {
+        let history = [done("2026-11-02"), makeSession("2026-01-07"), done("2025-10-30")]
+        #expect(history.calendarMonths(today: "2026-12-14") == month("2025-10-01")...month("2026-12-01"))
+    }
+
+    @Test("sin entrenos terminados, o con fecha de después de hoy, solo el de hoy")
+    func onlyCurrent() {
+        let current = month("2026-12-01")...month("2026-12-01")
+        #expect([Session]().calendarMonths(today: "2026-12-14") == current)
+        #expect([done("2027-02-01")].calendarMonths(today: "2026-12-14") == current)
+    }
+}

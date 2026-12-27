@@ -21,6 +21,20 @@ struct TodayRedesignTextTests {
         #expect(TodayText.targetTag(repsToTarget: 0) == "Sube")
     }
 
+    @Test("un ejercicio de la lista, en una frase para VoiceOver")
+    func spoken() {
+        func log(_ reps: [Int?], weight: Double = 60) -> ExerciseLog {
+            ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: reps, weight: weight)
+        }
+        #expect(TodayText.spokenExercise("Press", log: log([10, 10, 8]), repsToTarget: 2) == "Press, 60 kilos, 10, 10, 8, faltan 2 repeticiones")
+        #expect(TodayText.spokenExercise("Press", log: log([10, 10, 9], weight: 62.5), repsToTarget: 1)
+            == "Press, 62,5 kilos, 10, 10, 9, falta 1 repetición")
+        #expect(TodayText.spokenExercise("Fondos", log: log([10, 10, 10], weight: 0), repsToTarget: 0)
+            == "Fondos, 10, 10, 10, objetivo cumplido, toca subir")
+        #expect(TodayText.spokenExercise("Press", log: log([10], weight: 1), repsToTarget: nil) == "Press, 1 kilo, 10, sin completar, sin completar")
+        #expect(TodayText.spokenExercise("Remo", log: log([], weight: 0), repsToTarget: nil) == "Remo, 3 series sin completar")
+    }
+
     @Test("debajo de cada serie, lo de la última vez")
     func previousReps() {
         let previous = ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: [10, 9], weight: 50)
@@ -71,5 +85,18 @@ struct HistoryRedesignTextTests {
         #expect(HistoryText.workouts(98, inYear: 2026) == "98 entrenos en 2026")
         #expect(HistoryText.workouts(1, inYear: 2026) == "1 entreno en 2026")
         #expect(HistoryText.workoutsLabel(98, inYear: 2026) == "entrenos en 2026")
+    }
+
+    @Test("lo que dice VoiceOver de un día y de un mes del calendario")
+    func calendar() {
+        #expect(HistoryText.trainedDay("2026-12-14", routine: "Día 1") == "14 de diciembre, Día 1")
+        #expect(HistoryText.month(YearMonth(of: "2026-12-01"), workouts: 10) == "Diciembre, 10 entrenos")
+        #expect(HistoryText.month(YearMonth(of: "2026-08-01"), workouts: 1) == "Agosto, 1 entreno")
+    }
+
+    @Test("la fecha de una sesión y, hasta un mes, cuánto hace")
+    func detailSubtitle() {
+        #expect(HistoryText.detailSubtitle("2026-12-14", today: "2026-12-17") == "lun, 14 dic 2026 · Hace 3 días")
+        #expect(HistoryText.detailSubtitle("2026-06-20", today: "2026-12-17") == "sáb, 20 jun 2026")
     }
 }

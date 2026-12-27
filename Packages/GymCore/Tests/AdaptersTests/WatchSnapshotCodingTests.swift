@@ -50,6 +50,67 @@ struct WatchSnapshotCodingTests {
         #expect(try WatchSnapshotCoding.decode(Data(json.utf8)) == WatchSnapshot(workout: nil))
     }
 
+    // Lo mismo con lo del rediseño (#132): la rutina del entreno (su color), la que toca y cuándo se
+    // hizo cada una.
+    private var redesigned: WatchSnapshot {
+        let day = LocalDate(year: 2026, month: 12, day: 27)!
+        let plan = WatchSnapshot.Workout(date: day, routineName: "Día 1", exercises: [], routineID: "DIA1", routineOrder: ["DIA1", "DIA2"])
+        return WatchSnapshot(workout: plan, start: WatchSnapshot.Start(
+            date: day, routines: [WatchSnapshot.Routine(id: "DIA1", plan: plan)], completedRoutineName: nil,
+            rotation: WatchSnapshot.Rotation(due: "DIA1", lastWorkouts: ["DIA2": LocalDate(year: 2026, month: 12, day: 22)!])
+        ))
+    }
+
+    @Test("la rutina del entreno, la que toca y cuándo se hizo cada una llegan igual que salen")
+    func roundTripRotation() throws {
+        #expect(try WatchSnapshotCoding.decode(WatchSnapshotCoding.encode(redesigned)) == redesigned)
+    }
+
+    @Test("lo de un iPhone de antes, sin la rutina que toca ni la del entreno, se lee igual")
+    func withoutRotation() throws {
+        let plan = #"{"date":"2026-12-27","routineName":"Día 1","exercises":[]}"#
+        let json = #"{"version":2,"workout":\#(plan),"start":{"date":"2026-12-27","routines":[{"id":"DIA1","plan":\#(plan)}]}}"#
+        let snapshot = try WatchSnapshotCoding.decode(Data(json.utf8))
+        #expect(snapshot.start?.routines.map(\.id) == ["DIA1"])
+        #expect(snapshot.start?.rotation == nil)
+        #expect(snapshot.workout?.routineID == nil)
+        #expect(snapshot.workout?.routineOrder == [])
+    }
+
+    /// Lo que lee un reloj con la app de antes del rediseño: sus campos, sin los nuevos.
+    private struct OldPayload: Decodable {
+        struct Workout: Decodable {
+            struct Exercise: Decodable {}
+            var date: String
+            var routineName: String
+            var exercises: [Exercise]
+        }
+
+        struct Start: Decodable {
+            struct Routine: Decodable {
+                var id: String
+                var plan: Workout
+            }
+
+            var date: String
+            var routines: [Routine]
+            var completedRoutineName: String?
+        }
+
+        var version: Int
+        var workout: Workout?
+        var start: Start?
+    }
+
+    @Test("un reloj con la app de antes lee lo de un iPhone nuevo: la misma versión y sus campos de siempre")
+    func readByOldWatch() throws {
+        let old = try JSONDecoder().decode(OldPayload.self, from: WatchSnapshotCoding.encode(redesigned))
+        #expect(old.version == 2)
+        #expect(old.workout?.routineName == "Día 1")
+        #expect(old.start?.routines.map(\.id) == ["DIA1"])
+        #expect(old.start?.routines.first?.plan.date == "2026-12-27")
+    }
+
     @Test("lleva versión y las fechas como YYYY-MM-DD")
     func format() throws {
         let json = try #require(String(data: WatchSnapshotCoding.encode(workout), encoding: .utf8))

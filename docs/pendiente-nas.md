@@ -61,8 +61,9 @@ Falta lo que necesita el iPhone o el NAS:
 
 ### #11 Gráficas
 
-- [ ] En el iPhone: elegir un ejercicio y ver las dos gráficas (1RM estimado y peso); tocar la
-      gráfica enseña el valor del punto. Cambiar las fechas con los selectores.
+- [ ] En el iPhone: abrir la ficha de un ejercicio con mucha historia (#138). La gráfica se lee sin
+      desplazarla, tocar un punto enseña su sesión, cambiar de medida lo conserva y tocar una de las
+      últimas sesiones la abre en el Historial.
 
 ### #12 Progreso
 

@@ -18,8 +18,7 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertEqual(app.buttons[AccessibilityID.addExercise].label, "Añadir ejercicio")
         XCTAssertEqual(app.buttons[AccessibilityID.parameter(.weight, .plus)].firstMatch.label, "Subir peso")
         XCTAssertEqual(app.buttons[AccessibilityID.parameter(.weight, .minus)].firstMatch.label, "Bajar peso")
-        XCTAssertEqual(app.buttons[AccessibilityID.parameter(.targetReps, .plus)].firstMatch.label, "Subir repeticiones objetivo")
-        let weight = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch
+        let weight = app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch
         XCTAssertEqual(weight.label, "Peso")
         XCTAssertTrue((weight.value as? String)?.hasSuffix("kilos") == true, "\(weight.value ?? "")")
 
@@ -27,6 +26,14 @@ final class AccessibilityTests: XCTestCase {
         XCTAssertTrue(series.appears(timeout: 5))
         XCTAssertEqual(series.label, "Serie 1")
         let value = series.value as? String ?? ""
-        XCTAssertTrue(value.contains("repeticiones") || value.contains("repetición") || value == "Sin completar", value)
+        XCTAssertTrue(value.contains("repeticiones") || value.contains("repetición") || value.hasPrefix("Sin completar"), value)
+        XCTAssertTrue(value.contains("antes"), value)
+
+        // Con la serie elegida, el − / + es suyo, y lo dice.
+        series.tap()
+        let plus = app.buttons[AccessibilityID.parameter(.series, .plus)].firstMatch
+        XCTAssertTrue(plus.appears(timeout: 5))
+        XCTAssertEqual(plus.label, "Subir serie 1")
+        XCTAssertTrue(series.isSelected)
     }
 }

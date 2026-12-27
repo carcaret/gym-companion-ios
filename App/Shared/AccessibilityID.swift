@@ -10,6 +10,8 @@ enum AccessibilityID {
     static let watchFinish = "watch-finish"
     static let watchDone = "watch-done"
     static func watchRoutine(_ id: String) -> String { "watch-routine-\(id)" }
+    /// Una fila de la lista de ejercicios, por su posición.
+    static func watchExerciseRow(_ index: Int) -> String { "watch-exercise-row-\(index)" }
 
     // Rutinas y entreno
     static let startWorkout = "start-workout"

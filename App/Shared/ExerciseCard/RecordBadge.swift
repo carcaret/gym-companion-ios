@@ -1,15 +1,17 @@
+import Presentation
 import SwiftUI
 
-/// Récord: dorado sobre dorado muy suave (`.record-badge`).
+/// Récord en el ejercicio: más peso que nunca, o más reps con el peso más alto.
 struct RecordBadge: View {
-    let text: String
+    @Environment(\.look) private var look
 
     var body: some View {
-        Label(text, systemImage: "trophy.fill")
+        Label(WorkoutText.record, systemImage: "trophy.fill")
             .scaledFont(11, .bold)
-            .foregroundStyle(Theme.gold)
+            .foregroundStyle(Color(look.warning))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(Theme.gold.opacity(0.1), in: .capsule)
+            .background(Color(look.warning).opacity(0.1), in: .capsule)
+            .fixedSize()
     }
 }

@@ -14,18 +14,20 @@ public enum CardAccessibilityText {
     public static func name(_ parameter: LogParameter) -> String {
         switch parameter {
         case .weight: "Peso"
-        case .series: "Series"
-        case .targetReps: "Repeticiones objetivo"
+        case .reps(let index): seriesLabel(index)
         }
     }
 
     public static func increase(_ parameter: LogParameter) -> String { "Subir \(name(parameter).lowercased())" }
     public static func decrease(_ parameter: LogParameter) -> String { "Bajar \(name(parameter).lowercased())" }
 
-    /// «62,5 kilos»: el peso con su unidad, que en la tarjeta dice la etiqueta «Peso (kg)».
-    public static func value(_ parameter: LogParameter, _ text: String, hasError: Bool) -> String {
-        value(parameter == .weight ? "\(text) kilos" : text, hasError: hasError)
+    /// «62,5 kilos»: el peso con su unidad entera.
+    public static func weight(_ text: String, hasError: Bool) -> String {
+        value("\(text) kilos", hasError: hasError)
     }
+
+    /// La nota fija; sin ella, lo que se lee es `WorkoutText.addNote`.
+    public static let note = "Nota"
 
     static func value(_ text: String, hasError: Bool) -> String {
         hasError ? "\(text), con error" : text
@@ -33,11 +35,12 @@ public enum CardAccessibilityText {
 
     public static func seriesLabel(_ index: Int) -> String { "Serie \(index + 1)" }
 
-    public static func seriesValue(_ reps: Int?, target: Int, hasError: Bool) -> String {
+    /// `previous`: las reps de la vez anterior, «antes 9» (`TodayText.previousReps`).
+    public static func seriesValue(_ reps: Int?, target: Int, previous: String? = nil, hasError: Bool) -> String {
         let text = reps.map { reps in
             let count = reps == 1 ? "1 repetición" : "\(reps) repeticiones"
             return "\(count), \(RepOutcome(reps: reps, target: target).meetsTarget ? "objetivo cumplido" : "por debajo del objetivo")"
         } ?? "Sin completar"
-        return value(text, hasError: hasError)
+        return value([text, previous].compactMap(\.self).joined(separator: ", "), hasError: hasError)
     }
 }
