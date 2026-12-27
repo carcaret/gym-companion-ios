@@ -3,8 +3,8 @@ import SwiftUI
 import ViewModels
 
 /// La raíz: las pestañas, cada una con su pila de navegación y el indicador de sincronización en la
-/// barra, y las pantallas que se empujan desde cualquiera de ellas (`AppRoute`). Ajustes no es una pestaña: es una hoja que abre el indicador
-/// (decisión del usuario, 2026-10-26).
+/// barra, y las pantallas que se empujan desde cualquiera de ellas (`AppRoute`). Ajustes no es una
+/// pestaña: es una hoja que abre el indicador (decisión del usuario, 2026-10-26).
 struct RootView: View {
     let root: CompositionRoot
     @Bindable var navigation: NavigationModel
