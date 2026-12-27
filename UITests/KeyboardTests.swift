@@ -37,8 +37,11 @@ final class KeyboardTests: XCTestCase {
     @MainActor
     func testTocarFueraEnUnaLista() {
         let app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.catalog)
+        // En una pantalla empujada iOS esconde el buscador: sale al tirar de la lista.
+        XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 20))
+        app.collectionViews.firstMatch.swipeDown()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.appears(timeout: 20))
+        XCTAssertTrue(search.appears(timeout: 10))
         search.tap()
         XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 5), "No se abrió el teclado")
         // La cabecera de la sección, la escriba iOS en mayúsculas o no.

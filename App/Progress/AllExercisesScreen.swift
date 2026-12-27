@@ -37,7 +37,8 @@ struct AllExercisesScreen: View {
             }
             .padding(.vertical, 12)
         }
-        .searchable(text: $model.query, prompt: FormText.searchExercise)
+        // Siempre a la vista: en una pantalla empujada iOS lo esconde hasta tirar de la lista.
+        .searchable(text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: FormText.searchExercise)
         .navigationTitle(ProgressText.allExercises)
         .keyboardDismissal()
     }
