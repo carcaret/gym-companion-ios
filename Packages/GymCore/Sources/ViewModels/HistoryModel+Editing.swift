@@ -84,7 +84,7 @@ extension HistoryModel {
     }
 
     public func adjust(_ parameter: LogParameter, direction: Int, at index: Int) {
-        edit(index) { $0.step(parameter, direction: direction) }
+        edit(index) { editing.step(parameter, direction: direction, of: &$0, at: index) }
     }
 
     public func set(_ parameter: LogParameter, text: String, at index: Int) {
@@ -108,8 +108,12 @@ extension HistoryModel {
         editing.focus(series, at: index)
     }
 
-    public func chooseRep(_ value: Int, series: Int, at index: Int) {
-        edit(index) { $0.setRep(at: series, to: value) }
+    public func duplicateSeries(_ series: Int, at index: Int) {
+        edit(index) { editing.duplicateSeries(series, of: &$0, at: index) }
+    }
+
+    public func removeSeries(_ series: Int, at index: Int) {
+        edit(index) { editing.removeSeries(series, of: &$0, at: index) }
     }
 
     func endEditing() {

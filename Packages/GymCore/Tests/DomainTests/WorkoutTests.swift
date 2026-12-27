@@ -199,32 +199,32 @@ struct AdjustWeightTests {
     @Test("incrementa peso en +delta")
     func increments() {
         var log = makeLog(weight: 50)
-        log.adjust(.weight, by: 2.5)
+        log.adjustWeight(by: 2.5)
         #expect(log.weight == 52.5)
     }
 
     @Test("decrementa peso en -delta")
     func decrements() {
         var log = makeLog(weight: 50)
-        log.adjust(.weight, by: -2.5)
+        log.adjustWeight(by: -2.5)
         #expect(log.weight == 47.5)
     }
 
     @Test("peso no baja de 0 (clamp)")
     func clamps() {
         var log = makeLog(weight: 1)
-        log.adjust(.weight, by: -5)
+        log.adjustWeight(by: -5)
         #expect(log.weight == 0)
     }
 
     @Test("redondea a 1 decimal (evita floating point)")
     func rounds() {
         var log = makeLog(weight: 50)
-        log.adjust(.weight, by: 2.5)
-        log.adjust(.weight, by: 2.5)
+        log.adjustWeight(by: 2.5)
+        log.adjustWeight(by: 2.5)
         #expect(log.weight == 55)
         var log2 = makeLog(weight: 0.1)
-        log2.adjust(.weight, by: 0.2)
+        log2.adjustWeight(by: 0.2)
         #expect(log2.weight == 0.3)
     }
 }
@@ -252,117 +252,113 @@ struct WeightStepTests {
     }
 }
 
+// Las series ya no se cuentan con un −/+: se duplican y se quitan manteniendo pulsada su casilla
+// (decisión del usuario, 2026-12-27). Los tests de la PWA pasan a esas dos acciones, sobre la última.
 @Suite("adjustParam — series")
 struct AdjustSeriesTests {
     @Test("incrementa series en +1")
     func increments() {
         var log = makeLog(series: 3)
-        log.adjust(.series, by: 1)
+        log.duplicateSeries(at: 2)
         #expect(log.series == 4)
     }
 
     @Test("decrementa series en -1")
     func decrements() {
         var log = makeLog(series: 3)
-        log.adjust(.series, by: -1)
+        log.removeSeries(at: 2)
         #expect(log.series == 2)
     }
 
     @Test("series no baja de 1")
     func clamps() {
         var log = makeLog(series: 1)
-        log.adjust(.series, by: -1)
+        log.removeSeries(at: 0)
         #expect(log.series == 1)
     }
 
+    // En la PWA, la nueva traía el objetivo; ahora, las reps de la que se duplica.
     @Test("al incrementar, añade reps.expected a reps.actual")
     func appends() {
         var log = makeLog(series: 2, expected: 10, actual: [10, 8])
-        log.adjust(.series, by: 1)
-        #expect(log.actualReps == [10, 8, 10])
+        log.duplicateSeries(at: 1)
+        #expect(log.actualReps == [10, 8, 8])
     }
 
     @Test("al decrementar, elimina último de reps.actual")
     func removesLast() {
         var log = makeLog(series: 3, actual: [10, 8, 9])
-        log.adjust(.series, by: -1)
+        log.removeSeries(at: 2)
         #expect(log.actualReps == [10, 8])
     }
 }
 
+// El objetivo ya no tiene control (decisión del usuario, 2026-12-27): los tests de la PWA que lo
+// ajustaban están en docs/pwa-tests-no-aplican.tsv. Quedan los que miran qué pasa con las reps al
+// cambiar otra cosa.
 @Suite("adjustParam — repsExpected")
 struct AdjustTargetRepsTests {
-    @Test("incrementa reps esperadas en +1")
-    func increments() {
-        var log = makeLog(expected: 10)
-        log.adjust(.targetReps, by: 1)
-        #expect(log.targetReps == 11)
-    }
-
-    @Test("decrementa reps esperadas en -1")
-    func decrements() {
-        var log = makeLog(expected: 10)
-        log.adjust(.targetReps, by: -1)
-        #expect(log.targetReps == 9)
-    }
-
-    @Test("reps esperadas no bajan de 1")
-    func clamps() {
-        var log = makeLog(expected: 1)
-        log.adjust(.targetReps, by: -1)
-        #expect(log.targetReps == 1)
-    }
-
-    @Test("sincroniza todas las reps actuales al nuevo expected (actuales con valores)")
-    func syncsUp() {
-        var log = makeLog(series: 3, expected: 11, actual: [11, 11, 9])
-        log.adjust(.targetReps, by: 1)
-        #expect(log.targetReps == 12)
-        #expect(log.actualReps == [12, 12, 12])
-    }
-
-    @Test("sincroniza todas las reps actuales al bajar expected")
-    func syncsDown() {
-        var log = makeLog(series: 3, expected: 11, actual: [11, 11, 9])
-        log.adjust(.targetReps, by: -3)
-        #expect(log.targetReps == 8)
-        #expect(log.actualReps == [8, 8, 8])
-    }
-
-    @Test("sincroniza reps actuales que eran null")
-    func syncsNulls() {
-        var log = makeLog(series: 3, expected: 10, actual: [nil, nil, nil])
-        log.adjust(.targetReps, by: 1)
-        #expect(log.actualReps == [11, 11, 11])
-    }
-
-    @Test("sincroniza reps actuales mixtas (con valores y nulls)")
-    func syncsMixed() {
-        var log = makeLog(series: 3, expected: 10, actual: [10, nil, 8])
-        log.adjust(.targetReps, by: 2)
-        #expect(log.actualReps == [12, 12, 12])
-    }
-
-    @Test("al llegar al clamp (1), reps actuales también se ponen a 1")
-    func clampSyncs() {
-        var log = makeLog(series: 3, expected: 1, actual: [1, 1, 1])
-        log.adjust(.targetReps, by: -1)
-        #expect(log.targetReps == 1)
-        #expect(log.actualReps == [1, 1, 1])
-    }
-
     @Test("cambiar weight NO toca reps.actual")
     func weightKeepsReps() {
         var log = makeLog(weight: 50, series: 3, expected: 10, actual: [11, 9, 10])
-        log.adjust(.weight, by: 5)
+        log.adjustWeight(by: 5)
         #expect(log.actualReps == [11, 9, 10])
     }
 
+    // Duplicando la última, que es como se añade ahora una serie (2026-12-27).
     @Test("cambiar series NO sincroniza reps.actual al expected (añade reps.expected)")
     func seriesKeepsReps() {
         var log = makeLog(series: 3, expected: 10, actual: [11, 9, 10])
-        log.adjust(.series, by: 1)
+        log.duplicateSeries(at: 2)
         #expect(log.actualReps == [11, 9, 10, 10])
+    }
+}
+
+@Suite("Un paso del − / + en una serie")
+struct StepRepsTests {
+    @Test("sube y baja una rep, y el objetivo sigue a la mejor serie")
+    func steps() {
+        var log = makeLog(series: 3, expected: 10, actual: [10, 8, 9])
+        log.step(.reps(series: 0), direction: 1)
+        #expect(log.actualReps == [11, 8, 9])
+        #expect(log.targetReps == 11)
+        log.step(.reps(series: 1), direction: -1)
+        #expect(log.actualReps == [11, 7, 9])
+    }
+
+    @Test("bajar a 0 quita la serie")
+    func toZero() {
+        var log = makeLog(series: 3, expected: 10, actual: [10, 1, 9])
+        log.step(.reps(series: 1), direction: -1)
+        #expect(log.actualReps == [10, 9])
+        #expect(log.series == 2)
+    }
+
+    @Test("una serie que ya está a 0, también; con el +, sube")
+    func fromZero() {
+        var log = makeLog(series: 2, expected: 10, actual: [10, 0])
+        var up = log
+        log.step(.reps(series: 1), direction: -1)
+        #expect(log.actualReps == [10])
+        up.step(.reps(series: 1), direction: 1)
+        #expect(up.actualReps == [10, 1])
+    }
+
+    @Test("la única se queda a 0")
+    func last() {
+        var log = makeLog(series: 1, expected: 1, actual: [1])
+        log.step(.reps(series: 0), direction: -1)
+        #expect(log.series == 1)
+        #expect(log.actualReps == [0])
+    }
+
+    @Test("una serie que no existe no cambia nada")
+    func outOfRange() {
+        var log = makeLog(series: 2, actual: [10, 8])
+        let before = log
+        log.step(.reps(series: 2), direction: 1)
+        log.step(.reps(series: 2), direction: -1)
+        #expect(log == before)
     }
 }
 
@@ -481,69 +477,77 @@ struct TargetFollowsMaxTests {
     }
 }
 
+// La regla es la de `record(beating:)`: más peso que nunca, o más reps totales con el peso más alto.
+// En la PWA eran dos, volumen y 1RM estimado. Los ocho tests se adaptan, sin quitar ninguno
+// (aprobado por el usuario, 2026-12-27).
 @Suite("detectRecords")
 struct DetectRecordsTests {
     private func historyEntry(_ weight: Double, _ series: Int, _ actual: [Int?], date: LocalDate = "2026-03-01") -> Session {
         makeSession(date, completed: true, logs: [makeLog("press_banca", weight: weight, series: series, expected: 10, actual: actual)])
     }
 
-    @Test("detecta nuevo PR de volumen cuando supera máximo histórico")
-    func volumeRecord() {
-        let previous = [historyEntry(50, 3, [10, 10, 10])]
-        let log = makeLog("press_banca", weight: 60, series: 3, actual: [10, 10, 10])
-        #expect(log.records(against: previous).isVolumeRecord)
+    /// El récord de `log` frente a la mejor marca de `history`.
+    private func record(_ log: ExerciseLog, against history: [Session]) -> RecordKind? {
+        log.record(beating: history.personalBest(of: log.exerciseID))
     }
 
+    // Más reps totales con el mismo peso: es lo que queda del récord de volumen (2026-12-27).
+    @Test("detecta nuevo PR de volumen cuando supera máximo histórico")
+    func volumeRecord() {
+        let previous = [historyEntry(60, 3, [10, 10, 9])]
+        let log = makeLog("press_banca", weight: 60, series: 3, actual: [10, 10, 10])
+        #expect(record(log, against: previous) == .reps)
+    }
+
+    // Más peso que nunca: es lo que queda del récord de e1RM (2026-12-27).
     @Test("detecta nuevo PR de e1RM cuando supera máximo histórico")
     func e1rmRecord() {
         let previous = [historyEntry(80, 3, [6, 6, 6])]
         let log = makeLog("press_banca", weight: 100, series: 3, actual: [6, 6, 6])
-        #expect(log.records(against: previous).isE1RMRecord)
+        #expect(record(log, against: previous) == .weight)
     }
 
+    // Con la regla nueva (2026-12-27).
     @Test("NO detecta PR si ninguna rep está completada (todas null)")
     func noRepsNoRecord() {
         let previous = [historyEntry(50, 3, [10, 10, 10])]
-        let records = makeLog("press_banca", weight: 100, series: 3, actual: [nil, nil, nil]).records(against: previous)
-        #expect(!records.isVolumeRecord)
-        #expect(!records.isE1RMRecord)
+        #expect(record(makeLog("press_banca", weight: 100, series: 3, actual: [nil, nil, nil]), against: previous) == nil)
     }
 
+    // Con la regla nueva y una sesión previa, que sin ella nunca hay récord (2026-12-27).
     @Test("NO detecta PR si volumen/e1RM es 0")
     func zeroNoRecord() {
-        let records = makeLog("press_banca", weight: 0, series: 3, actual: [nil, nil, nil]).records(against: [])
-        #expect(!records.isVolumeRecord)
-        #expect(!records.isE1RMRecord)
+        let previous = [historyEntry(0, 3, [10, 10, 10])]
+        #expect(record(makeLog("press_banca", weight: 0, series: 3, actual: [nil, nil, nil]), against: previous) == nil)
+        #expect(record(makeLog("press_banca", weight: 5, series: 3, actual: [0, 0, 0]), against: previous) == nil)
     }
 
+    // Con la regla nueva (2026-12-27).
     @Test("NO detecta PR si es igual al máximo (solo si supera estrictamente)")
     func equalNoRecord() {
         let previous = [historyEntry(50, 3, [10, 10, 10])]
-        let records = makeLog("press_banca", weight: 50, series: 3, actual: [10, 10, 10]).records(against: previous)
-        #expect(!records.isVolumeRecord)
-        #expect(!records.isE1RMRecord)
+        #expect(record(makeLog("press_banca", weight: 50, series: 3, actual: [10, 10, 10]), against: previous) == nil)
     }
 
+    // Al revés que en la PWA: la primera vez no hay nada que batir (decisión del usuario, 2026-12-27).
     @Test("sin historial previo y volumen > 0 → sí es PR (primer registro)")
     func firstRecord() {
-        let records = makeLog("press_banca", weight: 50, series: 3, actual: [10, 10, 10]).records(against: [])
-        #expect(records.isVolumeRecord)
-        #expect(records.isE1RMRecord)
+        #expect(record(makeLog("press_banca", weight: 50, series: 3, actual: [10, 10, 10]), against: []) == nil)
     }
 
+    // Sin peso, el récord son las reps totales (2026-12-27).
     @Test("ejercicio con peso 0 (bodyweight): puede tener PR de volumen pero no de e1RM")
     func bodyweight() {
         let previous = [historyEntry(0, 3, [10, 10, 10])]
-        let records = makeLog("press_banca", weight: 0, series: 4, actual: [10, 10, 10, 10]).records(against: previous)
-        #expect(records.isVolumeRecord)
-        #expect(!records.isE1RMRecord)
+        #expect(record(makeLog("press_banca", weight: 0, series: 4, actual: [10, 10, 10, 10]), against: previous) == .reps)
     }
 
+    // Con una sesión previa del mismo ejercicio, que sin ella nunca hay récord (2026-12-27).
     @Test("excluye correctamente otros ejercicios del historial")
     func otherExercises() {
         let other = makeSession("2026-03-01", completed: true, logs: [makeLog("sentadilla", weight: 200, series: 5, expected: 5, actual: [5, 5, 5, 5, 5])])
         let log = makeLog("press_banca", weight: 50, series: 3, actual: [10, 10, 10])
-        #expect(log.records(against: [other]).isVolumeRecord)
+        #expect(record(log, against: [other, historyEntry(45, 3, [10, 10, 10], date: "2026-03-02")]) == .weight)
     }
 }
 
@@ -659,41 +663,26 @@ struct AdjustEdgeCaseTests {
     @Test("delta 0 en weight no cambia nada")
     func zeroWeight() {
         var log = makeLog(weight: 50)
-        log.adjust(.weight, by: 0)
+        log.adjustWeight(by: 0)
         #expect(log.weight == 50)
     }
 
-    @Test("delta 0 en series no cambia nada")
-    func zeroSeries() {
-        var log = makeLog(series: 3, actual: [10, 8, 9])
-        log.adjust(.series, by: 0)
-        #expect(log.series == 3)
-        #expect(log.actualReps == [10, 8, 9])
-    }
-
+    // Quitar y duplicar la última (2026-12-27): la nueva trae las reps de la que se duplica.
     @Test("decrementar y volver a incrementar series → nuevo slot usa reps.expected actual")
     func downUp() {
         var log = makeLog(series: 3, expected: 12, actual: [12, 12, 12])
-        log.adjust(.series, by: -1)
-        log.adjust(.series, by: 1)
+        log.removeSeries(at: 2)
+        log.duplicateSeries(at: 1)
         #expect(log.actualReps[2] == 12)
     }
 
+    // Quitar rellena con vacías las que faltaban (2026-12-27); en la PWA la lista seguía vacía.
     @Test("bajar series con reps.actual vacío no falla")
     func decrementEmpty() {
-        // En JS `pop()` de una lista vacía no hace nada; en Swift, `removeLast()` se cuelga.
         var log = makeLog(series: 3, actual: [])
-        log.adjust(.series, by: -1)
+        log.removeSeries(at: 2)
         #expect(log.series == 2)
-        #expect(log.actualReps == [])
-    }
-
-    @Test("sincronizar repsExpected con 1 sola serie")
-    func singleSeries() {
-        var log = makeLog(series: 1, expected: 8, actual: [6])
-        log.adjust(.targetReps, by: 1)
-        #expect(log.targetReps == 9)
-        #expect(log.actualReps == [9])
+        #expect(log.actualReps == [nil, nil])
     }
 }
 

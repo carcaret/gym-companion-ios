@@ -98,6 +98,12 @@ extension Collection where Element == Session {
         return Array(sessions.prefix(limit))
     }
 
+    /// La última sesión terminada de antes de `day` en la que se hizo el ejercicio (sin saltarlo): con la
+    /// que se compara cada serie. `nil` si no la hay.
+    public func previousSession(of exercise: ExerciseID, before day: LocalDate) -> ExerciseSession? {
+        filter { $0.date < day }.lastSessions(for: exercise, limit: 1).first
+    }
+
     /// Las últimas `weeks` semanas hasta la de `anchor`, de la más antigua a la actual, cada una
     /// con su sesión terminada de mayor volumen del ejercicio (a igualdad, la más reciente).
     public func weeklyBuckets(

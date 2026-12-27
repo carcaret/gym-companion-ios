@@ -11,6 +11,11 @@ extension RoutinesDemoScreen: DemoScreen {
         case .resume:
             await WorkoutDemoScreen.workout.open(in: root)
             root.today.leaveWorkout()
+        case .empty:
+            guard var data = root.model.data else { return }
+            data.routines[0].exerciseIDs = []
+            await root.model.update(data)
+            root.today.select("DIA1")
         }
     }
 }

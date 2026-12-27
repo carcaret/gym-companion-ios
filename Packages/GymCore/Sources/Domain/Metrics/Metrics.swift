@@ -58,35 +58,4 @@ extension ExerciseLog {
     public var totalReps: Int {
         actualReps.compactMap { $0 }.reduce(0, +)
     }
-
-    /// ¿Bate esta sesión los máximos de volumen y de 1RM estimado de `history`? Hace falta alguna
-    /// serie rellenada y superarlos estrictamente.
-    public func records(against history: some Collection<Session>) -> Records {
-        let previous = history.maxMetrics(for: exerciseID)
-        let hasReps = actualReps.contains { $0 != nil }
-        return Records(
-            isVolumeRecord: hasReps && volume > 0 && volume > previous.volume,
-            isE1RMRecord: hasReps && estimatedOneRepMax > 0 && estimatedOneRepMax > previous.estimatedOneRepMax
-        )
-    }
-}
-
-public struct Records: Hashable, Sendable {
-    public let isVolumeRecord: Bool
-    public let isE1RMRecord: Bool
-}
-
-/// Máximos históricos de un ejercicio.
-public struct MaxMetrics: Hashable, Sendable {
-    public let volume: Double
-    public let estimatedOneRepMax: Double
-}
-
-extension Collection where Element == Session {
-    /// Máximos de volumen y de 1RM estimado de un ejercicio, sin contar las sesiones saltadas.
-    public func maxMetrics(for exercise: ExerciseID) -> MaxMetrics {
-        let logs = flatMap(\.logs).filter { $0.exerciseID == exercise && !$0.skipped }
-        return MaxMetrics(volume: logs.map(\.volume).max() ?? 0,
-                          estimatedOneRepMax: logs.map(\.estimatedOneRepMax).max() ?? 0)
-    }
 }

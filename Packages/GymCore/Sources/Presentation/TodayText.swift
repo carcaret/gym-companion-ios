@@ -1,30 +1,17 @@
 import Domain
 
-/// Los textos de la pestaña Rutinas. Salen de la PWA (`views/hoy.js`), con los cambios que anota cada
+/// Los textos de la pestaña Entrenar. Salen de la PWA (`views/hoy.js`), con los cambios que anota cada
 /// uno.
 public enum TodayText {
     /// La pestaña (rediseño, 2026-12-27; antes, «Rutinas»).
     public static let tab = "Entrenar"
-    // Títulos
-    public static let selectorTitle = "Rutinas"
-    // La vista previa y el entreno en curso llevan de título el nombre de la rutina y
-    // debajo, de subtítulo, en qué punto está (decisión del usuario, 2026-10-27; la PWA ponía
-    // «Rutina de …» y «Entreno …»).
-    public static let previewStatus = "Vista previa"
-    /// La vista previa de una rutina sin ejercicios, la primera vez (repaso de la HIG, 2026-10-28).
+    /// Una rutina sin ejercicios, la primera vez (repaso de la HIG, 2026-10-28).
     public static let emptyRoutineTitle = "Empieza el entreno y añade ejercicios"
     public static let emptyRoutineMessage = "Lo que añadas se queda en la rutina para la próxima vez."
     /// El subtítulo de la barra en el entreno en curso (el `.workout-status` de la PWA).
     public static let inProgress = "En curso"
     /// Junto a «En curso» cuando el entreno ya tiene un récord.
     public static let record = "récord"
-
-    /// "3 ejercicios · Press Banca, Curl Bíceps, Remo…" (los tres primeros); vacía, "Sin ejercicios".
-    public static func routineSummary(_ names: [String]) -> String {
-        guard !names.isEmpty else { return Plural.noExercises }
-        let preview = names.prefix(3).joined(separator: ", ") + (names.count > 3 ? "…" : "")
-        return "\(Plural.exercises(names.count)) · \(preview)"
-    }
 
     // La cabecera del día (rediseño, 2026-12-27)
     public static let dueToday = "Te toca hoy"
@@ -34,10 +21,34 @@ public enum TodayText {
     public static func contents(exercises: Int, series: Int) -> String {
         exercises == 0 ? Plural.noExercises : "\(Plural.exercises(exercises)) · \(Plural.series(series))"
     }
+
+    // La lista de lo que toca
+    public static let planTitle = "Lo que toca"
+    /// Junto al título: respecto a qué es la etiqueta de cada ejercicio.
+    public static let planDetail = "respecto al objetivo"
     /// La etiqueta de un ejercicio, respecto al objetivo: "+3 reps", lo que falta, o "Sube" si ya se
     /// cumplió (`repsToTarget`, 0).
     public static func targetTag(repsToTarget reps: Int) -> String {
         reps > 0 ? "+\(Plural.reps(reps))" : "Sube"
+    }
+
+    /// Un ejercicio de la lista en una frase, para VoiceOver: "Press Banca, 60 kilos, 10, 10, 8, faltan 2
+    /// repeticiones". Dice lo mismo que la etiqueta, y lo que se ve como «—».
+    public static func spokenExercise(_ name: String, log: ExerciseLog, repsToTarget: Int?) -> String {
+        var parts = [name]
+        if log.weight > 0 { parts.append(log.weight == 1 ? "1 kilo" : "\(LogText.kilograms(log.weight)) kilos") }
+        if log.seriesReps.contains(where: { $0 != nil }) {
+            parts += log.seriesReps.map { $0.map(String.init) ?? "sin completar" }
+        } else {
+            parts.append("\(Plural.series(log.series)) sin completar")
+        }
+        switch repsToTarget {
+        case nil: break
+        case 0: parts.append("objetivo cumplido, toca subir")
+        case 1: parts.append("falta 1 repetición")
+        case let reps?: parts.append("faltan \(reps) repeticiones")
+        }
+        return parts.joined(separator: ", ")
     }
 
     public static func pendingSwapNote(to: String, from: String) -> String {
@@ -69,7 +80,7 @@ public enum TodayText {
     public static let e1rmRecord = "e1RM"
 
     // Botones
-    public static let start = "Iniciar entreno"
+    public static let start = "Empezar"
     /// Volver al entreno en curso desde Entrenar.
     public static let resume = "Seguir con el entreno"
     public static let finish = "Finalizar entreno"

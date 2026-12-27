@@ -5,7 +5,7 @@ import ViewModels
 
 /// La lista del catálogo (`AppRoute.catalog`) por grupos, con buscador, y el editor de cada ejercicio. Una `List` de
 /// iOS con sus filas y sus secciones (cada una con su número de ejercicios), con los colores de la
-/// app, como Gráficas y Ajustes; antes eran las filas tarjeta de la PWA (2026-10-27).
+/// app, como Ajustes; antes eran las filas tarjeta de la PWA (2026-10-27).
 struct CatalogScreen: View {
     @Environment(\.look) private var look
     @Bindable var model: CatalogModel

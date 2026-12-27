@@ -1,6 +1,12 @@
 /// El entreno del día sobre todos los datos: lo que cambia en el historial, la rutina y los
 /// cambios pendientes al empezar, añadir, quitar, reordenar y terminar. (`views/hoy.js` de la PWA.)
 extension TrainingData {
+    /// Los ejercicios con los que empezaría `routine` el día `day` (`startWorkout`): los suyos, con el
+    /// cambio pendiente de esa semana ya hecho.
+    public func plannedExercises(of routine: RoutineID, on day: LocalDate) -> [ExerciseID] {
+        PendingSwap.consume(pendingSwaps[routine], in: routines.routine(routine)?.exerciseIDs ?? [], weekStart: day.weekStart).exerciseIDs
+    }
+
     /// Empieza `routine` el día `day`: consume el cambio pendiente de la semana, planifica cada
     /// ejercicio con su mejor semilla reciente y sustituye el entreno de ese día, si lo había.
     public mutating func startWorkout(routine: RoutineID, on day: LocalDate) {
