@@ -83,18 +83,10 @@ struct RootView: View {
     }
 
     private func stack(_ tab: AppTab, @ViewBuilder _ content: () -> some View) -> some View {
-        navigationStack(tab) { content().syncToolbar() }
-    }
-
-    /// Con una acción de la pantalla de entrada a la izquierda de la nube.
-    private func stack(_ tab: AppTab, @ViewBuilder _ content: () -> some View, @ViewBuilder action: () -> some View) -> some View {
-        navigationStack(tab) { content().syncToolbar(action: action) }
-    }
-
-    private func navigationStack(_ tab: AppTab, @ViewBuilder _ content: () -> some View) -> some View {
         NavigationStack(path: Binding(get: { navigation.path(of: tab) }, set: { navigation.setPath($0, of: tab) })) {
             // Título pequeño en toda la app (decisión del usuario, 2026-10-28): lo empujado lo hereda.
             content()
+                .syncToolbar()
                 .navigationBarTitleDisplayMode(.inline)
                 .screenBackground()
                 .navigationDestination(for: AppRoute.self) { route in

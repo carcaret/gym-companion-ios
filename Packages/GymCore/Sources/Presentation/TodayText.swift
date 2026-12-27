@@ -8,9 +8,7 @@ public enum TodayText {
     /// Una rutina sin ejercicios, la primera vez (repaso de la HIG, 2026-10-28).
     public static let emptyRoutineTitle = "Empieza el entreno y añade ejercicios"
     public static let emptyRoutineMessage = "Lo que añadas se queda en la rutina para la próxima vez."
-    /// El subtítulo de la barra en el entreno en curso (el `.workout-status` de la PWA).
-    public static let inProgress = "En curso"
-    /// Junto a «En curso» cuando el entreno ya tiene un récord.
+    /// En la cabecera del entreno cuando el entreno ya tiene un récord.
     public static let record = "récord"
 
     // La cabecera del día (rediseño, 2026-12-27)
@@ -56,10 +54,6 @@ public enum TodayText {
     }
 
     // Tarjetas
-    public static let weightLabel = "Peso (kg)"
-    public static let seriesLabel = "Series"
-    public static let targetRepsLabel = "Reps obj."
-    public static let seriesSectionLabel = "Reps por serie"
     public static func seriesLabel(_ index: Int) -> String { "S\(index + 1)" }
     /// Debajo de cada serie, sus reps en la sesión anterior: "antes 9", o "nueva" si no la tenía.
     public static func previousReps(at index: Int, in previous: ExerciseLog?) -> String {
@@ -76,15 +70,12 @@ public enum TodayText {
     public static let swapLabel = "Cambiar por otro"
     public static func skipLabel(skipped: Bool) -> String { skipped ? "Reactivar" : "Saltar" }
     public static func removeLabel(oneOff: Bool) -> String { oneOff ? "Quitar" : "Quitar de rutina" }
-    public static let volumeRecord = "Volumen"
-    public static let e1rmRecord = "e1RM"
 
     // Botones
     public static let start = "Empezar"
     /// Volver al entreno en curso desde Entrenar.
     public static let resume = "Seguir con el entreno"
-    public static let finish = "Finalizar entreno"
-    /// El globo que confirma «Finalizar entreno» (decisión del usuario, 2026-10-31).
+    /// El globo que confirma «Terminar» (decisión del usuario, 2026-10-31).
     public static let finishTitle = "¿Finalizar el entreno?"
     public static let finishConfirm = "Finalizar"
     public static let addExercise = "Añadir ejercicio"
