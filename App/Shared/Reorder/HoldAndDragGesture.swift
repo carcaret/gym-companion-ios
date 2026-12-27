@@ -5,6 +5,8 @@ import UIKit
 /// botones de la fila pero no con desplazar ni deslizar (si gana uno, el otro no empieza). `onMove`
 /// de SwiftUI no avisa de cuándo empieza el arrastre, solo al soltar.
 struct HoldAndDragGesture: UIGestureRecognizerRepresentable {
+    /// Donde no empieza: lo que ya hace algo al mantenerlo pulsado.
+    let excluded: HoldAreas
     /// Las alturas, en la pantalla (`.global`).
     let began: (CGFloat) -> Void
     let moved: (CGFloat) -> Void
@@ -13,12 +15,22 @@ struct HoldAndDragGesture: UIGestureRecognizerRepresentable {
     let cancelled: () -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        private let excluded: HoldAreas
+
+        init(excluded: HoldAreas) {
+            self.excluded = excluded
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            !excluded.contains(touch.location(in: nil))
+        }
+
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             !(other is UIPanGestureRecognizer)
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(excluded: excluded) }
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let recognizer = UILongPressGestureRecognizer()

@@ -2,8 +2,8 @@ import Domain
 import Presentation
 
 /// Una tarjeta de ejercicio ya calculada, la misma en Hoy (vista previa y entreno) y en el detalle
-/// del Historial (`buildExerciseCardBodyHtml` de la PWA): título y resumen, peso, series y objetivo,
-/// una celda por serie, los chips de la serie enfocada y la tira de últimas sesiones.
+/// del Historial (`buildExerciseCardBodyHtml` de la PWA): título y resumen, la nota, el peso, una casilla
+/// por serie y la tira de últimas sesiones.
 public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public enum SeriesState: Hashable, Sendable {
         /// Llegó al objetivo.
@@ -14,30 +14,13 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     }
 
     public struct SeriesCell: Hashable, Sendable {
-        public let label: String
         public let text: String
         public let value: Int?
+        /// "antes 9", o "nueva" si la última vez no se hizo.
+        public let previous: String
         public let state: SeriesState
         public let isFocused: Bool
         public let hasError: Bool
-    }
-
-    public enum ChipRelation: Hashable, Sendable {
-        case below, atTarget, above
-
-        init(_ outcome: RepOutcome) {
-            switch outcome {
-            case .below: self = .below
-            case .atTarget: self = .atTarget
-            case .above: self = .above
-            }
-        }
-    }
-
-    public struct Chip: Hashable, Sendable {
-        public let value: Int
-        public let isCurrent: Bool
-        public let relation: ChipRelation
     }
 
     public var id: ExerciseID { exerciseID }
@@ -45,17 +28,13 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public let title: String
     public let subtitle: String
     public let isOpen: Bool
-    /// Sin edición (vista previa) todo es de solo lectura: sin −/+, sin campos y sin chips.
+    /// Sin edición (vista previa) todo es de solo lectura: sin − / + ni campos.
     public let isEditable: Bool
     public let weight: Double
-    public let series: Int
+    public var series: Int { cells.count }
     public let targetReps: Int
     public let cells: [SeriesCell]
-    /// Los chips de la serie enfocada.
-    public let chips: [Chip]
     public let strip: HistoryStripContent?
-    public let isVolumeRecord: Bool
-    public let isE1RMRecord: Bool
     public let isSkipped: Bool
     public let isOneOff: Bool
     public let skipLabel: String
@@ -65,29 +44,27 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     /// En el editor del Historial: hay cambios sin guardar (el resumen sale en dorado).
     public let isDirty: Bool
 
-    public var hasRecord: Bool { isVolumeRecord || isE1RMRecord }
+    /// Bate la mejor marca de antes: una sola insignia (decisión del usuario, 2026-12-27).
+    public let hasRecord: Bool
+    public let group: MuscleGroup?
+    /// El color del día de su sesión; sin sesión (la vista previa), ninguno.
+    public let day: RoutineTint?
+    /// La nota fija del ejercicio (`Exercise.note`).
+    public let note: String?
+    /// Sobre lo que actúa el − / +: el peso, o la serie elegida.
+    public let selected: LogParameter
+    /// Queda más de una serie.
+    public let canRemoveSeries: Bool
+    /// "Antes, 4 series", si la última vez no fueron las mismas.
+    public let previousSeries: String?
 
-    /// Una fila de peso, series u objetivo, con su −/+ o su campo.
-    public struct ParameterRow: Hashable, Sendable {
-        public let parameter: LogParameter
-        public let label: String
-        public let value: String
-        /// Se teclea con decimales (el peso).
-        public let isDecimal: Bool
-        public let hasError: Bool
-    }
+    /// Con lo que empieza `subtitle`, si hay peso: "60 kg".
+    public var summaryWeight: String? { weight > 0 ? LogText.weight(weight) : nil }
+    /// El peso en grande, sin la unidad.
+    public var weightText: String { LogText.kilograms(weight) }
+    public var hasWeightError: Bool { errors.contains(.negativeWeight) }
 
-    /// Peso, series y objetivo, en ese orden.
-    public var parameters: [ParameterRow] {
-        [ParameterRow(parameter: .weight, label: TodayText.weightLabel, value: LogText.kilograms(weight), isDecimal: true,
-                      hasError: errors.contains(.negativeWeight)),
-         ParameterRow(parameter: .series, label: TodayText.seriesLabel, value: "\(series)", isDecimal: false,
-                      hasError: errors.contains(.invalidSeries)),
-         ParameterRow(parameter: .targetReps, label: TodayText.targetRepsLabel, value: "\(targetReps)", isDecimal: false,
-                      hasError: errors.contains(.invalidTargetReps))]
-    }
-
-    /// `anchor`: el día de la sesión (la tira la pone la última y los récords no la cuentan).
+    /// `anchor`: el día de la sesión (la tira la pone la última, y ni el récord ni «antes 9» la cuentan).
     init(log: ExerciseLog, data: TrainingData, isOpen: Bool, isEditable: Bool, anchor: LocalDate,
          focusedSeries: Int?, errors: [LogValidationError], showsRecords: Bool, isDirty: Bool = false) {
         exerciseID = log.exerciseID
@@ -96,27 +73,24 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
         self.isOpen = isOpen
         self.isEditable = isEditable
         weight = log.weight
-        series = log.series
         targetReps = log.targetReps
-        cells = (0..<max(0, log.series)).map { series in
-            let value = series < log.actualReps.count ? log.actualReps[series] : nil
+        let previous = data.history.previousSession(of: log.exerciseID, before: anchor)?.log
+        let focused = focusedSeries.flatMap { log.seriesReps.indices.contains($0) ? $0 : nil }
+        selected = focused.map { .reps(series: $0) } ?? .weight
+        cells = log.seriesReps.enumerated().map { series, value in
             let state: SeriesState = value.map { RepOutcome(reps: $0, target: log.targetReps).meetsTarget ? .done : .filled } ?? .empty
-            return SeriesCell(label: TodayText.seriesLabel(series), text: value.map(String.init) ?? LogText.emptyRep, value: value, state: state,
-                              isFocused: focusedSeries == series, hasError: errors.contains { $0.repIndex == series })
+            return SeriesCell(text: value.map(String.init) ?? LogText.emptyRep, value: value,
+                              previous: TodayText.previousReps(at: series, in: previous), state: state,
+                              isFocused: focused == series, hasError: errors.contains { $0.repIndex == series })
         }
-        if let focused = focusedSeries, focused < log.series {
-            let current = log.repsOrTarget[focused]
-            chips = RepChips.values(around: current).map { value in
-                Chip(value: value, isCurrent: value == current,
-                     relation: ChipRelation(RepOutcome(reps: value, target: log.targetReps)))
-            }
-        } else {
-            chips = []
-        }
+        canRemoveSeries = log.canRemoveSeries
+        previousSeries = previous.flatMap { TodayText.previousSeries($0.series, current: log.series) }
         strip = HistoryStrip.make(history: data.history, exercise: log.exerciseID, current: log, anchor: anchor)
-        let records = showsRecords ? log.records(against: data.history.filter { $0.date != anchor }) : nil
-        isVolumeRecord = records?.isVolumeRecord ?? false
-        isE1RMRecord = records?.isE1RMRecord ?? false
+        hasRecord = showsRecords && log.record(beating: data.history.personalBest(of: log.exerciseID, before: anchor)) != nil
+        let exercise = data.catalog[log.exerciseID]
+        group = exercise?.group
+        note = exercise?.note
+        day = data.history.session(on: anchor).flatMap { RoutineTint.of($0.routineID, in: data.routines.map(\.id)) }
         isSkipped = log.skipped
         isOneOff = log.oneOff
         skipLabel = TodayText.skipLabel(skipped: log.skipped)

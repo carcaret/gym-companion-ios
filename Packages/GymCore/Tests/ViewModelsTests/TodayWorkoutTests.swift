@@ -32,12 +32,13 @@ struct WorkoutFlowTests {
         #expect(today.model.activeCards[0].weight == initial + ExerciseLog.weightStep(for: initial))
     }
 
+    // Las series se duplican y se quitan, ya no se cuentan con un − / + (decisión del usuario, 2026-12-27).
     @Test("ajustar series (+1) añade nueva fila de rep")
     func addSeries() async {
         let today = await TodayHarness.make()
         await today.start()
         let initial = today.model.activeCards[0].cells.count
-        await today.model.adjust(.series, direction: 1, at: 0)
+        await today.model.duplicateSeries(2, at: 0)
         #expect(today.model.activeCards[0].cells.count == initial + 1)
     }
 
@@ -46,18 +47,19 @@ struct WorkoutFlowTests {
         let today = await TodayHarness.make()
         await today.start()
         let initial = today.model.activeCards[0].cells.count
-        await today.model.adjust(.series, direction: -1, at: 0)
+        await today.model.removeSeries(2, at: 0)
         #expect(today.model.activeCards[0].cells.count == initial - 1)
     }
 
+    // Tecleando, o con el − / +, en vez de con los chips (decisión del usuario, 2026-12-27).
     @Test("completar rep de serie 1 guarda el valor")
-    func chooseRep() async {
+    func typeRep() async {
         let today = await TodayHarness.make()
         await today.start()
         today.model.toggleCard("press_banca")
         today.model.focusSeries(0, at: 0)
-        #expect(today.model.activeCards[0].chips.map(\.value).contains(12))
-        await today.model.chooseRep(12, series: 0, at: 0)
+        #expect(today.model.activeCards[0].selected == .reps(series: 0))
+        await today.model.set(.reps(series: 0), text: "12", at: 0)
         #expect(today.model.activeCards[0].cells[0].text == "12")
         #expect(await today.savedToday?.logs[0].actualReps[0] == 12)
     }
@@ -150,7 +152,7 @@ struct WorkoutAccordionTests {
         let today = await TodayHarness.started()
         today.model.toggleCard("press_banca")
         today.model.focusSeries(0, at: 0)
-        await today.model.chooseRep(12, series: 0, at: 0)
+        await today.model.set(.reps(series: 0), text: "12", at: 0)
         #expect(openIndices(today) == [0])
     }
 
@@ -308,7 +310,7 @@ struct WorkoutSubtitleTests {
     func allMatch() async {
         let today = await TodayHarness.started()
         today.model.focusSeries(2, at: 0)
-        await today.model.chooseRep(10, series: 2, at: 0)
+        await today.model.set(.reps(series: 2), text: "10", at: 0)
         let subtitle = today.model.activeCards[0].subtitle
         // Sin «series×objetivo» y con todas las reps (aprobado por el usuario, 2026-10-31).
         #expect(subtitle == "60 kg · 10·10·10")
@@ -318,7 +320,7 @@ struct WorkoutSubtitleTests {
     func changeRep() async {
         let today = await TodayHarness.started()
         today.model.focusSeries(2, at: 0)
-        await today.model.chooseRep(7, series: 2, at: 0)
+        await today.model.set(.reps(series: 2), text: "7", at: 0)
         #expect(today.model.activeCards[0].subtitle.contains("10·10·7"))
     }
 
@@ -342,7 +344,7 @@ struct WorkoutSubtitleTests {
     @Test("reps desaparecen del subtítulo si se corrigen para coincidir con expected")
     func fixed() async {
         let today = await TodayHarness.started()
-        await today.model.chooseRep(10, series: 2, at: 0)
+        await today.model.set(.reps(series: 2), text: "10", at: 0)
         let subtitle = today.model.activeCards[0].subtitle
         // Sin «series×objetivo» y con todas las reps (aprobado por el usuario, 2026-10-31).
         #expect(subtitle == "60 kg · 10·10·10")
@@ -416,6 +418,7 @@ struct WorkoutReorderTests {
         await expectCardsMatchData(today)
     }
 
+    // Con el − / +, que sustituye a los chips (decisión del usuario, 2026-12-27).
     @Test("editar reps por serie (chip) tras reordenar afecta al ejercicio correcto")
     func editRepAfterReorder() async throws {
         let today = await TodayHarness.started()
@@ -423,10 +426,10 @@ struct WorkoutReorderTests {
         await today.model.reorder(from: 0, to: 2)
         today.model.toggleCard(today.model.activeCards[0].exerciseID)
         today.model.focusSeries(0, at: 0)
-        let chip = try #require(today.model.activeCards[0].chips.last)
-        await today.model.chooseRep(chip.value, series: 0, at: 0)
+        let reps = try #require(today.model.activeCards[0].cells[0].value)
+        await today.model.adjust(today.model.activeCards[0].selected, direction: 1, at: 0)
         let after = try #require(await today.savedToday?.logs)
-        #expect(after.first { $0.exerciseID == "curl_biceps" }?.actualReps[0] == chip.value)
+        #expect(after.first { $0.exerciseID == "curl_biceps" }?.actualReps[0] == reps + 1)
         for id: ExerciseID in ["press_banca", "ejercicio_sin_historial"] {
             #expect(after.first { $0.exerciseID == id }?.actualReps == before.first { $0.exerciseID == id }?.actualReps)
         }
@@ -631,14 +634,12 @@ struct TodayViewContentTests {
         #expect(today.model.canCreateExercise)
     }
 
-    @Test("la tarjeta da peso, series y objetivo con su texto y su error")
-    func parameters() async {
+    @Test("la tarjeta da el peso con su texto y su error")
+    func weight() async {
         let today = await TodayHarness.make()
         await today.start()
         let card = today.model.activeCards[0]
-        #expect(card.parameters.map(\.parameter) == [.weight, .series, .targetReps])
-        #expect(card.parameters.map(\.value) == [LogText.kilograms(card.weight), "\(card.series)", "\(card.targetReps)"])
-        #expect(card.parameters.map(\.isDecimal) == [true, false, false])
-        #expect(card.parameters.allSatisfy { !$0.hasError })
+        #expect(card.weightText == LogText.kilograms(card.weight))
+        #expect(!card.hasWeightError)
     }
 }

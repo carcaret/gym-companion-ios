@@ -4,10 +4,12 @@ import Domain
 /// del Historial): la serie enfocada, lo tecleado que aún no se ha aplicado y los errores que marcó
 /// la última validación, por posición.
 struct LogEditing {
-    /// La serie enfocada, que enseña los chips.
+    /// La serie enfocada, sobre la que actúa el − / +; sin ninguna, actúa sobre el peso.
     private(set) var focusedSeries: (log: Int, series: Int)?
     /// Lo tecleado en un campo que aún no se ha aplicado (`TypedValue`).
     private(set) var typed: TypedValue?
+    /// La nota tecleada que aún no se ha guardado, con su ejercicio.
+    private(set) var typedNote: (exercise: ExerciseID, text: String)?
     var validationErrors: [Int: [LogValidationError]] = [:]
 
     /// La serie enfocada del log `index`, si la hay.
@@ -15,7 +17,7 @@ struct LogEditing {
         focusedSeries?.log == index ? focusedSeries?.series : nil
     }
 
-    /// Tocar una serie enseña sus chips; tocarla otra vez los esconde.
+    /// Tocar una serie la enfoca; tocarla otra vez vuelve al peso.
     mutating func focus(_ series: Int, at index: Int) {
         if let focused = focusedSeries, focused.log == index, focused.series == series {
             focusedSeries = nil
@@ -41,6 +43,50 @@ struct LogEditing {
     mutating func takeTyped() -> TypedValue? {
         defer { typed = nil }
         return typed
+    }
+
+    mutating func typeNote(_ text: String, of exercise: ExerciseID) {
+        typedNote = (exercise, text)
+    }
+
+    mutating func takeTypedNote() -> (exercise: ExerciseID, text: String)? {
+        defer { typedNote = nil }
+        return typedNote
+    }
+
+    // MARK: - Los cambios que mueven el foco
+
+    /// Un paso del − / +. Si se lleva la serie por delante, el foco pasa a la que queda en su sitio.
+    mutating func step(_ parameter: LogParameter, direction: Int, of log: inout ExerciseLog, at index: Int) {
+        let before = log.series
+        log.step(parameter, direction: direction)
+        if case .reps(let series) = parameter, log.series != before { removed(series, leaving: log.series, at: index) }
+    }
+
+    /// Duplicar una serie enfoca la nueva, justo detrás.
+    mutating func duplicateSeries(_ series: Int, of log: inout ExerciseLog, at index: Int) {
+        let before = log.series
+        log.duplicateSeries(at: series)
+        guard log.series != before else { return }
+        focusedSeries = (index, series + 1)
+        moveErrors(at: index) { $0 > series ? $0 + 1 : $0 }
+    }
+
+    /// Quitar una serie enfoca la que queda en su sitio.
+    mutating func removeSeries(_ series: Int, of log: inout ExerciseLog, at index: Int) {
+        let before = log.series
+        log.removeSeries(at: series)
+        if log.series != before { removed(series, leaving: log.series, at: index) }
+    }
+
+    private mutating func removed(_ series: Int, leaving count: Int, at index: Int) {
+        focusedSeries = (index, min(series, count - 1))
+        moveErrors(at: index) { $0 == series ? nil : $0 > series ? $0 - 1 : $0 }
+    }
+
+    /// Lo marcado al validar sigue en su serie, aunque cambie de sitio, hasta que se vuelve a validar.
+    private mutating func moveErrors(at index: Int, _ position: (Int) -> Int?) {
+        validationErrors[index] = validationErrors[index]?.compactMap { $0.moved(to: position) }
     }
 
     mutating func reset() {

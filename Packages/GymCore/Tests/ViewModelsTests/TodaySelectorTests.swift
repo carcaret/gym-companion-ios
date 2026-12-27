@@ -179,7 +179,7 @@ struct RoutinePreviewTests {
 
     @Test("los botones +/- de parámetros no existen en modo lectura")
     func noButtons() async {
-        #expect(await preview().model.previewCards.allSatisfy { !$0.isEditable && $0.chips.isEmpty })
+        #expect(await preview().model.previewCards.allSatisfy { !$0.isEditable && $0.selected == .weight })
     }
 
     @Test("las series se muestran como .series-cell-static (no como inputs)")
@@ -202,9 +202,11 @@ struct RoutinePreviewTests {
         #expect(await preview().model.previewCards[0].cells.map(\.text) == ["10", "10", "8"])
     }
 
+    // Las casillas ya no llevan «S1» a la vista (2026-12-27): el número lo dice VoiceOver.
     @Test("los labels de serie son S1, S2, S3...")
     func labels() async {
-        #expect(await preview().model.previewCards[0].cells.map(\.label) == ["S1", "S2", "S3"])
+        let cells = await preview().model.previewCards[0].cells
+        #expect(cells.indices.map(CardAccessibilityText.seriesLabel) == ["Serie 1", "Serie 2", "Serie 3"])
     }
 
     @Test("second exercise shows correct param values (curl_biceps)")

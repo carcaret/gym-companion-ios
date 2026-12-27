@@ -663,7 +663,7 @@ struct RecordsTests {
         let today = await TodayHarness.make()
         await today.start()
         await today.model.set(.weight, text: "100", at: 0)
-        await today.model.chooseRep(10, series: 0, at: 0)
+        await today.model.set(.reps(series: 0), text: "10", at: 0)
         #expect(today.model.activeCards[0].hasRecord)
         #expect(today.model.hasRecord)
     }
@@ -672,9 +672,9 @@ struct RecordsTests {
     func noRecord() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.chooseRep(10, series: 0, at: 0)
-        await today.model.chooseRep(10, series: 1, at: 0)
-        await today.model.chooseRep(8, series: 2, at: 0)
+        await today.model.set(.reps(series: 0), text: "10", at: 0)
+        await today.model.set(.reps(series: 1), text: "10", at: 0)
+        await today.model.set(.reps(series: 2), text: "8", at: 0)
         #expect(!today.model.activeCards[0].hasRecord)
     }
 }
@@ -692,11 +692,13 @@ struct TodayValidationTests {
         #expect(today.model.stage == .selector)
     }
 
+    // El número de series ya no se teclea: se quitan de una en una, y la última se queda (decisión del
+    // usuario, 2026-12-27).
     @Test("series 0 (manual input) → se clampea a 1 por setParam")
     func seriesClamped() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.set(.series, text: "0", at: 0)
+        for _ in 0..<4 { await today.model.removeSeries(0, at: 0) }
         #expect(today.model.activeCards[0].series == 1)
     }
 }
@@ -708,9 +710,9 @@ struct FinishValidationTests {
     func incomplete() async {
         let today = await TodayHarness.make()
         await today.start()
-        await today.model.adjust(.series, direction: 1, at: 1)
-        // La serie nueva arranca con el objetivo; se vacía a mano para que falte.
-        await today.model.chooseRep(12, series: 0, at: 1)
+        await today.model.duplicateSeries(2, at: 1)
+        // La serie nueva trae las reps de la duplicada; se vacía a mano para que falte.
+        await today.model.set(.reps(series: 0), text: "12", at: 1)
         var data = today.app.data!
         var session = data.history.session(on: today.today)!
         session.logs[1].actualReps[3] = nil

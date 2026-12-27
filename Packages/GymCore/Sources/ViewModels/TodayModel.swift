@@ -37,6 +37,13 @@ public final class TodayModel {
     /// El globo de «Finalizar entreno».
     public internal(set) var isFinishPromptPresented = false
     public internal(set) var reciprocalOffer: ReciprocalOffer?
+    /// Cuándo empezó el entreno, en el tiempo de `uptime` (`elapsed`).
+    var workoutStart: Duration?
+    /// Un tiempo que solo avanza, como el del descanso (`RestModel`).
+    var uptime: @MainActor () -> Duration = {
+        let start = ContinuousClock.now
+        return { start.duration(to: .now) }
+    }()
 
     let app: AppModel
     private let clock: any Clock
@@ -181,6 +188,7 @@ public final class TodayModel {
         data.startWorkout(routine: routine, on: today)
         storedStage = .selector
         hasLeftWorkout = false
+        workoutStart = uptime()
         openExercise = nil
         editing.reset()
         await app.update(data)

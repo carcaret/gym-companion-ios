@@ -83,26 +83,17 @@ final class WorkoutTests: XCTestCase {
         wait(for: [gone], timeout: 5)
     }
 
-    /// «Añadir ejercicio» y «Finalizar entreno» miden lo mismo: la principal se distingue por el
-    /// estilo, no por el tamaño (repaso de la HIG, 2026-10-28).
+    /// «Añadir ejercicio», al final de la lista, no queda debajo de la barra de descanso aunque los
+    /// ejercicios no quepan (rediseño, 2026-12-27; antes eran dos botones fijos abajo).
     @MainActor
-    func testLosDosBotonesDeAbajoMidenLoMismo() {
-        let app = startWorkout()
-        let add = app.buttons[AccessibilityID.addExercise].frame
-        let finish = app.buttons[AccessibilityID.finishWorkout].frame
-        XCTAssertEqual(add.width, finish.width, accuracy: 1)
-        XCTAssertEqual(add.height, finish.height, accuracy: 1)
-    }
-
-    /// Los botones de abajo miden 50 pt de alto, los botones grandes de iOS: medían 40, menos que
-    /// los 44 de una zona de toque (repaso de la HIG, 2026-10-28).
-    @MainActor
-    func testLosBotonesDeAbajoMiden50DeAlto() {
-        let app = startWorkout()
-        for name in [AccessibilityID.addExercise, AccessibilityID.finishWorkout] {
-            let height = app.buttons[name].frame.height
-            XCTAssertGreaterThanOrEqual(height, 50, "\(name) mide \(height) pt de alto")
-        }
+    func testElDescansoNoTapaLaUltimaFila() {
+        let app = XCUIApplication.launchDemo(.longWorkout)
+        app.startWorkout()
+        let add = app.buttons[AccessibilityID.addExercise]
+        for _ in 0..<5 where !(add.exists && add.isHittable) { app.swipeUp() }
+        XCTAssertTrue(add.isHittable)
+        app.swipeUp()
+        XCTAssertLessThanOrEqual(add.frame.maxY, app.buttons[AccessibilityID.workoutRest].frame.minY)
     }
 
     /// Crear un ejercicio sin buscar es una pantalla con el nombre y el grupo, no una alerta con un
@@ -129,7 +120,7 @@ final class WorkoutTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.card("press_arnold"))).firstMatch.appears(timeout: 10))
     }
 
-    /// «Finalizar entreno» pregunta antes (decisión del usuario, 2026-10-31): tocar fuera del globo
+    /// «Terminar» pregunta antes (decisión del usuario, 2026-10-31): tocar fuera del globo
     /// sigue con el entreno y «Finalizar» vuelve a las rutinas, sin pantalla de entreno terminado.
     @MainActor
     func testFinalizarPreguntaAntes() {
@@ -138,7 +129,7 @@ final class WorkoutTests: XCTestCase {
         let confirm = app.buttons["Finalizar"].firstMatch
         XCTAssertTrue(confirm.appears(timeout: 5), "Tiene que preguntar antes de finalizar")
         // En iOS 26 el diálogo es un globo sin «Cancelar»: se cierra tocando fuera.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
         let closed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: confirm)
         wait(for: [closed], timeout: 5)
         XCTAssertTrue(app.buttons[AccessibilityID.finishWorkout].exists, "Tocar fuera sigue con el entreno")

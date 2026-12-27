@@ -13,12 +13,12 @@ final class TypingTests: XCTestCase {
     func testFinalizarConElTecladoAbierto() {
         let app = XCUIApplication.launchDemo()
         app.startWorkout()
+        // El peso ya está elegido: un toque abre el teclado, con el cursor al final, y los
+        // borrados se llevan el valor entero.
         app.buttons[AccessibilityID.card("press_banca")].firstMatch.tap()
-
-        let weight = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch
+        app.buttons[AccessibilityID.parameter(.weight, .field)].firstMatch.tap()
+        let weight = app.textFields[AccessibilityID.weightInput].firstMatch
         XCTAssertTrue(weight.appears(timeout: 10))
-        // Al final del texto, para que los borrados se lleven el valor entero.
-        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "61")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "El teclado tiene que seguir abierto")
 
