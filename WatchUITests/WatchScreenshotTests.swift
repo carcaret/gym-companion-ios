@@ -119,6 +119,90 @@ final class WatchScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Sentadilla"].appears(timeout: 10))
         XCTAssertTrue(app.staticTexts["toca para descansar"].exists)
     }
+
+    // MARK: - El rediseño (#132)
+
+    @MainActor
+    private func launchDemo(_ arguments: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [LaunchArgument.demo.rawValue] + arguments
+        app.launch()
+        return app
+    }
+
+    /// Tocar la tarjeta abre la lista; tocar uno salta a él y la cierra. Y con el nombre de dos
+    /// líneas, 5 o 6 series y «Última», todo cabe en la pantalla.
+    @MainActor
+    func testListaDeEjercicios() {
+        let app = launchDemo()
+        let first = app.staticTexts["Press Banca"]
+        XCTAssertTrue(first.appears(timeout: 20))
+        first.tap()
+        let long = app.buttons[AccessibilityID.watchExerciseRow(3)]
+        for _ in 0..<4 where !(long.exists && long.isHittable) { app.swipeUp() }
+        XCTAssertTrue(long.appears(timeout: 5), "La lista no enseña el cuarto ejercicio")
+        capture(app, "80-reloj-lista")
+        long.tap()
+
+        let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
+        let name = app.staticTexts["Press Inclinado en Máquina"].firstMatch
+        XCTAssertTrue(name.becomesShown(in: exercises, timeout: 5), "No salta al ejercicio: \(name.frame), lista \(exercises.frame)")
+        let screen = app.windows.firstMatch.frame
+        let last = app.staticTexts["Última"].firstMatch
+        XCTAssertTrue(last.exists)
+        XCTAssertLessThanOrEqual(last.frame.maxY, screen.maxY - 12, "«Última» no cabe: \(last.frame), pantalla \(screen)")
+        capture(app, "81-reloj-dos-lineas")
+        exercises.swipeUp()
+        XCTAssertTrue(app.staticTexts["Saltado"].firstMatch.becomesShown(in: exercises, timeout: 5))
+        capture(app, "82-reloj-saltado")
+    }
+
+    /// Descansando, la corona (aquí, deslizar) mira otro ejercicio y a los 4 segundos vuelve el que
+    /// se está haciendo.
+    @MainActor
+    func testMirarOtroDescansando() {
+        let app = launchDemo(LaunchArgument.watchRest.rawValue, "30")
+        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 20))
+        let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
+        let mine = app.staticTexts["Press Banca"], other = app.staticTexts["Curl Bíceps"]
+        XCTAssertTrue(mine.isShown(in: exercises))
+        capture(app, "83-reloj-descanso-a-medias")
+        exercises.swipeUp()
+        XCTAssertTrue(other.becomesShown(in: exercises, timeout: 3))
+        capture(app, "84-reloj-mirando-otro")
+        XCTAssertTrue(mine.becomesShown(in: exercises, timeout: 10), "No vuelve al ejercicio que se está haciendo")
+        // Un toque en cualquier sitio lo termina, y el ejercicio sigue siendo el suyo.
+        mine.tap()
+        XCTAssertTrue(app.staticTexts["toca para descansar"].appears(timeout: 5))
+        XCTAssertTrue(mine.isShown(in: exercises))
+    }
+
+    @MainActor
+    func testDescansoCumplido() {
+        let app = launchDemo(LaunchArgument.watchRest.rawValue, "95")
+        XCTAssertTrue(app.staticTexts["a por la siguiente"].appears(timeout: 20))
+        capture(app, "85-reloj-descanso-cumplido")
+    }
+
+    @MainActor
+    func testMunecaBajada() {
+        let app = launchDemo(LaunchArgument.watchWristDown.rawValue)
+        XCTAssertTrue(app.staticTexts["Press Banca"].appears(timeout: 20))
+        capture(app, "86-reloj-muneca-bajada")
+        app.buttons[AccessibilityID.watchRest].tap()
+        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 5))
+        capture(app, "87-reloj-muneca-bajada-descanso")
+    }
+
+    @MainActor
+    func testLetraGrande() {
+        let app = launchDemo(LaunchArgument.watchLargeText.rawValue)
+        XCTAssertTrue(app.staticTexts["Press Banca"].appears(timeout: 20))
+        capture(app, "88-reloj-letra-grande")
+        app.buttons[AccessibilityID.watchRest].tap()
+        XCTAssertTrue(app.staticTexts["descanso"].appears(timeout: 5))
+        capture(app, "89-reloj-letra-grande-descanso")
+    }
 }
 
 private extension XCUIElement {

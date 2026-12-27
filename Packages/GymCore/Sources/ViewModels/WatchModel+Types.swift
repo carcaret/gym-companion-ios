@@ -24,11 +24,17 @@ extension WatchModel {
         public let id: RoutineID
         public let name: String
         public let tint: RoutineTint?
+        /// "Te toca · 7 ejercicios" o "Hace 5 días"; `nil`, de un iPhone con la app de antes.
+        public let detail: String?
+        /// La que toca: se ve primera y grande.
+        public let isDue: Bool
 
-        public init(id: RoutineID, name: String, tint: RoutineTint?) {
+        public init(id: RoutineID, name: String, tint: RoutineTint?, detail: String? = nil, isDue: Bool = false) {
             self.id = id
             self.name = name
             self.tint = tint
+            self.detail = detail
+            self.isDue = isDue
         }
     }
 
@@ -51,7 +57,7 @@ extension WatchModel {
         public let error: String?
         /// Pidiendo permiso o arrancando la sesión: el botón no se puede volver a pulsar.
         public let isStarting: Bool
-        /// El color de la rutina elegida en el reloj; sin él, el del texto.
+        /// El color de la rutina; sin él, el del texto.
         public let tint: RoutineTint?
 
         public init(routine: String, detail: String, error: String?, isStarting: Bool, tint: RoutineTint? = nil) {
@@ -73,6 +79,10 @@ extension WatchModel {
         /// Junto al peso: "11·11·10·8", las reps de la mejor sesión reciente del peso de hoy, o
         /// "11·11·11·11", las objetivo, si no hay ninguna (`WatchText.planReps`).
         public let planReps: String
+        /// Las mismas, una por casilla.
+        public let seriesReps: [String]
+        /// "62,5 kg · 11·11·10·8": en una línea, descansando y en la lista.
+        public let summary: String
         /// "10·10·9": las de la última, si es otra sesión y del peso de hoy.
         public let lastReps: String?
         /// Saltado hoy: se pinta atenuado.
@@ -81,6 +91,10 @@ extension WatchModel {
         public let status: String?
         /// "Primera vez", si nunca se ha hecho.
         public let firstTime: String?
+        // Lo que lee VoiceOver donde se ven la posición, las casillas y «Última».
+        public let spokenPosition: String
+        public let spokenReps: String
+        public let spokenLastReps: String?
     }
 
     public enum RestPhase: Hashable, Sendable {
@@ -92,6 +106,8 @@ extension WatchModel {
         public let elapsed: String
         public let rest: String
         public let restLabel: String
+        /// Lo que dice VoiceOver que hace tocarlo.
+        public let restHint: String
         public let restPhase: RestPhase
         /// Cuánto se lleva del descanso hasta cumplirlo, de 0 a 1.
         public let restProgress: Double

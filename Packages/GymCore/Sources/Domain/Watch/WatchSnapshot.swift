@@ -7,11 +7,17 @@ public struct WatchSnapshot: Hashable, Sendable {
         public let routineName: String
         /// En el orden de la sesión.
         public let exercises: [Exercise]
+        /// La rutina y todas las del iPhone, en su orden: de ahí sale su color. `nil` y vacío, de un
+        /// iPhone con la app de antes.
+        public let routineID: RoutineID?
+        public let routineOrder: [RoutineID]
 
-        public init(date: LocalDate, routineName: String, exercises: [Exercise]) {
+        public init(date: LocalDate, routineName: String, exercises: [Exercise], routineID: RoutineID? = nil, routineOrder: [RoutineID] = []) {
             self.date = date
             self.routineName = routineName
             self.exercises = exercises
+            self.routineID = routineID
+            self.routineOrder = routineOrder
         }
     }
 
@@ -65,11 +71,28 @@ public struct WatchSnapshot: Hashable, Sendable {
         public let routines: [Routine]
         /// La rutina del entreno de ese día, si ya está terminado: empezar otra lo sustituye.
         public let completedRoutineName: String?
+        /// `nil` = de un iPhone con la app de antes.
+        public let rotation: Rotation?
 
-        public init(date: LocalDate, routines: [Routine], completedRoutineName: String?) {
+        public init(date: LocalDate, routines: [Routine], completedRoutineName: String?, rotation: Rotation? = nil) {
             self.date = date
             self.routines = routines
             self.completedRoutineName = completedRoutineName
+            self.rotation = rotation
+        }
+    }
+
+    /// Por dónde va la rotación de las rutinas. No depende del día en que se envió: solo cambia con
+    /// los entrenos, así que lo recibido ayer sigue valiendo hoy.
+    public struct Rotation: Hashable, Sendable {
+        /// La que toca (`dueRoutine`).
+        public let due: RoutineID
+        /// El día del último entreno de cada rutina; la que nunca se ha hecho no está.
+        public let lastWorkouts: [RoutineID: LocalDate]
+
+        public init(due: RoutineID, lastWorkouts: [RoutineID: LocalDate]) {
+            self.due = due
+            self.lastWorkouts = lastWorkouts
         }
     }
 
@@ -135,7 +158,15 @@ extension TrainingData {
             guard let session = started.history.activeSession(on: today) else { return nil }
             return WatchSnapshot.Routine(id: routine.id, plan: started.watchWorkout(session, today: today))
         }
-        return WatchSnapshot.Start(date: today, routines: routines, completedRoutineName: done.map { self.routines.name(of: $0.routineID) })
+        return WatchSnapshot.Start(date: today, routines: routines, completedRoutineName: done.map { self.routines.name(of: $0.routineID) },
+                                   rotation: watchRotation(today: today))
+    }
+
+    private func watchRotation(today: LocalDate) -> WatchSnapshot.Rotation? {
+        dueRoutine(on: today).map { due in
+            let lastWorkouts = routines.compactMap { routine in history.lastWorkout(of: routine.id).map { (routine.id, $0.date) } }
+            return WatchSnapshot.Rotation(due: due, lastWorkouts: Dictionary(lastWorkouts) { first, _ in first })
+        }
     }
 
     private func watchWorkout(_ session: Session, today: LocalDate) -> WatchSnapshot.Workout {
@@ -154,7 +185,9 @@ extension TrainingData {
                     best: best.map(WatchSnapshot.Reference.init),
                     last: last.flatMap { $0.date == best?.date ? nil : WatchSnapshot.Reference($0) }
                 )
-            }
+            },
+            routineID: session.routineID,
+            routineOrder: routines.map(\.id)
         )
     }
 }

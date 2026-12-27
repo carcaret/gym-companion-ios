@@ -2,22 +2,24 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La rutina y «Empezar»: la elegida en la lista del reloj (con su color), o la del
+/// La rutina y «Empezar», con su color: la elegida en la lista del reloj, o la del
 /// entreno en curso en el iPhone que el reloj aún no mide (lo normal es que lo haya abierto ya el
 /// iPhone al empezar allí).
 struct ReadyView: View {
+    @Environment(\.look) private var look
     let ready: WatchModel.Ready
     let start: () -> Void
 
     var body: some View {
+        let button = look.primaryButton(ready.tint, in: .content)
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ready.routine)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(Theme.color(ready.tint) ?? Theme.text)
+                    .foregroundStyle(Color(look.color(ready.tint)))
                     .lineLimit(2)
                 Text(ready.detail)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Color(look.secondaryText))
                 if let error = ready.error {
                     Text(error)
                         .font(.footnote)
@@ -28,10 +30,8 @@ struct ReadyView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Theme.greenSoft)
-                // Texto oscuro, como en los botones de color del iPhone: el blanco sobre este verde no
-                // llega a 4,5:1.
-                .foregroundStyle(Theme.onAccent)
+                .tint(Color(button.background))
+                .foregroundStyle(Color(button.text))
                 .disabled(ready.isStarting)
                 .accessibilityIdentifier(AccessibilityID.watchStart)
                 .centeredInRow()
