@@ -28,7 +28,7 @@ struct MonthSummaryScreen: View {
                                                description: Text(MonthSummaryText.emptyMessage))
                     }
                     if !page.increases.isEmpty { increases(page) }
-                    if !page.figures.isEmpty { figures(page.figures) }
+                    if !page.figures.isEmpty { FigureTiles(figures: page.figures) }
                 }
                 .padding(.horizontal, 16)
             }
@@ -104,15 +104,5 @@ struct MonthSummaryScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(row.spoken)
         .accessibilityIdentifier(AccessibilityID.monthIncrease(row.exerciseID.rawValue))
-    }
-
-    private func figures(_ figures: [Figure]) -> some View {
-        // Con letra grande, una debajo de otra.
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 9)) : AnyLayout(HStackLayout(spacing: 9))
-        return layout {
-            ForEach(figures, id: \.self) { FigureTile(figure: $0) }
-        }
-        // Las dos igual de altas, aunque una etiqueta ocupe más líneas.
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
