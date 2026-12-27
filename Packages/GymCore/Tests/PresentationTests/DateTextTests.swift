@@ -79,6 +79,15 @@ struct DayMonthTests {
     }
 }
 
+@Suite("Mes abreviado")
+struct ShortMonthTests {
+    @Test("el mes, sin el año")
+    func shortMonth() {
+        #expect(DateText.shortMonth(YearMonth(of: "2026-10-05")) == "oct")
+        #expect(DateText.shortMonth(YearMonth(of: "2026-09-05")) == "sept")
+    }
+}
+
 @Suite("dateBlock")
 struct DateBlockTests {
     @Test("día y mes abreviado en mayúsculas")

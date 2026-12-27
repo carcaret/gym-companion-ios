@@ -548,14 +548,14 @@ a ser de 4). Lo anota cada test.
 | `e2e/catalogo.spec.js` › Catálogo de ejercicios › marcar un secundario alimenta la barra de indirecto de Progreso | `CatalogModelTests.swift` |  |
 | `e2e/catalogo.spec.js` › Catálogo de ejercicios › el grupo principal no se puede marcar además como secundario | `CatalogModelTests.swift` |  |
 | `e2e/catalogo.spec.js` › Catálogo de ejercicios › un nombre vacío no se guarda | `CatalogModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › seleccionar ejercicio muestra 2 canvas | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › cambiar rango de fechas actualiza lista de ejercicios | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › rango sin datos muestra dropdown vacio | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › cambiar ejercicio actualiza graficas | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › buscador filtra ejercicios en el dropdown | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › botón clear está oculto sin texto y visible con texto | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › botón clear limpia selección y abre dropdown | `ChartsModelTests.swift` |  |
-| `e2e/charts-full.spec.js` › Graficas completo › leyenda de gráficas no contiene nombre de ejercicio | `ChartsModelTests.swift` |  |
+| `e2e/charts-full.spec.js` › Graficas completo › seleccionar ejercicio muestra 2 canvas | `ExerciseChartTests.swift` |  |
+| `e2e/charts-full.spec.js` › Graficas completo › cambiar rango de fechas actualiza lista de ejercicios | — | La ficha de un ejercicio sustituye a la pestaña Gráficas: enseña toda la historia, sin elegir fechas (decisión del usuario, 2026-12-27, #138). |
+| `e2e/charts-full.spec.js` › Graficas completo › rango sin datos muestra dropdown vacio | — | La ficha de un ejercicio sustituye a la pestaña Gráficas: enseña toda la historia, sin elegir fechas (decisión del usuario, 2026-12-27, #138). |
+| `e2e/charts-full.spec.js` › Graficas completo › cambiar ejercicio actualiza graficas | `ExerciseChartTests.swift` |  |
+| `e2e/charts-full.spec.js` › Graficas completo › buscador filtra ejercicios en el dropdown | — | Sin pestaña Gráficas no hay buscador de ejercicio en ella: su ficha se abre desde Entrenar, Progreso o Todos los ejercicios (decisión del usuario, 2026-12-27, #138). |
+| `e2e/charts-full.spec.js` › Graficas completo › botón clear está oculto sin texto y visible con texto | — | Sin pestaña Gráficas no hay buscador de ejercicio en ella: su ficha se abre desde Entrenar, Progreso o Todos los ejercicios (decisión del usuario, 2026-12-27, #138). |
+| `e2e/charts-full.spec.js` › Graficas completo › botón clear limpia selección y abre dropdown | — | Sin pestaña Gráficas no hay buscador de ejercicio en ella: su ficha se abre desde Entrenar, Progreso o Todos los ejercicios (decisión del usuario, 2026-12-27, #138). |
+| `e2e/charts-full.spec.js` › Graficas completo › leyenda de gráficas no contiene nombre de ejercicio | `ExerciseChartTests.swift` |  |
 | `e2e/charts-full.spec.js` › Graficas completo › tooltip usa colores del dark theme | — | Colores del tema oscuro de Chart.js. En la app el detalle de Swift Charts usa los colores del sistema, claros u oscuros según el iPhone. |
 | `e2e/day-selector.spec.js` › Selector de rutinas (Hoy) › muestra 3 botones de día en la vista inicial | `TodaySelectorTests.swift` |  |
 | `e2e/day-selector.spec.js` › Selector de rutinas (Hoy) › seleccionar DIA2 muestra preview con ejercicios de DIA2 | `TodaySelectorTests.swift` |  |
@@ -852,4 +852,4 @@ a ser de 4). Lo anota cada test.
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 725 portados, 104 no aplican, 0 sin portar, de 829.
+**Total:** 720 portados, 109 no aplican, 0 sin portar, de 829.

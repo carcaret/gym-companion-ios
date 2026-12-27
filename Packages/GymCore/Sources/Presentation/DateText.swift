@@ -52,6 +52,9 @@ public enum DateText {
         "\(fullMonths[date.month - 1]) de \(date.year)"
     }
 
+    /// "dic": un mes dentro de su año.
+    public static func shortMonth(_ month: YearMonth) -> String { months[month.month - 1] }
+
     /// Día del mes y mes abreviado en mayúsculas ("5", "MAR").
     public static func block(_ date: LocalDate) -> DateBlock {
         DateBlock(day: String(date.day), month: String(months[date.month - 1].prefix(3)).uppercased())
