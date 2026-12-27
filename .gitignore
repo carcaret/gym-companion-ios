@@ -13,3 +13,4 @@ Watch/Info.plist
 # Los volcados de memoria de un test que falla.
 core
 core.*
+__pycache__/
