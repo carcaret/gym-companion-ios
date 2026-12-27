@@ -2,6 +2,7 @@
 # publica capturas, tiempos y cronología, limpia la carpeta de compilación para su caché y sube
 # los artefactos. Se llama con `if: always()`.
 name: Fin del job con simulador
+description: Guarda el simulador en la caché y sube las capturas y el diagnóstico.
 inputs:
   sim-key:
     description: La clave de la caché del simulador (la salida `key` de `ci-simulator.sh pick`).
@@ -56,6 +57,7 @@ runs:
       with:
         name: ${{ inputs.capturas }}
         path: capturas
+        retention-days: 7   # el job `capturas` las junta en el artefacto que se queda
         if-no-files-found: ignore
     - uses: actions/upload-artifact@v4
       with:

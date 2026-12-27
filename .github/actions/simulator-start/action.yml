@@ -3,6 +3,7 @@
 # compilación tarda más). Los tests esperan con `ci-simulator.sh wait`. Va después de la caché de
 # la compilación, para no competir con ella al descomprimir. Ver scripts/ci-simulator.sh.
 name: Arranque del simulador
+description: Elige el simulador, restaura el ya migrado de la caché y lo arranca en segundo plano.
 inputs:
   kind:
     description: iphone o watch.

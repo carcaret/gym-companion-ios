@@ -14,9 +14,15 @@
 # un fallo del entorno costaba otro run entero). El resumen del run lista los que han necesitado
 # repetirse, y el .xcresult guarda el vídeo del primer intento.
 #
-# En master no se repiten los tests de lo que ya pasó en su PR con el mismo árbol (job gate,
-# scripts/ci-gate.sh) ni se espera a recompilar: se publica la .ipa de la PR. Los jobs del iPhone y del reloj
-# siguen corriendo, sin tests, para dejar en master las cachés que usan las PR.
+# Los Mac de GitHub escasean (#129): el job `changes` decide qué corre según lo que cambia
+# (scripts/ci_changes.py, con las reglas en scripts/ci_rules.py), y todos los demás cuelgan de él. Si él
+# falla, no corre nada y el run queda en rojo.
+# - Solo documentación: ningún Mac. Solo el reloj o solo el iPhone: lo suyo y la release. Lo demás, todo.
+# - Una PR a la rama `rediseno`: el CI corto, un solo Mac (`app (corto)`).
+# - En master no se repiten los tests de lo que ya pasó en su PR con el mismo árbol ni se espera a
+#   recompilar: se publica la .ipa de la PR. Solo se pide un Mac, sin tests, si a las cachés que usan las PR
+#   les toca renovarse.
+# Los jobs que se quedan sin máquina los repite rerun.yml.
 name: build
 
 on:
@@ -26,33 +32,44 @@ on:
 
 permissions:
   contents: write
-  actions: read         # gate: el run de la PR
-  pull-requests: read   # gate: qué PR se ha fusionado
+  actions: read         # changes: el run de la PR y las cachés
+  pull-requests: read   # changes: qué PR se ha fusionado
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gate:
-    if: github.event_name == 'push'
+  changes:
+    # Lo que corre este run: las salidas son las de `Plan` (scripts/ci_rules.py).
     runs-on: ubuntu-latest
     outputs:
-      tested: ${{ steps.gate.outputs.tested }}
-      ipa_run: ${{ steps.gate.outputs.ipa_run }}
-      ipa_build: ${{ steps.gate.outputs.ipa_build }}
+      tests: ${{ steps.plan.outputs.tests }}
+      app: ${{ steps.plan.outputs.app }}
+      parts: ${{ steps.plan.outputs.parts }}
+      classes: ${{ steps.plan.outputs.classes }}
+      watch: ${{ steps.plan.outputs.watch }}
+      release: ${{ steps.plan.outputs.release }}
+      publish: ${{ steps.plan.outputs.publish }}
+      ipa_run: ${{ steps.plan.outputs.ipa_run }}
+      ipa_build: ${{ steps.plan.outputs.ipa_build }}
     steps:
       - uses: actions/checkout@v4
-      - id: gate
+        with:
+          fetch-depth: 0   # el historial y la etiqueta `latest`, para comparar
+      - name: Tests de las reglas del CI
+        run: python3 -m unittest discover -s scripts
+      - name: Qué ha cambiado
+        id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci-gate.sh
+        run: scripts/ci_changes.py
 
   core-linux:
     # El paquete entero se prueba también en Linux, con la misma imagen que en el NAS: solo
     # AppleAdapters y WatchAdapters, tras `#if canImport`, tocan frameworks de Apple.
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-latest
     container: swift:6.3.3
     steps:
@@ -74,8 +91,8 @@ jobs:
     # Cada test de la PWA (unitarios y e2e) tiene su gemelo en Swift (mismo describe y nombre) o
     # un motivo en docs/pwa-tests-no-aplican.tsv, y la tabla de docs/paridad.md está al día. Ver
     # CLAUDE.md.
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.outputs.tested != 'true' }}
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,19 +107,20 @@ jobs:
     # Los tests de UI del iPhone, en tres partes en paralelo. La 1 corre las clases de PART_1, la 2
     # las de PART_2 y la 3 todas las demás, para que una clase nueva nunca se quede sin correr. Si
     # una parte tarda mucho más que las otras, se mueve una clase (el resumen dice lo que tarda
-    # cada test).
+    # cada test). Hay otras dos partes, que van solas: `corto` (las clases que elige `changes` para una PR
+    # a `rediseno`) y `cache` (en master, compila sin tests para renovar la caché).
     name: app (${{ matrix.part }})
-    needs: gate
-    if: ${{ !cancelled() }}
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
-    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
-    timeout-minutes: 30
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min. La corta
+    # puede llevar más clases que una parte.
+    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 30 }}
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: ${{ fromJSON(needs.changes.outputs.parts) }}
     env:
-      TESTED: ${{ needs.gate.outputs.tested }}
       # Medido el 2026-10-26: unos 230-250 s de tests en cada parte. Cada parte corre sus clases por
       # orden alfabético. SettingsTests va detrás de KeyboardTests: es el primer test que teclea y,
       # con el teclado sin estrenar, tarda más de 5 s en salir. NavigationTests, sin KeyboardTests
@@ -110,6 +128,7 @@ jobs:
       # falló 3 de 4 veces. La 3, todas las demás (también las nuevas).
       PART_1: DisclosureTests KeyboardTests SettingsTests SyncMenuTests TypingTests
       PART_2: NavigationTests WorkoutTests
+      SHORT_CLASSES: ${{ needs.changes.outputs.classes }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -155,7 +174,7 @@ jobs:
         run: scripts/ci-simulator.sh wait
 
       - name: Tests de la app en el simulador
-        if: env.TESTED != 'true'
+        if: needs.changes.outputs.tests == 'true'
         run: |
           # Primero a una variable: así, si el script falla, falla el paso.
           classes=$(scripts/ci-ui-selection.sh "${{ matrix.part }}")
@@ -186,13 +205,11 @@ jobs:
     # La app del reloj, con su propio esquema y su simulador (capturas del reloj), y al final los
     # tests del paquete en macOS: este job acaba mucho antes que los del iPhone, y así no hacen
     # falta más de 5 máquinas a la vez.
-    needs: gate
-    if: ${{ !cancelled() }}
+    needs: changes
+    if: needs.changes.outputs.watch == 'true'
     runs-on: macos-26
     # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
     timeout-minutes: 30
-    env:
-      TESTED: ${{ needs.gate.outputs.tested }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -246,7 +263,7 @@ jobs:
         run: scripts/ci-simulator.sh wait
 
       - name: Tests del reloj en el simulador
-        if: env.TESTED != 'true'
+        if: needs.changes.outputs.tests == 'true'
         run: |
           scripts/ci-timeline.sh mark "tests: empiezan"
           scripts/ci-xcodebuild.sh test.log 40 "tests: terminan" test-without-building \
@@ -269,27 +286,31 @@ jobs:
           diagnostico: diagnostico-watch
 
       - name: Tests del paquete (macOS)
-        if: env.TESTED != 'true'
+        if: needs.changes.outputs.tests == 'true'
         working-directory: Packages/GymCore
         run: swift test
 
   capturas:
     # Las capturas de las tres partes y del reloj, juntas en un solo artefacto "capturas".
-    needs: [app, watch]
-    if: always()
+    needs: [changes, app, watch]
+    if: >-
+      always() && needs.changes.outputs.tests == 'true'
+      && (needs.changes.outputs.app == 'true' || needs.changes.outputs.watch == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/upload-artifact/merge@v4
         with:
           name: capturas
+          # Las de cada job no se borran: si el run se repite, hay que volver a juntar las de los jobs que
+          # ya habían pasado, que no corren otra vez.
           pattern: capturas-*
-          delete-merged: true
         continue-on-error: true   # sin capturas (falló la compilación) no hay nada que juntar
 
   release-build:
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que
-    # compila en Release). En master solo se publica si no vale la .ipa de la PR (job gate); si vale,
-    # compila igual, para dejar la caché que usan las PR.
+    # compila en Release). En master, solo si no vale la .ipa de la PR o si toca renovar la caché.
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -350,8 +371,14 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [gate, core-linux, pwa-tests, app, watch, release-build]
-    if: github.event_name == 'push' && needs.gate.outputs.tested != 'true'
+    # Los tests que tocan, en verde. Un job saltado solo vale si es `changes` quien lo ha saltado.
+    needs: [changes, core-linux, pwa-tests, app, watch, release-build]
+    if: >-
+      !cancelled() && needs.changes.outputs.publish == 'run'
+      && needs.core-linux.result == 'success' && needs.pwa-tests.result == 'success'
+      && needs.release-build.result == 'success'
+      && (needs.app.result == 'success' || needs.changes.outputs.app == 'false')
+      && (needs.watch.result == 'success' || needs.changes.outputs.watch == 'false')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -364,11 +391,10 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: scripts/ci-publish.sh
 
-  # Lo mismo, sin esperar a los jobs de tests, cuando el gate dice que ya pasaron en la PR pero su
-  # .ipa ya no está.
+  # Lo mismo, sin esperar a los demás jobs, cuando los tests ya pasaron en la PR pero su .ipa ya no está.
   publish-tested:
-    needs: [gate, release-build]
-    if: github.event_name == 'push' && needs.gate.outputs.tested == 'true' && needs.gate.outputs.ipa_run == ''
+    needs: [changes, release-build]
+    if: needs.changes.outputs.publish == 'tested'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -385,18 +411,18 @@ jobs:
   # 2026-12-25). Lleva el número del run de la PR, que siempre sube: para llegar aquí, la PR tenía
   # que estar al día con master.
   publish-from-pr:
-    needs: gate
-    if: github.event_name == 'push' && needs.gate.outputs.ipa_run != ''
+    needs: changes
+    if: needs.changes.outputs.publish == 'pr'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ipa
-          run-id: ${{ needs.gate.outputs.ipa_run }}
+          run-id: ${{ needs.changes.outputs.ipa_run }}
           github-token: ${{ github.token }}
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_NUMBER: ${{ needs.gate.outputs.ipa_build }}
+          BUILD_NUMBER: ${{ needs.changes.outputs.ipa_build }}
         run: scripts/ci-publish.sh
