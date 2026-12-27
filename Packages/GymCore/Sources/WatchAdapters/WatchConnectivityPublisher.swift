@@ -9,8 +9,8 @@ import WatchConnectivity
 /// Envía al reloj lo que tiene que enseñar con `updateApplicationContext`: WatchConnectivity
 /// guarda solo lo último y se lo entrega al reloj en cuanto está a tiro. Si la sesión aún no está
 /// activa, lo envía al activarse. Y recibe del reloj los días cuyo entreno se ha terminado allí
-/// (`finishedOnWatch`) y los entrenos empezados allí (`startedOnWatch`), también con la app en
-/// segundo plano.
+/// (`finishedOnWatch`), los entrenos empezados allí (`startedOnWatch`) y los cambios del descanso
+/// (`restOnWatch`), también con la app en segundo plano.
 public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessionDelegate, @unchecked Sendable {
     /// Lo último que hay que enseñar (WCSession avisa desde una cola suya).
     private let latest = Mutex<WatchSnapshot?>(nil)
@@ -18,10 +18,13 @@ public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessi
     private let finishContinuation: AsyncStream<LocalDate>.Continuation
     public let startedOnWatch: AsyncStream<PhoneWorkoutStart>
     private let startContinuation: AsyncStream<PhoneWorkoutStart>.Continuation
+    public let restOnWatch: AsyncStream<RestChange>
+    private let restContinuation: AsyncStream<RestChange>.Continuation
 
     override public init() {
         (finishedOnWatch, finishContinuation) = AsyncStream.makeStream()
         (startedOnWatch, startContinuation) = AsyncStream.makeStream()
+        (restOnWatch, restContinuation) = AsyncStream.makeStream()
         super.init()
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
@@ -80,6 +83,7 @@ public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessi
             HealthLog.logger.notice("Empezar \(routine, privacy: .public) \(iso, privacy: .public): recibido del reloj")
             startContinuation.yield(PhoneWorkoutStart(routine: RoutineID(routine), day: day))
         }
+        if let change = WatchConnectivityRestPublisher.change(in: request) { restContinuation.yield(change) }
     }
 
     /// Sin reloj emparejado, con la app del reloj, y con la sesión activa.

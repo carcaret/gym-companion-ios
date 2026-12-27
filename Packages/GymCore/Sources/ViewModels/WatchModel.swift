@@ -9,7 +9,7 @@ import Presentation
 /// (`ExercisePeek`). El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
 /// que se apunta en el iPhone. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
 /// rutinas: elegir una y «Empezar» mide en seguida y pide al iPhone que la empiece. Empezar o
-/// terminar en uno de los dos lo hace en el otro.
+/// terminar en uno de los dos lo hace en el otro, y el descanso es el mismo (`SharedRest`).
 @MainActor
 @Observable
 public final class WatchModel {
@@ -45,7 +45,10 @@ public final class WatchModel {
     /// Qué entreno se ve: si cambia, se vuelve al primer ejercicio.
     private var shownWorkout: WorkoutKey?
     private var startError: String?
-    private var rest = RestTimer()
+    private var rest = SharedRest()
+    /// Lo último del descanso del iPhone, si llega sin estar midiendo: cuenta si se empieza a medir
+    /// antes de que acabe.
+    private var restBeforeRecording: RestChange?
     private var peek = ExercisePeek()
     /// Sin entreno en curso, las rutinas para empezarlo aquí.
     private var startable: WatchSnapshot.Start?
@@ -60,16 +63,20 @@ public final class WatchModel {
     private let phone: (any PhoneWorkoutFinisher)?
     /// Pide al iPhone que empiece el entreno empezado aquí. `nil` sin iPhone (la demo).
     private let phoneStarter: (any PhoneWorkoutStarter)?
+    /// Manda al iPhone los cambios del descanso. `nil` sin iPhone (la demo).
+    private let restPublisher: (any RestPublisher)?
 
     public init(
         clock: any Clock, recorder: any WorkoutRecorder, restAlert: any RestAlert,
-        phone: (any PhoneWorkoutFinisher)? = nil, phoneStarter: (any PhoneWorkoutStarter)? = nil
+        phone: (any PhoneWorkoutFinisher)? = nil, phoneStarter: (any PhoneWorkoutStarter)? = nil,
+        restPublisher: (any RestPublisher)? = nil
     ) {
         self.clock = clock
         self.recorder = recorder
         self.restAlert = restAlert
         self.phone = phone
         self.phoneStarter = phoneStarter
+        self.restPublisher = restPublisher
         recorder.onMetrics = { [weak self] in self?.metrics = Metrics($0) }
     }
 
@@ -313,24 +320,45 @@ public final class WatchModel {
             startError = WatchText.startFailed
             return false
         }
-        rest = RestTimer()
+        rest = SharedRest()
         peek.end()
         tab = .workout
         phase = .recording
+        if let change = restBeforeRecording {
+            restBeforeRecording = nil
+            receiveRest(change)
+        }
         return true
     }
 
     /// Un toque en el tiempo o el doble toque: a cero, empieza el descanso; contando, lo para.
     public func tapRest() {
         guard phase == .recording else { return }
-        let now = recorder.elapsed()
-        rest.tap(at: now)
-        peek.end()
-        if rest.isRunning(at: now) {
-            restAlert.schedule(after: RestTimer.alertAfter)
-        } else {
-            restAlert.cancel()
+        let change = rest.tap(at: recorder.elapsed(), moment: clock.now())
+        restPublisher?.publish(updateRest() ? change.alertedByWatch() : change)
+    }
+
+    /// Un cambio del descanso hecho en el iPhone. Midiendo, de vibrar se encarga el reloj, y se lo dice;
+    /// lo demás no se contesta.
+    public func receiveRest(_ change: RestChange) {
+        guard phase == .recording else {
+            restBeforeRecording = change
+            return
         }
+        guard rest.apply(change, at: recorder.elapsed(), moment: clock.now()) else { return }
+        if updateRest() { restPublisher?.publish(change.alertedByWatch()) }
+    }
+
+    /// Tras un cambio del descanso: se deja de mirar otro ejercicio y se programa la vibración, o se quita.
+    /// Devuelve si el reloj va a vibrar.
+    private func updateRest() -> Bool {
+        peek.end()
+        guard let delay = rest.timeToAlert(at: recorder.elapsed()) else {
+            restAlert.cancel()
+            return false
+        }
+        restAlert.schedule(after: delay)
+        return true
     }
 
     /// «Terminar» en el reloj: pregunta antes (decisión del usuario, 2026-10-31).
@@ -340,10 +368,12 @@ public final class WatchModel {
     }
 
     /// «Terminar» en la alerta: termina aquí y pide al iPhone que lo termine allí, sin preguntar
-    /// (decisión del usuario, 2026-10-31).
+    /// (decisión del usuario, 2026-10-31). El descanso acaba en los dos, aunque en el iPhone falte algo y
+    /// el entreno siga abierto.
     public func confirmFinish() async {
         isFinishPromptPresented = false
         guard phase == .recording else { return }
+        if rest.isRunning(at: recorder.elapsed()) { restPublisher?.publish(rest.stop(moment: clock.now())) }
         if let day = shownWorkout?.date { phone?.requestFinish(on: day) }
         await finish()
     }
@@ -360,7 +390,7 @@ public final class WatchModel {
         phase = .ending
         startedHere = nil
         restAlert.cancel()
-        rest = RestTimer()
+        rest = SharedRest()
         peek.end()
         closeExerciseList()
         if let summary = try? await recorder.end() {

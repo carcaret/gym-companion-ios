@@ -21,4 +21,10 @@ struct SystemClockTests {
         #expect(SystemClock(timeZone: madrid, now: { instant }).today() == LocalDate(year: 2026, month: 1, day: 1))
         #expect(SystemClock(timeZone: .gmt, now: { instant }).today() == LocalDate(year: 2025, month: 12, day: 31))
     }
+
+    @Test("la hora, en milésimas desde 1970")
+    func moment() {
+        let clock = SystemClock(now: { Date(timeIntervalSince1970: 1_767_223_800.25) })
+        #expect(clock.now() == Moment(millisecondsSinceEpoch: 1_767_223_800_250))
+    }
 }

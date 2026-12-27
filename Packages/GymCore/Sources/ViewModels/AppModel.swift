@@ -9,7 +9,10 @@ import Presentation
 @Observable
 public final class AppModel {
     public private(set) var data: TrainingData? {
-        didSet { watch?.send(data) }
+        didSet {
+            watch?.send(data)
+            rest?.follow(data)
+        }
     }
     /// Los datos, o vacíos mientras no se han cargado: lo que leen las pantallas.
     var current: TrainingData { data ?? TrainingData() }
@@ -27,13 +30,16 @@ public final class AppModel {
 
     private let repository: TrainingRepository
     private let watch: WatchRelay?
+    /// El descanso, que acaba con el entreno. `nil` donde no hay (los tests de otras pantallas).
+    private let rest: RestModel?
     /// La carga en marcha: si se pide otra vez mientras tanto (el reloj que despierta la app
     /// mientras arranca), se espera a esa en vez de leer dos veces.
     private var loading: Task<Void, Never>?
 
-    public init(repository: TrainingRepository, watch: WatchRelay? = nil) {
+    public init(repository: TrainingRepository, watch: WatchRelay? = nil, rest: RestModel? = nil) {
         self.repository = repository
         self.watch = watch
+        self.rest = rest
     }
 
     public func start() async {

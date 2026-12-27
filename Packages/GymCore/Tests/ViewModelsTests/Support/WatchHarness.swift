@@ -10,9 +10,19 @@ struct WatchHarness {
     let alert = RecordingRestAlert()
     let phone = RecordingPhoneWorkoutFinisher()
     let phoneStarter = RecordingPhoneWorkoutStarter()
+    let restPublisher = RecordingRestPublisher()
+    let clock: SettableClock
 
     init(today: LocalDate) {
-        model = WatchModel(clock: FixedClock(today), recorder: recorder, restAlert: alert, phone: phone, phoneStarter: phoneStarter)
+        clock = SettableClock(today)
+        model = WatchModel(clock: clock, recorder: recorder, restAlert: alert, phone: phone, phoneStarter: phoneStarter,
+                           restPublisher: restPublisher)
+    }
+
+    /// Pasa el tiempo: el del entreno y la hora.
+    func advance(_ duration: Duration) {
+        recorder.elapsedTime += duration
+        clock.moment += duration
     }
 
     /// Con el entreno recibido y empezado a medir.

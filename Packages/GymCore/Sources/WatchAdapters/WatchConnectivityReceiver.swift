@@ -6,16 +6,19 @@ import WatchConnectivity
 
 /// En el reloj: lo que envía el iPhone. Al arrancar, lo último que llegó (WatchConnectivity lo
 /// guarda aunque el iPhone no esté a tiro); después, cada cosa nueva. Aparte, los días cuyo
-/// entreno hay que borrar de Salud, que llegan uno a uno.
+/// entreno hay que borrar de Salud, que llegan uno a uno, y los cambios del descanso.
 public final class WatchConnectivityReceiver: NSObject, WCSessionDelegate, Sendable {
     public let snapshots: AsyncStream<WatchSnapshot>
     private let continuation: AsyncStream<WatchSnapshot>.Continuation
     public let workoutDeletions: AsyncStream<LocalDate>
     private let deletionContinuation: AsyncStream<LocalDate>.Continuation
+    public let restChanges: AsyncStream<RestChange>
+    private let restContinuation: AsyncStream<RestChange>.Continuation
 
     override public init() {
         (snapshots, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         (workoutDeletions, deletionContinuation) = AsyncStream.makeStream()
+        (restChanges, restContinuation) = AsyncStream.makeStream()
         super.init()
     }
 
@@ -42,6 +45,11 @@ public final class WatchConnectivityReceiver: NSObject, WCSessionDelegate, Senda
         guard let iso = userInfo[WatchContext.deleteWorkoutsKey] as? String, let day = LocalDate(iso: iso) else { return }
         HealthLog.logger.notice("Borrar \(iso, privacy: .public): recibido del iPhone")
         deletionContinuation.yield(day)
+    }
+
+    public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let change = WatchConnectivityRestPublisher.change(in: message) else { return }
+        restContinuation.yield(change)
     }
 
     /// Lo que no se puede leer (p. ej. de una versión más nueva de la app del iPhone) se ignora.

@@ -10,8 +10,8 @@ struct GymCompanionApp: App {
 
     private var lifecycle: AppLifecycle { AppLifecycle(app: root.model, sync: root.sync, today: root.today, health: root.health) }
 
-    /// Lo que empieza o termina el reloj se escucha desde que arranca la app, no desde la pantalla:
-    /// el reloj puede despertarla en segundo plano, sin escena.
+    /// Lo que empieza o termina el reloj, también el descanso, se escucha desde que arranca la app, no
+    /// desde la pantalla: el reloj puede despertarla en segundo plano, sin escena.
     init() {
         let lifecycle = lifecycle
         let finished = root.finishedOnWatch()
@@ -24,6 +24,13 @@ struct GymCompanionApp: App {
         Task {
             for await request in started {
                 await lifecycle.workoutStartedOnWatch(request)
+            }
+        }
+        let rest = root.rest
+        let restChanges = root.restOnWatch()
+        Task {
+            for await change in restChanges {
+                rest.receive(change)
             }
         }
     }

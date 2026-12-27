@@ -7,9 +7,9 @@ import ViewModels
 import WatchAdapters
 
 /// Raíz de composición del reloj: el único sitio de la app del reloj que conoce los adaptadores
-/// concretos. Escucha al iPhone desde que arranca la app, también en segundo plano: lo que enseña
-/// y los entrenos que hay que borrar de Salud (los guardó el reloj, así que solo él puede). Lo que
-/// se empieza o se termina aquí se lo pide al iPhone. Con
+/// concretos. Escucha al iPhone desde que arranca la app, también en segundo plano: lo que enseña,
+/// el descanso y los entrenos que hay que borrar de Salud (los guardó el reloj, así que solo él
+/// puede). Lo que se empieza o se termina aquí se lo pide al iPhone. Con
 /// `-demo` (o `-demo-sin-entreno`) enseña datos de ejemplo, mide un entreno de mentira y no escucha
 /// al iPhone (solo para las capturas del CI).
 @MainActor
@@ -33,11 +33,13 @@ final class WatchCompositionRoot {
             receiver = nil
         } else {
             model = WatchModel(clock: clock, recorder: HealthKitWorkoutRecorder(), restAlert: WatchKitRestAlert(),
-                               phone: WatchConnectivityWorkoutFinisher(), phoneStarter: WatchConnectivityWorkoutStarter())
+                               phone: WatchConnectivityWorkoutFinisher(), phoneStarter: WatchConnectivityWorkoutStarter(),
+                               restPublisher: WatchConnectivityRestPublisher())
             let receiver = WatchConnectivityReceiver()
             self.receiver = receiver
             receiver.start()
             Task { await deleteWorkouts(from: receiver) }
+            Task { await followRest(from: receiver) }
         }
     }
 
@@ -75,6 +77,12 @@ final class WatchCompositionRoot {
     private func deleteWorkouts(from receiver: WatchConnectivityReceiver) async {
         for await day in receiver.workoutDeletions {
             await delete(day)
+        }
+    }
+
+    private func followRest(from receiver: WatchConnectivityReceiver) async {
+        for await change in receiver.restChanges {
+            model.receiveRest(change)
         }
     }
 

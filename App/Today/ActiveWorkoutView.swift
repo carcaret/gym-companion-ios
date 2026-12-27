@@ -38,7 +38,6 @@ struct ActiveWorkoutView: View {
             }
         }
         .onChange(of: current, initial: true) { _, new in if let new { last = new } }
-        .onChange(of: model.hasActiveWorkout) { _, isActive in if !isActive { rest.reset() } }
         .remembersWorkoutStart(model)
         .dayHeaderNavigation((current ?? last)?.header.title ?? "")
         // Mientras se entrena no se mira la nube; vuelve al salir.
