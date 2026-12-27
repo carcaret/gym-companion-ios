@@ -7,18 +7,27 @@ import Testing
 /// sobre el azul y 3,6:1 sobre el rojo.
 @Suite("Contraste de los colores")
 struct PaletteTests {
-    @Test("el texto secundario se lee sobre cualquier fondo")
-    func secondaryText() {
-        for background in Palette.backgrounds {
-            let text = Palette.text.over(background, opacity: Palette.secondaryTextOpacity)
-            #expect(text.contrast(with: background) >= 4.5, "\(text.text) sobre \(background.text)")
+    // Los fondos y los textos los pone el aspecto desde #133: se comprueban en todos.
+    @Test("el texto secundario se lee sobre cualquier fondo", arguments: Look.all)
+    func secondaryText(look: Look) {
+        for background in look.backgrounds {
+            #expect(look.secondaryText.contrast(with: background) >= 4.5, "\(look.name), sobre \(background.text)")
         }
     }
 
-    @Test("el texto principal se lee sobre cualquier fondo")
-    func primaryText() {
-        for background in Palette.backgrounds {
-            #expect(Palette.text.contrast(with: background) >= 4.5, "sobre \(background.text)")
+    @Test("el texto principal se lee sobre cualquier fondo", arguments: Look.all)
+    func primaryText(look: Look) {
+        for background in look.backgrounds {
+            #expect(look.text.contrast(with: background) >= 4.5, "\(look.name), sobre \(background.text)")
+        }
+    }
+
+    @Test("bien, pendiente y error se leen sobre cualquier fondo", arguments: Look.all)
+    func statuses(look: Look) {
+        for background in look.backgrounds {
+            for status in Palette.statuses {
+                #expect(status.contrast(with: background) >= 4.5, "\(look.name): \(status.text) sobre \(background.text)")
+            }
         }
     }
 
@@ -33,7 +42,7 @@ struct PaletteTests {
     func formula() {
         let black = RGB(hex: 0x000000)
         #expect(abs(Palette.white.contrast(with: black) - 21) < 0.001)
-        #expect(abs(Palette.text.contrast(with: Palette.text) - 1) < 0.001)
+        #expect(abs(Palette.warning.contrast(with: Palette.warning) - 1) < 0.001)
         // El azul de la PWA con el blanco encima, el que se cambió.
         #expect(abs(Palette.white.contrast(with: RGB(hex: 0x569CD6)) - 2.95) < 0.01)
     }

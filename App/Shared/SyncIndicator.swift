@@ -7,6 +7,8 @@ import ViewModels
 /// (sincronizar ahora, resolver el conflicto o configurar GitHub) y los ajustes.
 struct SyncIndicator: View {
     let sync: SyncModel
+    @Environment(\.look) private var look
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Menu {
@@ -44,21 +46,23 @@ struct SyncIndicator: View {
     }
 
     /// Verde sincronizado, dorado pendiente, gris sin configurar o sin comprobar (`.sync-indicator`).
+    /// Sobre una cabecera de color la barra va en claro (`DayHeader`) y ahí esos colores no se leen:
+    /// en oscuro, y el estado lo dice el símbolo.
     private var color: Color {
-        switch sync.status.state {
+        guard colorScheme == .dark else { return Color(look.ink) }
+        return switch sync.status.state {
         case .ok: Theme.green
         case .pending: Theme.gold
         case .unverified, .disabled: Theme.textSecondary
         }
     }
-
 }
 
 extension View {
     /// La nube en la barra. La lleva toda pantalla de una pila: la de entrada de cada pestaña y
     /// cada empujada, que trae su propia barra (antes solo salía en la de entrada, 2026-10-27). Va
-    /// donde se empuja la pantalla, no dentro de ella: Gráficas es la entrada de su pestaña y
-    /// también se empuja desde Progreso. El modelo llega por el entorno (`RootView`).
+    /// donde se empuja la pantalla, no dentro de ella: la misma pantalla se empuja desde varios sitios
+    /// (`AppRoute`). El modelo llega por el entorno (`RootView`).
     func syncToolbar() -> some View {
         modifier(SyncToolbar(action: EmptyView()))
     }
@@ -70,22 +74,40 @@ extension View {
     func syncToolbar(@ViewBuilder action: () -> some View) -> some View {
         modifier(SyncToolbar(action: action(), hasAction: true))
     }
+
+    /// Una pantalla sin la nube (mientras se entrena). Lo pone la propia pantalla.
+    func hidesSyncIndicator(_ isHidden: Bool = true) -> some View {
+        preference(key: HidesSyncIndicator.self, value: isHidden)
+    }
+}
+
+private struct HidesSyncIndicator: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
 }
 
 private struct SyncToolbar<Action: View>: ViewModifier {
     @Environment(SyncModel.self) private var sync
     let action: Action
     var hasAction = false
+    @State private var isHidden = false
 
     func body(content: Content) -> some View {
-        content.toolbar {
-            if hasAction {
-                ToolbarItem(placement: .topBarTrailing) { action }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        content
+            .onPreferenceChange(HidesSyncIndicator.self) { [$isHidden] in $isHidden.wrappedValue = $0 }
+            .toolbar {
+                if hasAction {
+                    ToolbarItem(placement: .topBarTrailing) { action }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
+                if !isHidden {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        SyncIndicator(sync: sync)
+                    }
+                }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                SyncIndicator(sync: sync)
-            }
-        }
     }
 }

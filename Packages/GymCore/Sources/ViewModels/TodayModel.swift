@@ -14,6 +14,8 @@ public final class TodayModel {
     // MARK: - Estado
 
     var storedStage: Stage = .selector
+    /// Se ha vuelto a Entrenar con el entreno en curso. Al abrir la app, no: sale el entreno.
+    var hasLeftWorkout = false
     /// Tarjetas abiertas de la vista previa (independientes entre sí), por posición.
     public internal(set) var openPreviewCards: Set<Int> = []
     /// La tarjeta abierta del entreno (como mucho una), por ejercicio: sigue abierta aunque cambie
@@ -178,6 +180,7 @@ public final class TodayModel {
         var data = data
         data.startWorkout(routine: routine, on: today)
         storedStage = .selector
+        hasLeftWorkout = false
         openExercise = nil
         editing.reset()
         await app.update(data)

@@ -18,15 +18,31 @@ struct BodyMapTests {
         #expect(BodyMap.side(for: "cuello") == .front)
     }
 
-    @Test("el recorte de la miniatura: abajo para la pierna, arriba para lo demás")
+    @Test("el recorte de la miniatura: abajo para la pierna, arriba para lo demás; los gemelos y el core, el suyo")
     func crops() {
-        let legs: [MuscleGroup] = [.cuadriceps, .femoralGluteo, .gemelos, .piernas]
+        let crops: [MuscleGroup: BodyMap.Frame] = [
+            .cuadriceps: BodyMap.lowerBody, .femoralGluteo: BodyMap.lowerBody, .piernas: BodyMap.lowerBody,
+            .gemelos: BodyMap.calves, .core: BodyMap.core,
+        ]
         for group in MuscleGroup.all + [.piernas] {
-            #expect(BodyMap.crop(for: group) == (legs.contains(group) ? BodyMap.lowerBody : BodyMap.upperBody), "\(group)")
+            #expect(BodyMap.crop(for: group) == crops[group] ?? BodyMap.upperBody, "\(group)")
         }
         #expect(BodyMap.crop(for: nil) == BodyMap.upperBody)
         #expect(BodyMap.upperBody == BodyMap.Frame(x: -38, y: 24, width: 76, height: 76))
         #expect(BodyMap.lowerBody == BodyMap.Frame(x: -38, y: 88, width: 76, height: 76))
+    }
+
+    // La miniatura de los gemelos casi no los enseñaba: el recorte de la pierna acaba donde empiezan
+    // (captura de las piezas, 2026-12-27).
+    @Test("el trazado de cada grupo cae entero dentro de su recorte, por los dos lados del cuerpo", arguments: MuscleGroup.all)
+    func outlineInsideItsCrop(group: MuscleGroup) throws {
+        let crop = BodyMap.crop(for: group)
+        let muscle = try #require(BodyMap.muscles(on: BodyMap.side(for: group)).first { $0.group == group })
+        for point in muscle.outline.points {
+            for x in [point.x, -point.x] {
+                #expect((crop.x...(crop.x + crop.width)).contains(x) && (crop.y...(crop.y + crop.height)).contains(point.y), "\(point)")
+            }
+        }
     }
 
     @Test("los músculos de cada lado: los hombros y los gemelos, en los dos")

@@ -1,7 +1,7 @@
 import XCTest
 
-// Los recorridos que repiten los tests de UI: arrancar, empezar el entreno, abrir una sesión, las
-// gráficas desde Progreso y los ajustes.
+// Los recorridos que repiten los tests de UI: arrancar, empezar el entreno, abrir una sesión, la ficha
+// de un ejercicio desde Progreso y los ajustes.
 extension XCUIApplication {
     /// La app arrancada con los datos de ejemplo (`-demo`) y lo que se pida además.
     @MainActor
@@ -12,10 +12,19 @@ extension XCUIApplication {
         return app
     }
 
-    /// Rutinas → Día 1 → «Iniciar entreno», hasta que sale el entreno en curso.
+    /// La demo, ya en una pantalla (`RoutinesDemoScreen.day1`…). `tab`, la pestaña en la que se empuja
+    /// una compartida, y `look`, el aspecto.
+    @MainActor
+    static func launchDemo(screen: some RawRepresentable<String>, tab: String? = nil, look: LaunchArgument.Look = .sobrio) -> XCUIApplication {
+        var arguments = [LaunchArgument.screen.rawValue, screen.rawValue, LaunchArgument.look.rawValue, look.rawValue]
+        if let tab { arguments += [LaunchArgument.tab.rawValue, tab] }
+        return launchDemo(arguments: arguments)
+    }
+
+    /// Entrenar → Día 1 → «Iniciar entreno», hasta que sale el entreno en curso.
     @MainActor
     func startWorkout(timeout: TimeInterval = 10) {
-        tabBars.buttons["Rutinas"].tap()
+        tabBars.buttons["Entrenar"].tap()
         XCTAssertTrue(buttons[AccessibilityID.routine("DIA1")].appears(timeout: timeout))
         buttons[AccessibilityID.routine("DIA1")].tap()
         XCTAssertTrue(buttons[AccessibilityID.startWorkout].appears(timeout: 10))
@@ -40,9 +49,9 @@ extension XCUIApplication {
         buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.historyPrefix)).firstMatch
     }
 
-    /// Progreso → Ejercicios → Press Banca → «Ver en Gráficas», hasta que salen las gráficas.
+    /// Progreso → Ejercicios → Press Banca → «Ver en Gráficas», hasta que sale su ficha.
     @MainActor
-    func openChartsFromProgress() {
+    func openExerciseFromProgress() {
         let expand = buttons[AccessibilityID.statsExercises]
         XCTAssertTrue(expand.appears(timeout: 20))
         expand.tap()
@@ -52,7 +61,20 @@ extension XCUIApplication {
         let open = buttons["Ver en Gráficas"].firstMatch
         XCTAssertTrue(open.appears(timeout: 10))
         open.tap()
-        XCTAssertTrue(navigationBars["Gráficas"].appears(timeout: 20))
+        XCTAssertTrue(header("Press Banca").appears(timeout: 20))
+    }
+
+    /// La cabecera de una pantalla con ese título (la barra no lo enseña).
+    @MainActor
+    func header(_ title: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", AccessibilityID.headerTitle, title)).firstMatch
+    }
+
+    /// Volver deslizando desde el borde izquierdo, hasta el final.
+    @MainActor
+    func swipeBack() {
+        let edge = coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        edge.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 
     /// Abre los ajustes de sincronización como lo haría el usuario: el menú del indicador y, con

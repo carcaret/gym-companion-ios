@@ -27,6 +27,12 @@ enum LaunchArgument: String {
     case look = "-aspecto"
     /// Con `demo`, la pantalla de muestra de las piezas del rediseño en vez de la app.
     case components = "-piezas"
+    /// Con `demo`, la pantalla que va detrás, sin recorrer la app hasta ella. Los nombres los pone cada
+    /// pantalla en su fichero de `Shared/Screens`.
+    case screen = "-pantalla"
+    /// Con `screen`, la pestaña en la que se abre una pantalla compartida (`AppRoute`): `routines`,
+    /// `history` o `progress`. Sin él, la primera.
+    case tab = "-pestana"
 
     /// Los valores de `look`, con los nombres de los aspectos.
     enum Look: String {

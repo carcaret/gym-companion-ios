@@ -14,6 +14,17 @@ struct MonthSummaryTests {
         TrainingData(catalog: catalogue, history: history).monthSummary(month ?? december, today: today)
     }
 
+    @Test("de qué mes se habla: el de hoy, o el anterior si aún no tiene entrenos")
+    func summaryMonth() {
+        func month(_ history: [Session], _ today: LocalDate) -> YearMonth { TrainingData(history: history).summaryMonth(on: today) }
+        #expect(month([done("2026-11-28"), done("2026-12-01")], "2026-12-02") == december)
+        #expect(month([done("2026-11-28")], "2026-12-02") == december.adding(months: -1))
+        #expect(month([done("2026-12-28")], "2027-01-02") == december)
+        #expect(month([done("2026-08-28")], "2026-12-02") == december)
+        // Uno en curso aún no cuenta.
+        #expect(month([done("2026-11-28"), makeSession("2026-12-02")], "2026-12-02") == december.adding(months: -1))
+    }
+
     @Test("los entrenos del mes y la diferencia con el anterior")
     func workouts() {
         let result = summary([done("2026-11-02"), done("2026-12-01"), done("2026-12-31"), done("2027-01-01"), makeSession("2026-12-05")])

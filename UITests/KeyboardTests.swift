@@ -29,25 +29,27 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Sincronización"].waitForNonExistence(timeout: 5), "La hoja sigue abierta")
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(app.navigationBars["Historial"].appears(timeout: 5))
-        app.tabBars.buttons["Rutinas"].tap()
+        app.tabBars.buttons["Entrenar"].tap()
         XCTAssertTrue(app.navigationBars["Rutinas"].appears(timeout: 5))
     }
 
-    /// También en una pantalla que es una lista (elegir ejercicio en Gráficas): tocar fuera del
-    /// buscador lo cierra.
+    /// También en una pantalla que es una lista (el catálogo): tocar fuera del buscador lo cierra.
     @MainActor
     func testTocarFueraEnUnaLista() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Gráficas"].tap()
-        let exercise = app.buttons[AccessibilityID.chartExercise]
-        XCTAssertTrue(exercise.appears(timeout: 10))
-        exercise.tap()
+        app.tabBars.buttons["Progreso"].tap()
+        let catalog = app.buttons[AccessibilityID.catalogButton]
+        XCTAssertTrue(catalog.appears(timeout: 10))
+        catalog.tap()
+        // En una pantalla empujada iOS esconde el buscador: sale al tirar de la lista.
+        XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
+        app.collectionViews.firstMatch.swipeDown()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.appears(timeout: 10))
         search.tap()
         XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 5), "No se abrió el teclado")
         // La cabecera de la sección, la escriba iOS en mayúsculas o no.
-        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "En rutinas")).firstMatch.tap()
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Pecho")).firstMatch.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado sigue abierto")
     }
 

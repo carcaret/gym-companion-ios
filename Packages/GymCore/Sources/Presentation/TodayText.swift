@@ -3,6 +3,8 @@ import Domain
 /// Los textos de la pestaña Rutinas. Salen de la PWA (`views/hoy.js`), con los cambios que anota cada
 /// uno.
 public enum TodayText {
+    /// La pestaña (rediseño, 2026-12-27; antes, «Rutinas»).
+    public static let tab = "Entrenar"
     // Títulos
     public static let selectorTitle = "Rutinas"
     // La vista previa y el entreno en curso llevan de título el nombre de la rutina y
@@ -68,6 +70,8 @@ public enum TodayText {
 
     // Botones
     public static let start = "Iniciar entreno"
+    /// Volver al entreno en curso desde Entrenar.
+    public static let resume = "Seguir con el entreno"
     public static let finish = "Finalizar entreno"
     /// El globo que confirma «Finalizar entreno» (decisión del usuario, 2026-10-31).
     public static let finishTitle = "¿Finalizar el entreno?"

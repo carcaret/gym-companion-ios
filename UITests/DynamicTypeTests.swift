@@ -13,7 +13,7 @@ final class DynamicTypeTests: XCTestCase {
     @MainActor
     func testLaLetraGrandeAgrandaLasTarjetas() {
         let app = XCUIApplication.launchDemo(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"])
-        app.tabBars.buttons["Rutinas"].tap()
+        app.tabBars.buttons["Entrenar"].tap()
         let card = app.buttons[AccessibilityID.routine("DIA1")]
         XCTAssertTrue(card.appears(timeout: 20))
         XCTAssertGreaterThan(card.frame.height, 100, "Con letra grande la tarjeta de la rutina tiene que crecer")

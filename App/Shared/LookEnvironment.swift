@@ -1,15 +1,26 @@
+import Foundation
 import Presentation
 import SwiftUI
 
 // El aspecto (`Look`) en SwiftUI: las vistas lo leen del entorno y le piden papeles.
 
+extension Look {
+    /// El de esta app desde que arranca: el que se usa o, con `-demo`, el de `-aspecto`. El único sitio
+    /// donde se elige: de aquí salen el entorno y `Theme`, que tienen que ser el mismo.
+    static let inUse: Look = {
+        let arguments = ProcessInfo.processInfo.arguments
+        let requested = LaunchArgument.demo.isPresent(in: arguments) ? LaunchArgument.look.value(in: arguments) : nil
+        let look = requested.flatMap(Look.named) ?? .current
+        #if os(watchOS)
+        return look.onWatch
+        #else
+        return look
+        #endif
+    }()
+}
+
 extension EnvironmentValues {
-    // Sin que nadie lo ponga, el que se usa. La demo pone otro con `-aspecto`.
-    #if os(watchOS)
-    @Entry var look: Look = .current.onWatch
-    #else
-    @Entry var look: Look = .current
-    #endif
+    @Entry var look: Look = .inUse
 
     /// Si se está encima de la cabecera, donde los botones y el dibujo del cuerpo cambian de color. Lo
     /// pone `DayHeader`.

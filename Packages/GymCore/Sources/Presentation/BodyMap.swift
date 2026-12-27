@@ -33,7 +33,11 @@ public enum BodyMap {
     public static let canvas = Frame(x: -46, y: 0, width: 92, height: 212)
     // Los recortes de la miniatura.
     public static let upperBody = Frame(x: -38, y: 24, width: 76, height: 76)
+    /// Más abajo que el del tren superior: con él, el core salía cortado por la pelvis.
+    public static let core = Frame(x: -38, y: 48, width: 76, height: 76)
     public static let lowerBody = Frame(x: -38, y: 88, width: 76, height: 76)
+    /// Más cerca y más abajo que la pierna: con el suyo, del gemelo solo se veía el borde.
+    public static let calves = Frame(x: -30, y: 142, width: 60, height: 60)
 
     /// La cabeza, una elipse entera (sin reflejo).
     public static let head = Frame(x: -8.5, y: 2.5, width: 17, height: 23)
@@ -61,10 +65,13 @@ public enum BodyMap {
         }
     }
 
-    /// El recorte de la miniatura de un grupo: la pierna o, para lo demás y sin grupo, el tren superior.
+    /// El recorte de la miniatura de un grupo, donde su músculo se ve entero: los gemelos y el core
+    /// tienen el suyo; los demás, la pierna o el tren superior (también sin grupo).
     public static func crop(for group: MuscleGroup?) -> Frame {
         switch group {
-        case .cuadriceps, .femoralGluteo, .gemelos, .piernas: lowerBody
+        case .gemelos: calves
+        case .core: core
+        case .cuadriceps, .femoralGluteo, .piernas: lowerBody
         default: upperBody
         }
     }
