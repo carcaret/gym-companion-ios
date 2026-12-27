@@ -21,7 +21,7 @@ extension XCUIApplication {
         return launchDemo(arguments: arguments)
     }
 
-    /// Entrenar → Día 1 → «Iniciar entreno», hasta que sale el entreno en curso.
+    /// Entrenar → Día 1 → «Empezar», hasta que sale el entreno en curso.
     @MainActor
     func startWorkout(timeout: TimeInterval = 10) {
         tabBars.buttons["Entrenar"].tap()
@@ -32,14 +32,14 @@ extension XCUIApplication {
         XCTAssertTrue(buttons[AccessibilityID.finishWorkout].appears(timeout: 10))
     }
 
-    /// «Finalizar entreno» y «Finalizar» en el globo que pregunta, hasta que se vuelve a las rutinas.
+    /// «Finalizar entreno» y «Finalizar» en el globo que pregunta, hasta que se vuelve a Entrenar.
     @MainActor
     func finishWorkout() {
         buttons[AccessibilityID.finishWorkout].tap()
         let confirm = buttons["Finalizar"].firstMatch
         XCTAssertTrue(confirm.appears(timeout: 5), "Tiene que preguntar antes de finalizar")
         confirm.tap()
-        XCTAssertTrue(buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10), "Al finalizar se vuelve a las rutinas")
+        XCTAssertTrue(buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10), "Al finalizar se vuelve a Entrenar")
         XCTAssertFalse(buttons[AccessibilityID.finishWorkout].exists)
     }
 

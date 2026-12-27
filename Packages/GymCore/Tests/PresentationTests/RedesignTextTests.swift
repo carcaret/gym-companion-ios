@@ -21,6 +21,20 @@ struct TodayRedesignTextTests {
         #expect(TodayText.targetTag(repsToTarget: 0) == "Sube")
     }
 
+    @Test("un ejercicio de la lista, en una frase para VoiceOver")
+    func spoken() {
+        func log(_ reps: [Int?], weight: Double = 60) -> ExerciseLog {
+            ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: reps, weight: weight)
+        }
+        #expect(TodayText.spokenExercise("Press", log: log([10, 10, 8]), repsToTarget: 2) == "Press, 60 kilos, 10, 10, 8, faltan 2 repeticiones")
+        #expect(TodayText.spokenExercise("Press", log: log([10, 10, 9], weight: 62.5), repsToTarget: 1)
+            == "Press, 62,5 kilos, 10, 10, 9, falta 1 repetición")
+        #expect(TodayText.spokenExercise("Fondos", log: log([10, 10, 10], weight: 0), repsToTarget: 0)
+            == "Fondos, 10, 10, 10, objetivo cumplido, toca subir")
+        #expect(TodayText.spokenExercise("Press", log: log([10], weight: 1), repsToTarget: nil) == "Press, 1 kilo, 10, sin completar, sin completar")
+        #expect(TodayText.spokenExercise("Remo", log: log([], weight: 0), repsToTarget: nil) == "Remo, 3 series sin completar")
+    }
+
     @Test("debajo de cada serie, lo de la última vez")
     func previousReps() {
         let previous = ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: [10, 9], weight: 50)
