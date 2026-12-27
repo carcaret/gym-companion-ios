@@ -21,6 +21,7 @@ class JobsForFilesTests(unittest.TestCase):
 
     def test_solo_el_iphone(self):
         self.assertEqual(rules.jobs_for(["App/Today/TodayView.swift", "UITests/HistoryTests.swift"]), {APP, RELEASE})
+        self.assertEqual(rules.jobs_for(["Widgets/WorkoutLiveActivity.swift"]), {APP, RELEASE})
 
     def test_el_iphone_y_el_reloj(self):
         self.assertEqual(rules.jobs_for(["App/Today/TodayView.swift", "Watch/RestView.swift"]), EVERYTHING)

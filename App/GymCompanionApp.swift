@@ -8,10 +8,11 @@ struct GymCompanionApp: App {
     private let root = CompositionRoot()
     @Environment(\.scenePhase) private var scenePhase
 
-    private var lifecycle: AppLifecycle { AppLifecycle(app: root.model, sync: root.sync, today: root.today, health: root.health) }
+    private var lifecycle: AppLifecycle { AppLifecycle(app: root.model, sync: root.sync, today: root.today, health: root.health, activity: root.activity) }
 
-    /// Lo que empieza o termina el reloj, también el descanso, se escucha desde que arranca la app, no
-    /// desde la pantalla: el reloj puede despertarla en segundo plano, sin escena.
+    /// Lo que empieza o termina el reloj, también el descanso, y el botón de la pantalla de bloqueo se
+    /// escuchan desde que arranca la app, no desde la pantalla: pueden despertarla en segundo plano, sin
+    /// escena.
     init() {
         let lifecycle = lifecycle
         let finished = root.finishedOnWatch()
@@ -33,11 +34,17 @@ struct GymCompanionApp: App {
                 rest.receive(change)
             }
         }
+        if let activity = root.activity {
+            activity.observe()
+            RestIntent.setResting = { await activity.setResting($0) }
+        }
     }
 
     @ViewBuilder private var content: some View {
         if root.demo.showsComponents {
             ComponentsGallery()
+        } else if root.demo.showsLiveActivity {
+            LiveActivityGallery()
         } else {
             RootView(root: root)
         }

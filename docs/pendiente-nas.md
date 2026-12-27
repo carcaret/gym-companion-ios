@@ -186,5 +186,10 @@ mano:
       el reloj. Con la app cerrada en el reloj, vibra el iPhone (con la app delante). Lo que tarda en
       llegar lo dice el registro de los dos (categoría `salud`): «Descanso empezado: recibido a los N
       ms», que incluye lo que se diferencien las dos horas. Anotarlo en la issue.
+- [ ] **La actividad en vivo** (#142): empezar en el iPhone, bloquearlo y ver el ejercicio abierto y el tiempo;
+      «Descansar» y «Seguir» sin desbloquear, que también se ven en el reloj; sin tocar nada, a los 2:30
+      vuelve el tiempo del entreno; terminar en el reloj la quita. Y empezando en el reloj con el iPhone
+      bloqueado: si aparece sola o al abrir la app (según Apple, al abrirla). Lo dice el registro del
+      iPhone, categoría `actividad`: «Creada» o «iOS no ha dejado crearla». Anotarlo en la issue.
 - [ ] **La música**: la página de la izquierda controla lo que suena en el iPhone y la corona sube y
       baja el volumen.

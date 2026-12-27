@@ -15,6 +15,8 @@ struct DemoEnvironment {
     let bubbleDuration: Duration
     /// La muestra de las piezas del rediseño en vez de la app (`-piezas`, solo en la demo).
     let showsComponents: Bool
+    /// La muestra de la actividad en vivo en vez de la app (`-actividad`, solo en la demo).
+    let showsLiveActivity: Bool
     /// La pantalla en la que se abre (`-pantalla`, solo en la demo).
     let screen: DemoScreenRequest?
 
@@ -25,6 +27,7 @@ struct DemoEnvironment {
         noticeDuration = LaunchArgument.longNotices.isPresent(in: arguments) ? .seconds(10) : .seconds(2.5)
         bubbleDuration = LaunchArgument.longBubbles.isPresent(in: arguments) ? .seconds(10) : ChartBubbleDuration.standard
         showsComponents = isDemo && LaunchArgument.components.isPresent(in: arguments)
+        showsLiveActivity = isDemo && LaunchArgument.liveActivity.isPresent(in: arguments)
         screen = isDemo ? DemoScreenRequest(arguments: arguments) : nil
     }
 
