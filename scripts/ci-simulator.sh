@@ -29,8 +29,11 @@ case "$1" in
         mark "servicio de simuladores listo"
         case "$2" in
             iphone)
+                # El iPhone del usuario, un iPhone Air: las capturas salen a su tamaño y de una de ellas se
+                # hace la imagen de arranque (launch_image.py). Si no está, el primero que haya.
                 device=$(jq -c '[.devices | to_entries[] | select(.key | contains("iOS")) | .key as $rt
-                                 | .value[] | select(.name | startswith("iPhone")) | . + {runtime: $rt}][0]' <<< "$json")
+                                 | .value[] | select(.name | startswith("iPhone")) | . + {runtime: $rt}]
+                                | (map(select(.name == "iPhone Air")) + .)[0]' <<< "$json")
                 ;;
             watch)
                 # El reloj del usuario: Apple Watch Series 10 de 46 mm o, si no está, otro de 46 mm
