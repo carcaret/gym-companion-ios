@@ -1,0 +1,30 @@
+# Repite solos los jobs de build.yml que se quedaron sin máquina («The job was not acquired by Runner…»: en
+# diciembre de 2026, uno de cada cuatro de macOS). Solo si todos los caídos lo son por eso y con un tope de 4
+# intentos: un test que falla nunca se repite por aquí. La decisión, en scripts/ci_rules.py.
+#
+# GitHub ejecuta siempre el de master, sea cual sea la rama del run, y lo llama al acabar cada intento
+# (también los que lanza él mismo).
+name: rerun
+
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write         # repetir los jobs
+  checks: read           # las anotaciones de cada job
+  pull-requests: read    # si la PR sigue abierta
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Sin máquina?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: scripts/ci_rerun.py
