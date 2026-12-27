@@ -14,8 +14,7 @@ public final class TodayModel {
     // MARK: - Estado
 
     var storedStage: Stage = .selector
-    /// Con el entreno en curso se ve Entrenar: se ha vuelto, o ha empezado en el reloj. Al abrir la app,
-    /// no: sale el entreno.
+    /// Se ha vuelto a Entrenar con el entreno en curso. Al abrir la app, no: sale el entreno.
     var hasLeftWorkout = false
     /// La tarjeta abierta del entreno (como mucho una), por ejercicio: sigue abierta aunque cambie
     /// de posición.
@@ -175,25 +174,25 @@ public final class TodayModel {
     /// termine, se vuelve ahí.
     public func start() async {
         guard activeSession == nil, let routine = shownRoutine else { return }
-        await begin(routine, opensWorkout: true)
+        await begin(routine)
         await watchLauncher?.launch()
     }
 
     /// El entreno empezado en el reloj, que ya mide y ya preguntó allí si había que sustituir el de
-    /// hoy: se empieza como con «Empezar», sin abrir el reloj ni el entreno aquí: Entrenar pasa a
-    /// «Seguir con el entreno». Lo de otro día (llegado tarde), de una rutina que ya no existe o con un
-    /// entreno ya en curso no hace nada: manda el del iPhone, que el reloj recibe y enseña.
+    /// hoy: se empieza como con «Empezar», y también se abre el entreno aquí, sin abrir el reloj (decisión del
+    /// usuario, 2026-12-27). Lo de otro día (llegado tarde), de una rutina que ya no existe o con un entreno
+    /// ya en curso no hace nada: manda el del iPhone, que el reloj recibe y enseña.
     public func startFromWatch(_ request: PhoneWorkoutStart) async {
         guard request.day == today, activeSession == nil, data.routines.routine(request.routine) != nil else { return }
         replacePrompt = nil
-        await begin(request.routine, opensWorkout: false)
+        await begin(request.routine)
     }
 
-    private func begin(_ routine: RoutineID, opensWorkout: Bool) async {
+    private func begin(_ routine: RoutineID) async {
         var data = data
         data.startWorkout(routine: routine, on: today)
         storedStage = .selector
-        hasLeftWorkout = !opensWorkout
+        hasLeftWorkout = false
         openExercise = nil
         editing.reset()
         await app.update(data)

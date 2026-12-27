@@ -126,7 +126,7 @@ struct TodayStartedOnWatchTests {
         #expect(launcher.launches == 0)
     }
 
-    @Test("mirando otro día, pasa a seguir el entreno empezado")
+    @Test("mirando otro día, se abre el entreno empezado")
     func fromPreview() async {
         let today = await TodayHarness.make()
         today.model.select("DIA1")
@@ -134,9 +134,6 @@ struct TodayStartedOnWatchTests {
         #expect(today.model.stage == .active)
         #expect(await today.savedToday?.routineID == "DIA2")
         #expect(today.model.day?.id == "DIA2")
-        #expect(today.model.hasActiveWorkout)
-        #expect(!today.model.isWorkoutPresented, "La pantalla no salta: ofrece seguirlo")
-        await today.model.requestStart()
         #expect(today.model.isWorkoutPresented)
     }
 
