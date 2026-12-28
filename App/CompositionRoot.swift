@@ -18,21 +18,22 @@ struct CompositionRoot {
     let sync: SyncModel
     /// Lo que dura el bocadillo de una gráfica (más con `-bocadillos-largos`).
     let bubbleDuration: Duration
-    /// El aspecto de la app (otro con `-demo -aspecto`).
-    let look: Look
-    /// Si en vez de la app sale la muestra de las piezas (`-demo -piezas`).
-    let showsComponents: Bool
+    /// Lo que cambia con `-demo`: la muestra de las piezas y la pantalla en la que se abre.
+    let demo: DemoEnvironment
     let navigation: NavigationModel
     let today: TodayModel
+    let rest: RestModel
     let history: HistoryModel
-    let charts: ChartsModel
     let progress: ProgressModel
+    /// El del mes que toca, para la tarjeta de Progreso.
+    let monthSummary: MonthSummaryModel
     let catalog: CatalogModel
     let settings: SettingsModel
     /// Lo de Salud que se sube a GitHub (fuera de la demo).
     let health: HealthModel?
     /// Lo que envía el reloj (fuera de la demo).
     private let watchPublisher: WatchConnectivityPublisher?
+    private let clock: SystemClock
 
     init(bundle: Bundle = .main, demo: DemoEnvironment = DemoEnvironment()) {
         appVersion = AppVersion(
@@ -40,6 +41,8 @@ struct CompositionRoot {
             build: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         )
         let clock = SystemClock()
+        self.clock = clock
+        self.demo = demo
         // El `db.json` y el `salud.json` van al mismo repo: sus subidas, de una en una.
         let uploads = GitHubUploadQueue()
         repository = TrainingRepository(
@@ -56,24 +59,42 @@ struct CompositionRoot {
         model = AppModel(repository: repository, watch: watchPublisher.map { WatchRelay(publisher: $0, clock: clock) })
         sync = SyncModel(repository: repository, app: model, noticeDuration: demo.noticeDuration)
         bubbleDuration = demo.bubbleDuration
-        look = demo.look
-        showsComponents = demo.showsComponents
         navigation = NavigationModel()
         // Empezar el entreno abre el reloj para que lo mida (en la demo no: no hay reloj).
         today = TodayModel(app: model, clock: clock, watchLauncher: demo.isDemo ? nil : HealthKitWatchLauncher())
+        rest = RestModel()
         // Borrar una sesión borra también su entreno de Fitness: lo busca el iPhone y lo borra el
         // reloj, que lo guardó (en la demo no: no toca Salud).
         history = HistoryModel(app: model, clock: clock, healthWorkouts: watchPublisher.map {
             WatchConnectivityWorkoutDeleter(finder: HealthKitWorkoutStore(), publisher: $0)
         })
-        charts = ChartsModel(app: model, clock: clock)
         progress = ProgressModel(app: model, clock: clock)
+        monthSummary = MonthSummaryModel(app: model, clock: clock)
         catalog = CatalogModel(app: model)
         // Lo de Salud va al `salud.json`, junto al `db.json` (en la demo no: no toca Salud ni GitHub).
         health = demo.isDemo ? nil : HealthModel(export: HealthExport(
             source: HealthKitSampleSource(), remote: GitHubHealthRecordStore(uploads: uploads), repository: repository, clock: clock
         ))
         settings = SettingsModel(sync: sync, repository: repository, version: appVersion, health: health)
+    }
+
+    /// La ficha de un ejercicio: un modelo por pantalla empujada. Tocar una de sus sesiones la abre en
+    /// el Historial.
+    func exercise(_ exercise: ExerciseID, from routine: RoutineID?) -> ExerciseModel {
+        ExerciseModel(exercise: exercise, from: routine, app: model, clock: clock) { [history, navigation] date in
+            history.open(date)
+            navigation.show(.history)
+        }
+    }
+
+    /// Todos los ejercicios: un modelo por pantalla empujada, que empieza sin filtro.
+    func allExercises() -> AllExercisesModel {
+        AllExercisesModel(app: model)
+    }
+
+    /// El resumen de un mes concreto.
+    func monthSummary(of month: YearMonth) -> MonthSummaryModel {
+        MonthSummaryModel(month: month, app: model, clock: clock)
     }
 
     /// Cada día cuyo entreno se ha terminado en el reloj; en la demo, ninguno.

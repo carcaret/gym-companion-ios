@@ -39,13 +39,19 @@ public enum NumericInput {
 }
 
 extension ExerciseLog {
-    /// Valor tecleado en el campo de peso, series u objetivo; ilegible = 0 (y luego los límites
-    /// de `set(_:to:)`).
+    /// Valor tecleado en el peso (ilegible = 0) o en las reps de una serie.
     public mutating func set(_ parameter: LogParameter, text: String) {
-        set(parameter, to: NumericInput.decimal(text) ?? 0)
+        switch parameter {
+        case .weight:
+            setWeight(to: NumericInput.decimal(text) ?? 0)
+        case .reps(let index):
+            guard seriesReps.indices.contains(index) else { return }
+            setRep(at: index, text: text)
+        }
     }
 
-    /// Reps tecleadas en una serie; vacío o ilegible deja la serie sin rellenar.
+    /// Reps tecleadas en una serie; vacío o ilegible deja la serie sin rellenar. Un 0 tecleado se queda
+    /// en 0 (una serie fallida): solo el − la quita.
     public mutating func setRep(at index: Int, text: String) {
         setRep(at: index, to: NumericInput.integer(text))
     }

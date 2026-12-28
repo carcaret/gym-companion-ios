@@ -5,12 +5,12 @@ import Testing
 // Las reps se separan con «·» y la serie vacía es «—» (cambiado con la aprobación del usuario,
 // 2026-10-27; en la PWA, «10-8-10» y «10---8»).
 
-// Port de tests/unit/builders.test.js: la tira "Últimas sesiones" de cada ejercicio y los chips de
-// reps. En la PWA se comprueba el HTML; aquí, el contenido de la tira.
+// Port de tests/unit/builders.test.js: la tira "Últimas sesiones" de cada ejercicio. En la PWA se
+// comprueba el HTML; aquí, el contenido de la tira. Los chips de reps ya no existen, los sustituye el
+// − / + (decisión del usuario, 2026-12-27): sus tests están en docs/pwa-tests-no-aplican.tsv.
 //
 // La tira cambió de diseño con la aprobación del usuario (2026-12-03): cada barra son las reps
-// hechas con una raya en el objetivo, en una escala común recortada, sin colores ni delta «vs
-// última». Los tests del delta y de los niveles por e1RM de la PWA están en
+// hechas en una escala común recortada, sin colores ni delta «vs última». Los tests del delta y de los niveles por e1RM de la PWA están en
 // docs/pwa-tests-no-aplican.tsv.
 
 private func day(_ iso: String) -> LocalDate { LocalDate(iso: iso)! }
@@ -69,24 +69,6 @@ struct HistoryStripWeightedTests {
     }
 }
 
-@Suite("buildChipValues")
-struct ChipValuesTests {
-    @Test("centra ventana de 5 alrededor del valor")
-    func centered() { #expect(RepChips.values(around: 8) == [6, 7, 8, 9, 10]) }
-
-    @Test("current=1 → borde inferior clampado a 0, desliza hacia arriba")
-    func one() { #expect(RepChips.values(around: 1) == [0, 1, 2, 3, 4]) }
-
-    @Test("current=0 → ventana desde 0")
-    func zero() { #expect(RepChips.values(around: 0) == [0, 1, 2, 3, 4]) }
-
-    @Test("current=2 → borde a 0, no negativos")
-    func two() { #expect(RepChips.values(around: 2) == [0, 1, 2, 3, 4]) }
-
-    @Test("current alto → ventana centrada sin clamp")
-    func high() { #expect(RepChips.values(around: 20) == [18, 19, 20, 21, 22]) }
-}
-
 @Suite("Tira de historial")
 struct HistoryStripTests {
     @Test("seis columnas como mucho, con huecos vacíos delante si hay menos sesiones")
@@ -114,7 +96,7 @@ struct HistoryStripTests {
 
 @Suite("Lo que enseña cada barra de la tira")
 struct StripBarTests {
-    private let session = StripBar(kind: .session(StripSession(done: 0.5, target: 0.6, isCurrent: true, weightLabel: nil, startsNewWeight: false,
+    private let session = StripBar(kind: .session(StripSession(done: 0.5, opacity: 1, isCurrent: true, weightLabel: nil, startsNewWeight: false,
                                                                targetReps: 30, detail: BarDetail(e1RM: "e1RM 80 kg", done: "60 kg · 10·10·8"))),
                                    dateLabel: "1/6")
 
@@ -122,7 +104,7 @@ struct StripBarTests {
     func bubble() {
         #expect(session.bubble?.main == "60 kg · 10·10·8")
         #expect(session.bubble?.secondary == "e1RM 80 kg")
-        let oneLine = StripBar(kind: .session(StripSession(done: 0.5, target: 0.6, isCurrent: false, weightLabel: nil, startsNewWeight: false,
+        let oneLine = StripBar(kind: .session(StripSession(done: 0.5, opacity: 1, isCurrent: false, weightLabel: nil, startsNewWeight: false,
                                                            targetReps: 20, detail: BarDetail(e1RM: nil, done: "10·—"))), dateLabel: "2/6")
         #expect(oneLine.bubble?.main == "10·—")
         #expect(oneLine.bubble?.secondary == nil)
@@ -149,16 +131,17 @@ private func done(_ weight: Double, _ expected: Int, _ actual: [Int?]) -> Exerci
     log(series: actual.count, expected: expected, actual: actual, weight: weight)
 }
 
-@Suite("Escala y raya de la tira")
+@Suite("Escala, pesos y opacidad de la tira")
 struct StripScaleTests {
-    @Test("arriba, el mayor de lo hecho y del objetivo; abajo, 2 reps por debajo de la sesión más baja")
+    @Test("arriba, lo más alto; abajo, 2 reps por debajo de la sesión más baja")
     func range() {
-        #expect(HistoryStrip.scale([done(28, 11, [9, 9, 9, 9]), done(28, 11, [11, 11, 10, 10])]) == 34...44)
+        #expect(HistoryStrip.scale([done(28, 11, [9, 9, 9, 9]), done(28, 11, [11, 11, 10, 10])]) == 34...42)
+        #expect(HistoryStrip.scale([done(28, 11, [8, 8, 8, 8]), done(28, 11, [11, 11, 10, 10])]) == 30...42)
     }
 
     @Test("el recorrido mide 8 reps como poco")
     func minimumSpan() {
-        #expect(HistoryStrip.scale([done(30, 9, [9, 9, 9, 8])]) == 28...36)
+        #expect(HistoryStrip.scale([done(30, 9, [9, 9, 9, 8])]) == 27...35)
     }
 
     @Test("una sesión a medias no hunde el suelo")
@@ -166,18 +149,13 @@ struct StripScaleTests {
         #expect(HistoryStrip.scale([done(30, 9, [9, 9, 9, 9]), done(30, 9, [9, nil, nil, nil])]) == 28...36)
     }
 
-    @Test("una raya por debajo de lo hecho también cabe en la escala")
-    func targetBelowDone() {
-        #expect(HistoryStrip.scale([done(20, 8, [12, 12, 12])]) == 22...36)
-    }
-
     @Test("el suelo nunca baja de 0, y el recorrido sigue siendo de 8")
     func neverBelowZero() {
         #expect(HistoryStrip.scale([done(10, 3, [3])]) == 0...8)
     }
 
-    /// El press inclinado del usuario: 28 kg hasta el 18/11 y 30 kg desde el 25/11.
-    private func pressInclinado() throws -> HistoryStripContent {
+    /// Un ejercicio que sube de peso: 28 kg hasta el 18/11 y 30 kg desde el 25/11.
+    private func heavier() throws -> HistoryStripContent {
         let sessions = history([
             ("2026-10-29", done(28, 11, [11, 11, 10, 10])),
             ("2026-11-11", done(28, 12, [12, 11, 9, 8])),
@@ -187,22 +165,31 @@ struct StripScaleTests {
         return try #require(HistoryStrip.make(history: sessions, exercise: "press", current: done(30, 9, [9, 9, 9, 8]), anchor: day("2026-12-02")))
     }
 
-    @Test("caso real: la barra de hoy, a una rep de su raya, en una escala de 30 a 48 reps")
+    @Test("un cambio de peso de verdad: la barra de hoy, en una escala de 30 a 42 reps")
     func realCase() throws {
-        let strip = try pressInclinado()
+        let strip = try heavier()
         let today = try #require(session(strip.bars.last))
-        #expect(abs(today.done - 5.0 / 18) < 0.0001)
-        #expect(abs(today.target - 6.0 / 18) < 0.0001)
+        #expect(abs(today.done - 5.0 / 12) < 0.0001)
         #expect(today.isCurrent)
         let first = try #require(session(strip.bars[1]))
-        #expect(abs(first.done - 12.0 / 18) < 0.0001)
-        #expect(abs(first.target - 14.0 / 18) < 0.0001)
+        #expect(first.done == 1)
         #expect(first.done > session(strip.bars[2])!.done)
+    }
+
+    @Test("el peso de hoy, entero; el anterior, a la mitad, y los demás, a un cuarto")
+    func opacity() throws {
+        #expect(try heavier().bars.compactMap(session).map(\.opacity) == [0.5, 0.5, 0.5, 1, 1])
+        let sessions = history([
+            ("2026-11-04", done(26, 9, [9, 9])), ("2026-11-11", done(28, 9, [9, 9])),
+            ("2026-11-18", done(24, 9, [9, 9])), ("2026-11-25", done(30, 9, [9, 9])),
+        ])
+        let strip = try #require(HistoryStrip.make(history: sessions, exercise: "press", current: done(28, 9, [9, 9]), anchor: day("2026-12-02")))
+        #expect(strip.bars.compactMap(session).map(\.opacity) == [0.25, 1, 0.25, 0.5, 1])
     }
 
     @Test("el peso, escrito en la primera sesión y donde cambia, con la separación delante del cambio")
     func weightLabels() throws {
-        let sessions = try pressInclinado().bars.compactMap(session)
+        let sessions = try heavier().bars.compactMap(session)
         #expect(sessions.map(\.weightLabel) == ["28 kg", nil, nil, "30 kg", nil])
         #expect(sessions.map(\.startsNewWeight) == [false, false, false, true, false])
     }
@@ -231,11 +218,12 @@ struct StripScaleTests {
         #expect(today.startsNewWeight)
     }
 
-    @Test("una sola sesión: barra y raya dentro de la escala")
+    @Test("una sola sesión llena la escala")
     func single() throws {
         let strip = try #require(HistoryStrip.make(history: [], exercise: "press", current: done(30, 9, [9, 9, 9, 8]), anchor: day("2026-12-02")))
         let today = try #require(session(strip.bars.last))
-        #expect(today.done > 0 && today.done < today.target && today.target == 1)
+        #expect(today.done == 1)
+        #expect(today.opacity == 1)
         #expect(today.weightLabel == "30 kg")
     }
 

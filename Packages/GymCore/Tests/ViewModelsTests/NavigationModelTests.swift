@@ -1,4 +1,5 @@
 import Domain
+import GymCoreTesting
 import Testing
 import ViewModels
 
@@ -6,16 +7,18 @@ import ViewModels
 @MainActor
 @Suite("Navegación")
 struct NavigationModelTests {
-    @Test("arranca en Rutinas")
+    @Test("arranca en Entrenar")
     func startsOnRoutines() {
         #expect(NavigationModel().selectedTab == .routines)
     }
 
     // Sin pestaña Ajustes: la configuración de GitHub se abre desde el indicador de la
     // sincronización (decisión del usuario, 2026-10-26).
-    @Test("las pestañas son Rutinas, Historial, Progreso y Gráficas, en ese orden")
+    // Gráficas dejó de ser una pestaña: es la ficha de cada ejercicio (decisión del usuario,
+    // 2026-12-27, #133).
+    @Test("las pestañas son Entrenar, Historial y Progreso, en ese orden")
     func tabs() {
-        #expect(AppTab.allCases == [.routines, .history, .progress, .charts])
+        #expect(AppTab.allCases == [.routines, .history, .progress])
     }
 
     @Test("tocar una pestaña la selecciona")
@@ -25,9 +28,9 @@ struct NavigationModelTests {
         #expect(navigation.selectedTab == .history)
     }
 
-    // Gráficas desde Progreso ya no salta de pestaña ni tiene botón de volver propio: entra
-    // empujada dentro de Progreso (`ProgressModel.openCharts`), con la vuelta de iOS (decisión del
-    // usuario, 2026-10-25).
+    // Un ejercicio desde Progreso no salta de pestaña ni tiene botón de volver propio: su ficha entra
+    // empujada dentro de Progreso (`AppRoute.exercise`), con la vuelta de iOS (decisión del usuario,
+    // 2026-10-25).
 
     // Como en iOS: cambiar de pestaña conserva la pantalla de cada una; tocar otra vez la pestaña
     // activa vuelve a su pantalla de entrada. La PWA volvía a la entrada al cambiar de pestaña
@@ -72,5 +75,45 @@ struct NavigationModelTests {
         #expect(model.selectedTab == .history)
         model.restore(nil)
         #expect(model.selectedTab == .history)
+    }
+
+    @Test("si la pestaña guardada era Gráficas, abre Progreso, donde están ahora")
+    func restoreCharts() {
+        let model = NavigationModel()
+        model.restore("charts")
+        #expect(model.selectedTab == .progress)
+    }
+
+    @Test("abrir una pantalla la empuja en la pestaña visible, y cada pestaña guarda lo suyo")
+    func open() {
+        let model = NavigationModel()
+        model.open(.exercise("press", from: "DIA1"))
+        model.select(.progress)
+        model.open(.allExercises)
+        model.open(.exercise("curl", from: nil))
+        #expect(model.path(of: .routines) == [.exercise("press", from: "DIA1")])
+        #expect(model.path(of: .progress) == [.allExercises, .exercise("curl", from: nil)])
+        #expect(model.path(of: .history).isEmpty)
+    }
+
+    @Test("tocar otra vez la pestaña vacía su pila, y solo la suya")
+    func reselectEmptiesThePath() {
+        let model = NavigationModel()
+        model.open(.catalog)
+        model.select(.progress)
+        model.open(.month(YearMonth(of: SyncFixtures.today)))
+        model.select(.progress)
+        #expect(model.path(of: .progress).isEmpty)
+        #expect(model.path(of: .routines) == [.catalog])
+    }
+
+    @Test("ir a la entrada de una pestaña desde otra pantalla no cuenta como volver a tocarla", arguments: AppTab.allCases)
+    func show(tab: AppTab) {
+        let model = NavigationModel()
+        model.open(.allExercises, in: tab)
+        model.show(tab)
+        #expect(model.selectedTab == tab)
+        #expect(model.path(of: tab).isEmpty)
+        #expect(model.reselection == nil)
     }
 }

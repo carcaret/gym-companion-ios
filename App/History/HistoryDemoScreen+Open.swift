@@ -1,0 +1,14 @@
+import ViewModels
+
+extension HistoryDemoScreen: DemoScreen {
+    func open(in root: CompositionRoot) async {
+        root.navigation.show(.history)
+        switch self {
+        // A mano: si no, saldría lo que se dejó elegido la última vez.
+        case .history: root.history.calendarSpan = .month
+        case .year: root.history.calendarSpan = .year
+        case .session:
+            if let last = root.history.rows.first { root.history.open(last.date) }
+        }
+    }
+}

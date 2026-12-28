@@ -37,12 +37,11 @@ public struct Catalog: Hashable, Sendable {
     /// al final, opcionalmente filtrado por nombre (sin tildes ni mayúsculas). No mira el
     /// historial: un ejercicio nunca entrenado también se puede renombrar y clasificar.
     public func groups(matching query: String = "") -> [CatalogGroup] {
-        let needle = query.trimmingWhitespace().searchFolded
         var byGroup: [MuscleGroup?: [Exercise]] = [:]
         for id in ids {
             guard var exercise = exercises[id] else { continue }
             exercise.name = name(of: id)
-            if !needle.isEmpty, !exercise.name.searchFolded.contains(needle) { continue }
+            guard exercise.name.matches(search: query) else { continue }
             exercise.secondaryGroups = SecondaryGroups.resolve(exercise, id: id)
             let group = exercise.knownGroup
             byGroup[group, default: []].append(exercise)

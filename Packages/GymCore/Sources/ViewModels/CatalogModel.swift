@@ -3,7 +3,7 @@ import Domain
 import Observation
 import Presentation
 
-/// El catálogo de ejercicios, dentro de Progreso: todos los ejercicios por grupo (entrenados o no),
+/// El catálogo de ejercicios, que se abre desde Todos los ejercicios: todos los ejercicios por grupo (entrenados o no),
 /// con buscador, y el editor de nombre, grupo principal y secundarios.
 @MainActor
 @Observable
@@ -74,7 +74,7 @@ public final class CatalogModel {
         }
     }
 
-    /// Volver a Progreso: la búsqueda se olvida.
+    /// Al salir: la búsqueda se olvida.
     public func leave() {
         query = ""
         editor = nil

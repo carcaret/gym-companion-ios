@@ -1,3 +1,4 @@
+import Foundation
 import Presentation
 import Testing
 
@@ -13,6 +14,27 @@ struct LookTests {
     @Test("el aspecto que se usa es Sobrio")
     func current() {
         #expect(Look.current == .sobrio)
+    }
+
+    /// El sistema pinta con él las pestañas, los interruptores y las alertas, y no lo puede leer de `Look`.
+    @Test("el color de acento de los Assets es el del aspecto que se usa")
+    func accentColorAsset() throws {
+        struct Asset: Decodable {
+            struct Entry: Decodable { let color: Value }
+            struct Value: Decodable { let components: [String: String] }
+            let colors: [Entry]
+        }
+        let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let file = root.appendingPathComponent("App/Assets.xcassets/AccentColor.colorset/Contents.json")
+        let components = try #require(JSONDecoder().decode(Asset.self, from: Data(contentsOf: file)).colors.first?.color.components)
+        let channels = ["red", "green", "blue"].map { Int((components[$0] ?? "").dropFirst(2), radix: 16) }
+        #expect(channels == [Look.current.accent.r, Look.current.accent.g, Look.current.accent.b])
+    }
+
+    @Test("lo que se toca sin ser de ningún día va del color de acento, con la tinta encima", arguments: everywhere)
+    func accent(look: Look) {
+        #expect(look.accent == look.color(.day1))
+        expectReadable(Tone(look.ink), on: look.accent, look)
     }
 
     @Test("cada aspecto se encuentra por su nombre, para el argumento de arranque")

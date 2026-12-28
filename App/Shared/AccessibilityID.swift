@@ -28,15 +28,12 @@ enum AccessibilityID {
     static let cardPrefix = "card-"
     static func card(_ exercise: String) -> String { cardPrefix + exercise }
     static func series(_ index: Int) -> String { "series-\(index)" }
-    static let chipPrefix = "chip-"
-    static func chip(_ value: Int) -> String { chipPrefix + "\(value)" }
     static let stripBarPrefix = "strip-bar-"
     static func stripBar(_ index: Int) -> String { stripBarPrefix + "\(index)" }
 
     /// Peso, series y objetivo, y cada parte de su fila: `weight-plus`, `series-field`…
     enum Parameter: String, CaseIterable {
         case weight, series
-        case targetReps = "target-reps"
     }
 
     enum ParameterPart: String {
@@ -52,13 +49,15 @@ enum AccessibilityID {
     static let sessionDone = "session-done"
     static let sessionCancel = "session-cancel"
 
-    // Gráficas, Progreso y catálogo
-    static let chartExercise = "chart-exercise"
+    // Progreso y catálogo
     static let statsExercises = "stats-exercises"
     static func statsRow(_ exercise: String) -> String { "stats-row-\(exercise)" }
     static let statsGroupPrefix = "stats-group-"
     static func statsGroup(_ name: String) -> String { statsGroupPrefix + name }
     static let catalogButton = "catalog-button"
+
+    /// El título de la cabecera de una pantalla (`DayHeader`); la barra no lo enseña.
+    static let headerTitle = "header-title"
 
     // Sincronización y ajustes
     static let syncIndicator = "sync-indicator"

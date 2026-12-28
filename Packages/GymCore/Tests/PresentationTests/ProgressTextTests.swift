@@ -72,15 +72,6 @@ struct ProgressDetailTextTests {
     func setsChange() {
         #expect(ProgressText.setsChange(SetsChange(firstFrom: 11, firstTo: 12, lastFrom: 8, lastTo: 6)) == "1.ª serie 11 → 12 · última 8 → 6")
     }
-
-    @Test("hace 3 meses: el peso y las reps; sin peso, solo las reps")
-    func lookBack() {
-        #expect(ProgressText.lookBackTitle == "Hace 3 meses")
-        let session = ExerciseSession(date: "2026-08-19", log: ExerciseLog(exerciseID: "a", series: 3, targetReps: 15, actualReps: [16, 15, 15], weight: 16))
-        #expect(ProgressText.lookBack(session) == "16 kg · 16·15·15")
-        let bodyweight = ExerciseSession(date: "2026-08-19", log: ExerciseLog(exerciseID: "a", series: 3, targetReps: 10, actualReps: [10, 9, 8], weight: 0))
-        #expect(ProgressText.lookBack(bodyweight) == "10·9·8")
-    }
 }
 
 @Suite("buildExerciseRows")
@@ -150,5 +141,63 @@ struct ProgressRowTextTests {
         #expect(ProgressText.weight(ExerciseProgress(weight: 68, status: .progressing, weightFrom: 68, weightTo: 68)) == "68 kg")
         #expect(ProgressText.weight(ExerciseProgress(weight: 30, status: .stalled, weightFrom: 25, weightTo: 30)) == "30 kg")
         #expect(ProgressText.weight(ExerciseProgress(weight: 0, status: .stalled)) == nil)
+    }
+}
+
+/// El dibujo del cuerpo y lo que lo acompaña (#137).
+@Suite("Textos del cuerpo de Progreso")
+struct ProgressBodyTextTests {
+    /// Las series de cada grupo, en una sola sesión y sin trabajo indirecto.
+    private func groups(_ series: [(MuscleGroup?, Int)]) -> [GroupSets] {
+        let exercises = series.enumerated().map { index, item in
+            Exercise(id: ExerciseID("e\(index)"), name: "E\(index)", group: item.0, secondaryGroups: [])
+        }
+        let logs = zip(exercises, series).map { ExerciseLog(exerciseID: $0.id, series: $1.1, targetReps: 10, actualReps: [], weight: 10) }
+        let data = TrainingData(catalog: Catalog(exercises), routines: [],
+                                history: [Session(date: "2026-06-19", routineID: "DIA1", completed: true, logs: logs)])
+        return data.groupSets(anchor: "2026-06-19")
+    }
+
+    @Test("VoiceOver dice el grupo con más trabajo y el que menos")
+    func summary() {
+        #expect(ProgressText.bodySummary(groups([(.triceps, 40), (.espalda, 112), (.pecho, 80)]), weeks: 8)
+            == "Más trabajo: espalda, 14 series por semana. Menos: tríceps, 5")
+        #expect(ProgressText.bodySummary(groups([(.femoralGluteo, 100), (.biceps, 8)]), weeks: 8)
+            == "Más trabajo: femoral y glúteo, 12,5 series por semana. Menos: bíceps, 1")
+    }
+
+    @Test("de un mes, que no son semanas enteras")
+    func month() {
+        #expect(ProgressText.bodySummary(groups([(.espalda, 62), (.triceps, 31)]), weeks: 31.0 / 7)
+            == "Más trabajo: espalda, 14 series por semana. Menos: tríceps, 7")
+    }
+
+    @Test("con un solo grupo no hay menos; los que no tienen grupo, o uno que no se pinta, no cuentan")
+    func fewGroups() {
+        #expect(ProgressText.bodySummary(groups([(nil, 200), ("otro", 100), (.pecho, 8)]), weeks: 8) == "Más trabajo: pecho, 1 serie por semana")
+        #expect(ProgressText.bodySummary(groups([(nil, 200)]), weeks: 8) == nil)
+        #expect(ProgressText.bodySummary([], weeks: 8) == nil)
+    }
+
+    @Test("los ejercicios sin grupo se avisan, y dónde se les pone")
+    func withoutGroup() {
+        #expect(ProgressText.withoutGroup(1) == "1 ejercicio sin grupo no sale en el dibujo. Se le pone en el catálogo, dentro de Todos los ejercicios.")
+        #expect(ProgressText.withoutGroup(2) == "2 ejercicios sin grupo no salen en el dibujo. Se les pone en el catálogo, dentro de Todos los ejercicios.")
+    }
+}
+
+@Suite("Textos de Todos los ejercicios")
+struct AllExercisesTextTests {
+    @Test("la última vez de uno antiguo, con su año")
+    func lastTime() {
+        #expect(ProgressText.lastTime("2026-03-05") == "Última vez, 5 mar 2026")
+    }
+
+    @Test("una fila en una frase, para VoiceOver")
+    func spoken() {
+        let log = ExerciseLog(exerciseID: "press", series: 3, targetReps: 10, actualReps: [10, 10, 8], weight: 60)
+        #expect(ProgressText.spokenExercise("Press Banca", log: log, lastTime: nil) == "Press Banca, 60 kilos, 10, 10, 8")
+        #expect(ProgressText.spokenExercise("Press Banca", log: log, lastTime: "Última vez, 5 mar 2026")
+            == "Press Banca, 60 kilos, 10, 10, 8, Última vez, 5 mar 2026")
     }
 }

@@ -1,10 +1,10 @@
 import SwiftUI
 
-// Las tarjetas, las filas y el fondo de la PWA en el iPhone. Los colores están en Theme.swift, que
-// comparte la app del reloj.
+// Las tarjetas, las filas y el fondo de las pantallas del iPhone, con los colores y los radios del
+// aspecto (`Look`, por `Theme`).
 
 extension View {
-    /// `.card` de la PWA con las esquinas de las listas de iOS 26 y sin borde, como las secciones
+    /// Una tarjeta con las esquinas de las listas de iOS 26 y sin borde, como las secciones
     /// nativas. `border` solo cuando el borde dice algo (una sesión sin terminar). Con `stripe`, el
     /// filete de 3 px a la izquierda del color del día.
     func card(padding: CGFloat = 16, background: Color = Theme.surface, border: Color? = nil, stripe: Color? = nil) -> some View {
@@ -28,13 +28,13 @@ extension View {
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
     }
 
-    /// El fondo de la PWA detrás de una pantalla (y de su `List` o `Form`).
+    /// El fondo de la app detrás de una pantalla (y de su `List` o `Form`).
     func screenBackground() -> some View {
         scrollContentBackground(.hidden)
             .background(Theme.background)
     }
 
-    /// Etiqueta de sección de la PWA: mayúsculas pequeñas, en gris.
+    /// Etiqueta de sección: mayúsculas pequeñas, en gris.
     func sectionLabelStyle() -> some View {
         scaledFont(11, .medium)
             .textCase(.uppercase)

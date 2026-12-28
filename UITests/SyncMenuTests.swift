@@ -13,7 +13,7 @@ final class SyncMenuTests: XCTestCase {
     @MainActor
     func testElMenuDelIndicadorAbreLosAjustes() {
         let app = XCUIApplication.launchDemo()
-        XCTAssertTrue(app.navigationBars["Rutinas"].appears(timeout: 20))
+        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 20))
         XCTAssertFalse(app.tabBars.buttons["Ajustes"].exists, "Ajustes ya no es una pestaña")
         XCTAssertEqual(app.buttons[AccessibilityID.syncIndicator].firstMatch.label, "GitHub no configurado")
 
@@ -21,6 +21,6 @@ final class SyncMenuTests: XCTestCase {
         XCTAssertTrue(app.textFields[AccessibilityID.settingsRepository].exists)
         app.buttons[AccessibilityID.settingsClose].tap()
         XCTAssertTrue(app.navigationBars["Sincronización"].waitForNonExistence(timeout: 5), "La hoja sigue abierta")
-        XCTAssertTrue(app.navigationBars["Rutinas"].exists, "Al cerrar se vuelve a donde se estaba")
+        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].exists, "Al cerrar se vuelve a donde se estaba")
     }
 }

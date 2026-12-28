@@ -5,11 +5,6 @@ import Testing
 // Chart.js (colores, `yAxisID`, `borderDash`, `fill`, `type`) no aplica: en la app lo decide la
 // vista con Swift Charts (#11).
 
-private let names = Catalog([
-    exercise("press_banca", "Press banca"), exercise("curl_biceps", "Curl bíceps"),
-    exercise("sentadilla", "Sentadilla"), exercise("zancadas", "Zancadas"),
-])
-
 /// `makeLog` de charts.test.js: sin `actual`, todas las series al objetivo.
 private func chartLog(_ id: ExerciseID = "press_banca", weight: Double = 60, series: Int = 3, expected: Int = 10, actual: [Int?]? = nil) -> ExerciseLog {
     makeLog(id, weight: weight, series: series, expected: expected, actual: actual ?? Array(repeating: expected, count: series))
@@ -23,53 +18,6 @@ private func entry(_ date: LocalDate, _ logs: ExerciseLog...) -> Session {
     makeSession(date, completed: true, logs: logs)
 }
 
-private func data(_ history: [Session]) -> TrainingData {
-    TrainingData(catalog: names, history: history)
-}
-
-@Suite("getExercisesInRange")
-struct ExercisesInRangeTests {
-    @Test("devuelve ejercicios únicos dentro del rango de fechas")
-    func unique() {
-        let result = data([
-            entry("2024-03-01", chartLog("press_banca"), chartLog("curl_biceps")),
-            entry("2024-03-05", chartLog("press_banca"), chartLog("sentadilla")),
-        ]).exercisesTrained(from: "2024-03-01", to: "2024-03-05")
-        #expect(Set(result) == ["press_banca", "curl_biceps", "sentadilla"])
-        #expect(result.count == 3)
-    }
-
-    @Test("excluye entries fuera del rango")
-    func outside() {
-        let result = data([
-            entry("2024-02-28", chartLog("curl_biceps")), entry("2024-03-01", chartLog("press_banca")), entry("2024-03-10", chartLog("sentadilla")),
-        ]).exercisesTrained(from: "2024-03-01", to: "2024-03-05")
-        #expect(result == ["press_banca"])
-    }
-
-    @Test("rango vacío (from > to) → array vacío")
-    func emptyRange() {
-        #expect(data([entry("2024-03-01", chartLog("press_banca"))]).exercisesTrained(from: "2024-04-01", to: "2024-03-01") == [])
-    }
-
-    @Test("ordena por nombre en español (locale es)")
-    func spanishOrder() {
-        let result = data([entry("2024-03-01", chartLog("zancadas"), chartLog("curl_biceps"), chartLog("press_banca"))])
-            .exercisesTrained(from: "2024-03-01", to: "2024-03-31")
-        #expect(result == ["curl_biceps", "press_banca", "zancadas"])
-    }
-
-    @Test("history vacío devuelve array vacío")
-    func empty() { #expect(data([]).exercisesTrained(from: "2024-01-01", to: "2024-12-31") == []) }
-
-    @Test("no duplica ejercicios que aparecen en múltiples entries")
-    func noDuplicates() {
-        let result = data(["2024-03-01", "2024-03-02", "2024-03-03"].map { entry(LocalDate($0), chartLog("press_banca")) })
-            .exercisesTrained(from: "2024-03-01", to: "2024-03-03")
-        #expect(result == ["press_banca"])
-    }
-}
-
 @Suite("buildChartDatasets")
 struct ChartDatasetsTests {
     private func series(_ history: [Session], _ ids: [ExerciseID] = ["press_banca"]) -> ChartSeries {
@@ -78,7 +26,7 @@ struct ChartDatasetsTests {
 
     @Test("devuelve e1rmDatasets y weightDatasets (sin datasets de volumen)")
     func shape() {
-        // El tipo solo tiene esas dos listas: lo garantiza el compilador.
+        // El tipo no tiene volumen: lo garantiza el compilador. La ficha añade las reps totales (#138).
         let result = series([entry("2024-03-01", chartLog(weight: 60, actual: [10, 10, 10]))])
         #expect(result.e1RM.count == 1)
         #expect(result.weight.count == 1)
@@ -174,61 +122,42 @@ struct ChartDatasetsTests {
     }
 }
 
-@Suite("sortExercisesForDropdown")
-struct DropdownTests {
-    @Test("separa en inRoutine y others según routineExerciseIds")
-    func splits() {
-        let split = names.splitByRoutine(["press_banca", "curl_biceps", "sentadilla", "zancadas"], routineExerciseIDs: ["press_banca", "sentadilla"])
-        #expect(Set(split.inRoutine) == ["press_banca", "sentadilla"])
-        #expect(Set(split.others) == ["curl_biceps", "zancadas"])
+/// La gráfica de la ficha de un ejercicio (#138).
+@Suite("Evolución de un ejercicio")
+struct ExerciseEvolutionTests {
+    @Test("las tres medidas, desde la primera sesión hasta la última")
+    func measures() {
+        let evolution = [
+            entry("2026-03-08", chartLog(weight: 60, actual: [10, 9, 8])), entry("2023-03-01", chartLog(weight: 50, actual: [10, 10, 10])),
+        ].evolution(of: "press_banca")
+        #expect(evolution[.weight] == [ChartPoint(date: "2023-03-01", value: 50), ChartPoint(date: "2026-03-08", value: 60)])
+        #expect(evolution[.totalReps]?.map(\.value) == [30, 27])
+        #expect(evolution[.e1RM]?.map(\.value) == [66.7, 80])
     }
 
-    @Test("inRoutine y others están ordenados alfabéticamente en español")
-    func sorted() {
-        let split = names.splitByRoutine(["zancadas", "curl_biceps", "sentadilla", "press_banca"], routineExerciseIDs: ["zancadas", "press_banca"])
-        #expect(split.inRoutine == ["press_banca", "zancadas"])
-        #expect(split.others == ["curl_biceps", "sentadilla"])
+    @Test("lo saltado no entra, ni siquiera repitiendo el valor de antes")
+    func skipped() {
+        let evolution = [entry("2026-03-01", chartLog()), entry("2026-03-08", skippedLog())].evolution(of: "press_banca")
+        for measure in ExerciseMeasure.allCases {
+            #expect(evolution[measure]?.map(\.date) == ["2026-03-01"])
+        }
     }
 
-    @Test("todos en rutina → others vacío")
-    func allInRoutine() {
-        let split = names.splitByRoutine(["press_banca", "curl_biceps"], routineExerciseIDs: ["press_banca", "curl_biceps"])
-        #expect(split.inRoutine == ["curl_biceps", "press_banca"])
-        #expect(split.others == [])
+    @Test("el entreno en curso no entra hasta que se termina")
+    func active() {
+        let evolution = [entry("2026-03-01", chartLog()), makeSession("2026-03-08", completed: false, logs: [chartLog(weight: 70)])]
+            .evolution(of: "press_banca")
+        #expect(evolution[.weight]?.map(\.value) == [60])
     }
 
-    @Test("ninguno en rutina → inRoutine vacío")
-    func noneInRoutine() {
-        let split = names.splitByRoutine(["press_banca", "curl_biceps"], routineExerciseIDs: [])
-        #expect(split.inRoutine == [])
-        #expect(split.others == ["curl_biceps", "press_banca"])
+    @Test("sin peso solo hay reps")
+    func bodyweight() {
+        let evolution = [entry("2026-03-01", chartLog(weight: 0, actual: [10, 8]))].evolution(of: "press_banca")
+        #expect(evolution == [.totalReps: [ChartPoint(date: "2026-03-01", value: 18)]])
     }
 
-    @Test("ejercicios vacíos → ambos grupos vacíos")
-    func empty() {
-        let split = names.splitByRoutine([], routineExerciseIDs: ["press_banca"])
-        #expect(split.inRoutine == [])
-        #expect(split.others == [])
-    }
-
-    @Test("acepta routineExerciseIds como Set")
-    func acceptsSet() {
-        let split = names.splitByRoutine(["press_banca", "curl_biceps"], routineExerciseIDs: Set<ExerciseID>(["press_banca"]))
-        #expect(split.inRoutine == ["press_banca"])
-        #expect(split.others == ["curl_biceps"])
-    }
-
-    @Test("IDs en rutina pero sin datos en rango no aparecen en inRoutine")
-    func notInInput() {
-        let split = names.splitByRoutine(["curl_biceps"], routineExerciseIDs: ["press_banca"])
-        #expect(split.inRoutine == [])
-        #expect(split.others == ["curl_biceps"])
-    }
-
-    @Test("ejercicio en rutina duplicado en routineExerciseIds solo aparece una vez")
-    func duplicates() {
-        let split = names.splitByRoutine(["press_banca", "curl_biceps"], routineExerciseIDs: ["press_banca", "press_banca"])
-        #expect(split.inRoutine == ["press_banca"])
-        #expect(split.others == ["curl_biceps"])
+    @Test("sin sesiones no hay ninguna medida")
+    func never() {
+        #expect([entry("2026-03-01", chartLog("sentadilla"))].evolution(of: "press_banca").isEmpty)
     }
 }

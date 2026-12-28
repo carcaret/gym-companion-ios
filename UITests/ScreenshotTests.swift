@@ -7,36 +7,34 @@ final class ScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Cada pestaña se abre y enseña su título.
+    /// Cada pestaña se abre y enseña su título. Sin datos: Entrenar dice qué hacer con la rutina vacía.
     @MainActor
     func testPestanas() {
         let app = XCUIApplication()
         app.launch()
-        // Pestaña, título de su pantalla y nombre de la captura.
-        let tabs = [("Rutinas", "Rutinas", "01-rutinas"), ("Historial", "Historial", "02-historial"),
-                    ("Progreso", "Progreso", "03-progreso"), ("Gráficas", "Gráficas", "04-graficas")]
+        // Pestaña, el título de su pantalla y nombre de la captura.
+        let tabs = [("Entrenar", app.header("Día 1"), "01-entrenar"), ("Historial", app.navigationBars["Historial"], "02-historial"),
+                    ("Progreso", app.navigationBars["Progreso"], "03-progreso")]
         for (tab, title, name) in tabs {
             app.tabBars.buttons[tab].tap()
-            XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), "No se abrió \(tab)")
+            XCTAssertTrue(title.appears(timeout: 10), "No se abrió \(tab)")
             capture(app, name)
         }
         XCTAssertTrue(app.buttons[AccessibilityID.syncIndicator].exists)
     }
 
-    /// Hoy con datos de ejemplo (`-demo`): selector, vista previa, entreno, tarjeta abierta y
-    /// entreno terminado.
+    /// Hoy con datos de ejemplo (`-demo`): lo que toca, entreno, tarjeta abierta y entreno
+    /// terminado. Los tres días, en `TodayScreenshotTests`.
     @MainActor
     func testHoy() {
         // El bocadillo de la tira, 10 s: con la máquina cargada, a los 3 s ya no salía en la captura.
         let app = XCUIApplication.launchDemo(.longBubbles)
-        app.tabBars.buttons["Rutinas"].tap()
+        app.tabBars.buttons["Entrenar"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
-        capture(app, "10-hoy-selector")
+        capture(app, "10-hoy-entrenar")
 
         app.buttons[AccessibilityID.routine("DIA1")].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 10))
-        capture(app, "11-hoy-vista-previa")
-
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 10))
         app.buttons[AccessibilityID.startWorkout].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.finishWorkout].appears(timeout: 10))
         capture(app, "12-hoy-entreno")
@@ -57,7 +55,7 @@ final class ScreenshotTests: XCTestCase {
         confirmFinish.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
 
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         capture(app, "20-historial-lista")
@@ -77,39 +75,19 @@ final class ScreenshotTests: XCTestCase {
         app.buttons[AccessibilityID.sessionCancel].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 10))
 
-        app.tabBars.buttons["Gráficas"].tap()
-        let exercise = app.buttons[AccessibilityID.chartExercise]
-        XCTAssertTrue(exercise.appears(timeout: 10))
-        exercise.tap()
-        XCTAssertTrue(app.buttons["Press Banca"].firstMatch.appears(timeout: 10))
-        capture(app, "30-graficas-elegir")
-        app.buttons["Press Banca"].firstMatch.tap()
-        XCTAssertTrue(exercise.appears(timeout: 10))
-        capture(app, "31-graficas")
-
         app.tabBars.buttons["Progreso"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.statsExercises].appears(timeout: 10))
-        capture(app, "40-progreso")  // plegada: solo los estancados
-        app.buttons[AccessibilityID.statsExercises].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.statsRow("press_banca")].appears(timeout: 10))
-        capture(app, "42-progreso-todos")
-
-        app.buttons[AccessibilityID.statsRow("press_banca")].tap()
-        XCTAssertTrue(app.buttons["Ver en Gráficas"].firstMatch.appears(timeout: 10))
-        capture(app, "43-progreso-ejercicio")  // sus últimas sesiones
-        app.buttons["Ver en Gráficas"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Gráficas"].appears(timeout: 10))
-        capture(app, "41-progreso-graficas")
+        app.openExerciseFromProgress()
+        capture(app, "41-progreso-ficha")
         app.tabBars.buttons["Progreso"].tap()  // tocar otra vez la pestaña vuelve a Progreso
         XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10))
 
-        // El catálogo, en la barra de Progreso.
+        app.openAllExercises()
         app.buttons[AccessibilityID.catalogButton].tap()
         XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
-        capture(app, "50-catalogo")
 
-        // Los ajustes, desde la nube de la pantalla de entrada de Rutinas.
-        app.tabBars.buttons["Rutinas"].tap()
+        // Los ajustes, desde la nube de la pantalla de entrada de Entrenar.
+        app.tabBars.buttons["Entrenar"].tap()
         app.openSyncSettings()
         XCTAssertTrue(app.staticTexts[AccessibilityID.settingsVersion].appears(timeout: 10))
         capture(app, "60-ajustes")

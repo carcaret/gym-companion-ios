@@ -4,15 +4,19 @@ import SwiftUI
 import ViewModels
 
 /// La tira "Últimas sesiones" de un ejercicio: seis columnas, la de hoy la última, en una gráfica
-/// de barras de Swift Charts. Cada barra son las reps hechas, con una raya en el objetivo, sobre una
-/// escala común recortada (`HistoryStrip.scale`); el peso va escrito encima donde cambia, con una
-/// separación delante, y la cabecera dice lo que falta hoy (decisión del usuario, 2026-12-03). Un toque en una barra enseña su detalle (el tooltip de la PWA) en un
-/// bocadillo encima, como las gráficas de Salud, y apaga las demás; se va solo a los pocos
-/// segundos, con otro toque en la misma o donde no hay sesión, y un toque en otra barra lo cambia
-/// directamente (`TapSelection`; decisiones del usuario, 2026-10-27 y 2026-10-28). Con la selección
-/// por arrastre de Swift Charts, dentro de una lista que se desplaza había que mantener el dedo.
+/// de barras de Swift Charts. Cada barra son las reps hechas, sobre una escala común recortada
+/// (`HistoryStrip.scale`), del color del día y más apagada cuanto más atrás queda su peso (2026-12-27;
+/// antes, con una raya en el objetivo); el peso va escrito encima donde cambia, con una separación
+/// delante, y la cabecera dice lo que falta hoy (decisión del usuario, 2026-12-03). Un toque en una barra
+/// enseña su detalle (el tooltip de la PWA) en un bocadillo encima, como las gráficas de Salud, y apaga
+/// las demás; se va solo a los pocos segundos, con otro toque en la misma o donde no hay sesión, y un
+/// toque en otra barra lo cambia directamente (`TapSelection`; decisiones del usuario, 2026-10-27 y
+/// 2026-10-28). Con la selección por arrastre de Swift Charts, dentro de una lista que se desplaza había
+/// que mantener el dedo.
 struct HistoryStripView: View {
+    @Environment(\.look) private var look
     let strip: HistoryStripContent
+    let day: RoutineTint?
     @State private var selection = TapSelection<Int>()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -22,8 +26,6 @@ struct HistoryStripView: View {
     private static let minimumHeight = Double(3 / plotHeight)
     /// El hueco encima de las barras para el peso.
     private static let weightRowHeight: CGFloat = 16
-    /// La raya del objetivo: 2 pt, en el color del texto para que se lea encima de la barra y fuera.
-    private static let targetThickness: CGFloat = 2
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -51,22 +53,14 @@ struct HistoryStripView: View {
                 BarMark(x: .value("Sesión", Self.key(index)), yStart: .value("Altura", 0.0), yEnd: .value("Altura", height(bar)),
                         width: .inset(2))
                     .foregroundStyle(color(bar))
-                    .opacity(opacity(index))
-                    .cornerRadius(2)
+                    .opacity(opacity(index) * (bar.session?.opacity ?? 1))
+                    .cornerRadius(CGFloat(look.tagRadius))
                     .accessibilityLabel(bar.accessibilityText)
                     // En cada barra y no en la gráfica: en un contenedor pisaba lo de dentro.
                     .accessibilityIdentifier(AccessibilityID.stripBar(index))
                     .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         if selection.selected == index { bubble(bar) }
                     }
-                // La raya del objetivo, una marca más y no del overlay: así el bocadillo queda encima.
-                if let session = bar.session {
-                    RectangleMark(x: .value("Sesión", Self.key(index)), y: .value("Altura", session.target),
-                                  width: .inset(2), height: .fixed(Self.targetThickness))
-                        .foregroundStyle(Theme.text)
-                        .opacity(opacity(index))
-                        .accessibilityHidden(true)
-                }
             }
         }
         .chartXScale(domain: keys)
@@ -88,8 +82,6 @@ struct HistoryStripView: View {
             GeometryReader { geometry in
                 if let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
-                    currentOutline(proxy, plot)
-                        .allowsHitTesting(false)
                     // Con un bocadillo abierto, el peso y la separación se van: el overlay va encima de
                     // las anotaciones y lo taparían, y el bocadillo ya dice el peso.
                     if selection.selected == nil {
@@ -105,18 +97,6 @@ struct HistoryStripView: View {
         }
         // El peso va por encima de las barras, fuera del área de la gráfica (el overlay no recorta).
         .padding(.top, Self.weightRowHeight)
-    }
-
-    /// La barra de hoy, con el borde claro de la PWA encima.
-    @ViewBuilder
-    private func currentOutline(_ proxy: ChartProxy, _ plot: CGRect) -> some View {
-        if let index = strip.bars.firstIndex(where: \.isCurrent),
-           let x = proxy.position(forX: Self.key(index)), let top = proxy.position(forY: height(strip.bars[index])) {
-            UnevenRoundedRectangle(topLeadingRadius: 2, topTrailingRadius: 2)
-                .stroke(Theme.text.opacity(0.6), lineWidth: 1)
-                .frame(width: columnWidth(plot) - 4, height: plot.height - top)
-                .position(x: plot.minX + x, y: plot.minY + (top + plot.height) / 2)
-        }
     }
 
     /// El peso encima de la primera sesión y de cada una donde cambia, y una línea fina entre la
@@ -175,14 +155,12 @@ struct HistoryStripView: View {
         max(Self.minimumHeight, bar.session?.done ?? 0)
     }
 
-    /// Un solo color para las sesiones, el azul de la app: lo que se compara es la altura contra la
-    /// raya, no el tono.
+    /// Un solo color para las sesiones, el del día: lo que se compara es la altura.
     private func color(_ bar: StripBar) -> Color {
         switch bar.kind {
         case .empty: Theme.border.opacity(0.4)
         case .skipped: Theme.red.opacity(0.45)
-        case .session: Theme.accent
+        case .session: Color(look.color(day))
         }
     }
-
 }

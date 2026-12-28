@@ -2,10 +2,11 @@
 /// Cambiar de estilo es cambiar `Look.current`. Las pantallas piden papeles («fondo de la cabecera»,
 /// «botón principal») según el día, nunca un color ni un radio, y no preguntan qué aspecto hay.
 ///
-/// Lo usan los componentes nuevos. Las pantallas de antes siguen con `Theme` y `Palette`, que no
-/// cambian aquí: `Theme` pasa a pedir sus colores a `Look` en #133.
+/// En las apps llega por el entorno (`\.look`), y `Theme`, el de las pantallas aún sin rediseñar, pide
+/// aquí todos sus colores y sus radios (#133).
 public struct Look: Hashable, Sendable {
-    /// El que se usa (decisión del usuario, 2026-12-27).
+    /// El que se usa (decisión del usuario, 2026-12-27). Al cambiarlo, el color de acento de los Assets
+    /// (`AccentColor`) pasa a su `accent`: lo vigila `LookTests`.
     public static let current = Look.sobrio
 
     public static let sobrio = Look(
@@ -46,13 +47,25 @@ public struct Look: Hashable, Sendable {
     public let secondaryText: RGB
     /// Las reps que no llegan al objetivo.
     public let belowTarget = RGB(hex: 0xFFA07A)
+    /// Algo que ha ido bien o está al día.
+    public let success = Palette.success
+    /// Algo pendiente o por revisar.
+    public let warning = Palette.warning
+    /// Un error, o lo que borra.
+    public let error = Palette.error
     public let line = Tone(Palette.white, opacity: 0.09)
     /// El texto sobre el color del día.
     public let ink = RGB(hex: 0x0A0D14)
     public var secondaryInk: Tone { Tone(ink, opacity: 0.77) }
 
+    /// Lo que se toca o destaca sin ser de ningún día (enlaces, barras, la acción principal).
+    public var accent: RGB { days.day1 }
+
     // Formas
     public let cardRadius = 26.0
+    /// Lo que va dentro de una tarjeta (un bocadillo, un campo).
+    public let innerRadius = 10.0
+    public let tagRadius = 6.0
     /// Las esquinas de abajo de la cabecera.
     public let headerRadius = 30.0
     /// El alto mínimo del botón principal y del secundario; el pequeño se ve menor, pero su zona de

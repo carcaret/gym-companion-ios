@@ -1,72 +1,98 @@
-import Domain
 import Presentation
 import SwiftUI
 import ViewModels
 
-/// El mes en la lista, con el aspecto de la cabecera de sección que era: se va al desplazar.
+/// El mes en la lista y sus entrenos, con el aspecto de la cabecera de sección que era: se va al
+/// desplazar.
 struct MonthHeader: View {
-    let title: String
+    @Environment(\.look) private var look
+    let section: HistoryModel.MonthSection
 
     var body: some View {
-        Text(title)
-            .scaledFont(17, .semibold)
-            .foregroundStyle(Theme.textSecondary)
-            .accessibilityAddTraits(.isHeader)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 4, trailing: 16))
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(section.title)
+                .scaledFont(17, .semibold)
+                .foregroundStyle(Color(look.text))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(section.workouts)
+                .scaledFont(13)
+                .foregroundStyle(Color(look.secondaryText))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 18, leading: 20, bottom: 4, trailing: 20))
     }
 }
 
-/// Una sesión (`.historial-entry-btn`): la fecha en bloque, la etiqueta de la rutina con su color,
-/// "hace…" y los ejercicios, con el filete del día. Sin terminar, con el tinte azul.
+/// Una sesión: el día del mes en un círculo del color de su rutina, la rutina, los dos primeros
+/// ejercicios y los récords que tuvo. Sin terminar, el círculo va sin rellenar y lo dice.
 struct HistoryRowView: View {
+    @Environment(\.look) private var look
+    let row: HistoryModel.Row
+    /// La línea que la separa de la de arriba.
+    let hasDivider: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            DayCircle(row: row)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.routine).scaledFont(16, .semibold).foregroundStyle(Color(look.text))
+                Text(row.summary).scaledFont(14).foregroundStyle(Color(look.secondaryText)).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            SessionTag(row: row)
+        }
+        .padding(.vertical, 9)
+        .contentShape(.rect)
+        .overlay(alignment: .top) {
+            if hasDivider { Rectangle().fill(Color(look.line)).frame(height: 0.5) }
+        }
+    }
+}
+
+/// El día del mes de una sesión, en su círculo; VoiceOver dice también el mes.
+struct DayCircle: View {
+    @Environment(\.look) private var look
     let row: HistoryModel.Row
 
     var body: some View {
-        HStack(spacing: 14) {
-            VStack(spacing: 2) {
-                Text(row.day).scaledFont(20, .bold).monospacedDigit().foregroundStyle(Theme.text)
-                Text(row.month).scaledFont(11, .semibold).tracking(0.4).foregroundStyle(Theme.textSecondary)
-            }
-            .frame(minWidth: 40)
-            Rectangle().fill(Theme.border).frame(width: 1, height: 32)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    RoutineBadge(text: row.routine, color: Theme.color(row.tint) ?? Theme.textSecondary)
-                    if let relative = row.relative {
-                        Text(relative).scaledFont(11).foregroundStyle(Theme.textSecondary)
-                    }
-                    if row.isIncomplete {
-                        Image(systemName: "pause.fill").scaledFont(11).foregroundStyle(Theme.accent).accessibilityLabel(HistoryText.incomplete)
-                    }
+        let tones = look.trainedDay(row.tint)
+        let side = CGFloat(look.thumbnailSide)
+        Text(row.day)
+            .scaledNumber(19)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(row.isIncomplete ? Color(tones.background) : Color(tones.text))
+            .frame(width: side, height: side)
+            .background {
+                if row.isIncomplete {
+                    Circle().strokeBorder(Color(tones.background), lineWidth: 2)
+                } else {
+                    Circle().fill(Color(tones.background))
                 }
-                Text(row.summary).scaledFont(12).foregroundStyle(Theme.textSecondary).lineLimit(2)
             }
-            Spacer(minLength: 0)
-        }
-        .card(background: row.isIncomplete ? Theme.accent.opacity(0.07) : Theme.surface,
-              border: row.isIncomplete ? Theme.accent.opacity(0.35) : nil,
-              stripe: Theme.color(row.tint))
-        .contentShape(.rect)
+            .accessibilityLabel(row.dateLabel)
     }
 }
 
-/// La etiqueta de una rutina (`.type-badge`): mayúsculas pequeñas en su color, sobre su color suave.
-struct RoutineBadge: View {
-    let text: String
-    let color: Color
+/// Lo que hay que saber de una sesión de un vistazo: que está sin terminar o los récords que tuvo.
+struct SessionTag: View {
+    @Environment(\.look) private var look
+    let row: HistoryModel.Row
 
     var body: some View {
-        Text(text)
-            .scaledFont(11, .bold)
-            .textCase(.uppercase)
-            .tracking(0.4)
-            .lineLimit(1)
-            .foregroundStyle(color)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(color.opacity(0.13), in: .rect(cornerRadius: Theme.radiusTag))
-            .overlay { RoundedRectangle(cornerRadius: Theme.radiusTag).strokeBorder(color.opacity(0.27)) }
+        if row.isIncomplete {
+            TagLabel(text: HistoryText.incomplete, systemImage: "pause.fill").sessionTag(Color(look.accent))
+        } else if let records = row.records {
+            Text(records).sessionTag(Color(look.trainedDay(row.tint).background))
+        }
+    }
+}
+
+private extension View {
+    func sessionTag(_ color: Color) -> some View {
+        scaledFont(13, .semibold).foregroundStyle(color).lineLimit(1).fixedSize()
     }
 }

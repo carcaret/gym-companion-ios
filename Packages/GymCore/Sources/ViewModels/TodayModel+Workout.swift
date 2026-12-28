@@ -3,6 +3,48 @@ import Presentation
 
 /// El entreno en curso, terminarlo y quitar ejercicios.
 extension TodayModel {
+    // MARK: - Entrar y salir
+
+    public var hasActiveWorkout: Bool { activeSession != nil }
+
+    /// Si se ve el entreno en curso, encima de Entrenar.
+    public var isWorkoutPresented: Bool { hasActiveWorkout && !hasLeftWorkout }
+
+    /// Volver a Entrenar sin terminar nada (la flecha de iOS o deslizar). Lo tecleado lo aplica su
+    /// campo al desaparecer.
+    public func leaveWorkout() {
+        guard hasActiveWorkout else { return }
+        hasLeftWorkout = true
+    }
+
+    /// «Seguir con el entreno».
+    public func resumeWorkout() {
+        hasLeftWorkout = false
+    }
+
+    // MARK: - La cabecera del entreno
+
+    /// «Día 1», su color, cuántos ejercicios y si ya hay un récord. `nil` sin entreno en curso.
+    public var workoutHeader: WorkoutHeader? {
+        guard let session = activeSession else { return nil }
+        return WorkoutHeader(title: RoutineText.shortName(data.routines.name(of: session.routineID)),
+                             day: RoutineTint.of(session.routineID, in: data.routines.map(\.id)),
+                             exercises: session.logs.count, hasRecord: hasRecord)
+    }
+
+    /// Lo que lleva el entreno. `nil` si se abrió la app con él ya empezado y nadie ha dicho cuándo
+    /// (`recoverStart`): el `db.json` no guarda la hora.
+    public var elapsed: Duration? {
+        guard hasActiveWorkout, let workoutStart else { return nil }
+        return uptime() - workoutStart
+    }
+
+    /// El entreno ya estaba empezado al abrir la app, y se sabe desde hace cuánto.
+    public func recoverStart(elapsed: Duration) {
+        guard hasActiveWorkout, workoutStart == nil, elapsed >= .zero else { return }
+        workoutStart = uptime() - elapsed
+    }
+
     // MARK: - Entreno en curso
 
     public var activeCards: [ExerciseCard] {
@@ -23,12 +65,13 @@ extension TodayModel {
         openExercise = openExercise == exercise ? nil : exercise
     }
 
-    /// Botones −/+ (`direction` = −1 o 1). En el peso, el escalón depende de la carga.
+    /// El − / + (`direction` = −1 o 1). En el peso, el escalón depende de la carga; bajar una serie a 0 la
+    /// quita.
     public func adjust(_ parameter: LogParameter, direction: Int, at index: Int) async {
-        await editLog(at: index) { $0.step(parameter, direction: direction) }
+        await editLog(at: index) { editing.step(parameter, direction: direction, of: &$0, at: index) }
     }
 
-    /// Valor tecleado en peso, series u objetivo.
+    /// Valor tecleado en el peso o en una serie.
     public func set(_ parameter: LogParameter, text: String, at index: Int) async {
         await editLog(at: index) { $0.set(parameter, text: text) }
     }
@@ -40,18 +83,38 @@ extension TodayModel {
 
     /// Aplica lo tecleado pendiente, si lo hay.
     public func commitTyping() async {
+        if let note = editing.takeTypedNote() { await setNote(note.text, of: note.exercise) }
         guard let typed = editing.takeTyped() else { return }
         await set(typed.parameter, text: typed.text, at: typed.index)
     }
 
-    /// Tocar una serie enseña sus chips; tocarla otra vez los esconde.
+    /// Lo que se va tecleando en la nota fija: se guarda como lo demás (`commitTyping`).
+    public func typeNote(_ text: String, at index: Int) {
+        guard let logs = activeSession?.logs, logs.indices.contains(index) else { return }
+        editing.typeNote(text, of: logs[index].exerciseID)
+    }
+
+    /// La nota es del ejercicio, no del entreno: sale siempre que toque hacerlo.
+    private func setNote(_ text: String, of exercise: ExerciseID) async {
+        var data = data
+        data.catalog.setNote(text, of: exercise)
+        guard data != self.data else { return }
+        await app.update(data)
+    }
+
+    /// Tocar una serie la enfoca, y el − / + actúa sobre ella; tocarla otra vez vuelve al peso.
     public func focusSeries(_ series: Int, at index: Int) {
         editing.focus(series, at: index)
     }
 
-    /// Un chip de reps de la serie enfocada.
-    public func chooseRep(_ value: Int, series: Int, at index: Int) async {
-        await editLog(at: index) { $0.setRep(at: series, to: value) }
+    /// «Duplicar serie 2»: la nueva va detrás, con sus reps, y queda enfocada.
+    public func duplicateSeries(_ series: Int, at index: Int) async {
+        await editLog(at: index) { editing.duplicateSeries(series, of: &$0, at: index) }
+    }
+
+    /// «Quitar serie 2». La única que queda no se quita.
+    public func removeSeries(_ series: Int, at index: Int) async {
+        await editLog(at: index) { editing.removeSeries(series, of: &$0, at: index) }
     }
 
     public func toggleSkip(at index: Int) async {
@@ -135,6 +198,7 @@ extension TodayModel {
             editing.validationErrors = [:]
             storedStage = .selector
             openExercise = nil
+            workoutStart = nil
         }
         var data = data
         data.finishWorkout(on: day)
@@ -198,7 +262,10 @@ extension TodayModel {
     func editLog(at index: Int, _ change: (inout ExerciseLog) -> Void) async {
         await commitTyping()
         guard var session = activeSession, session.logs.indices.contains(index) else { return }
+        let before = session.logs[index]
         change(&session.logs[index])
+        // Salir de un campo sin cambiar nada no es un cambio que guardar.
+        guard session.logs[index] != before else { return }
         var data = data
         data.history.replace(session)
         await app.update(data)

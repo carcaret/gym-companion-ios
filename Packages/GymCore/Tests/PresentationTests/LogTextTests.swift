@@ -73,3 +73,18 @@ struct LogTextWeightTests {
         #expect(LogText.weight(52.5) == "52,5 kg")
     }
 }
+
+@Suite("Lo hecho con un ejercicio, para VoiceOver")
+struct SpokenLogTests {
+    @Test("el peso con su unidad y las reps, una a una")
+    func weightAndReps() {
+        #expect(LogText.spoken(log(62.5, 3, 10, [10, 10, 8])) == "62,5 kilos, 10, 10, 8")
+        #expect(LogText.spoken(log(1, 3, 10, [10, 10, 8])) == "1 kilo, 10, 10, 8")
+        #expect(LogText.spoken(log(0, 3, 10, [10, 9, 8])) == "10, 9, 8")
+    }
+
+    @Test("la serie sin rellenar se dice, no se lee la raya")
+    func empty() {
+        #expect(LogText.spoken(log(0, 3, 10, [10, nil, nil])) == "10, sin completar, sin completar")
+    }
+}

@@ -12,7 +12,7 @@ final class HistoryTests: XCTestCase {
     @MainActor
     func testBorrarDeslizandoLaFila() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         let row = app.buttons[first.identifier]
@@ -37,7 +37,7 @@ final class HistoryTests: XCTestCase {
     @MainActor
     func testConfirmarElBorradoNoQuitaLaFilaAntesDeTiempo() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.historyPrefix))
         XCTAssertTrue(rows.firstMatch.appears(timeout: 10))
         let before = rows.allElementsBoundByIndex.map(\.identifier)
@@ -66,11 +66,11 @@ final class HistoryTests: XCTestCase {
     func testTirarHaciaAbajoSincroniza() {
         let app = XCUIApplication.launchDemo(.longNotices)
         app.tabBars.buttons["Historial"].tap()
-        let first = app.firstHistorySession
-        XCTAssertTrue(first.appears(timeout: 20))
+        // Sin bajar hasta las sesiones: se tira desde arriba del todo.
+        XCTAssertTrue(app.staticTexts[AccessibilityID.calendarTitle].appears(timeout: 20))
 
-        // Desde la parte vacía de la lista, debajo de las filas, hasta abajo, aguantando antes de
-        // soltar para pasar del umbral del refresco.
+        // Desde encima del calendario hasta abajo, aguantando antes de soltar para pasar del umbral
+        // del refresco.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
             .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
                    withVelocity: .default, thenHoldForDuration: 1)
@@ -103,7 +103,7 @@ final class HistoryTests: XCTestCase {
         let plus = app.buttons[AccessibilityID.parameter(.weight, .plus)].firstMatch
         XCTAssertTrue(plus.appears(timeout: 5))
         plus.tap()
-        XCTAssertNotEqual(app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String, saved)
+        XCTAssertNotEqual(app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String, saved)
 
         // La hoja de editar, con cambios, no se cierra deslizando hacia abajo.
         app.navigationBars.firstMatch.swipeDown()
@@ -132,7 +132,7 @@ final class HistoryTests: XCTestCase {
         XCTAssertFalse(app.buttons[AccessibilityID.sessionDone].isEnabled)
         plus.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.sessionDone].isEnabled)
-        let edited = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String
+        let edited = app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String
         app.buttons[AccessibilityID.sessionDone].tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 5))
@@ -147,7 +147,7 @@ final class HistoryTests: XCTestCase {
     @MainActor
     private func openFirstSessionCard() -> XCUIApplication {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         first.tap()

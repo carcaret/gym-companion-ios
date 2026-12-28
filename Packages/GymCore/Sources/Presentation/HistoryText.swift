@@ -15,13 +15,6 @@ public enum HistoryText {
     /// lo bajado de GitHub): la ✓ no la pisa.
     public static let changedWhileEditing = Notice("La sesión ha cambiado mientras la editabas. Vuelve a editarla.", .warning)
 
-    /// "3 ejercicios · Press Banca · Curl Bíceps · Remo +2" (los tres primeros).
-    public static func sessionSummary(_ names: [String]) -> String {
-        guard !names.isEmpty else { return Plural.noExercises }
-        let preview = names.prefix(3).joined(separator: " · ") + (names.count > 3 ? " +\(names.count - 3)" : "")
-        return "\(Plural.exercises(names.count)) · \(preview)"
-    }
-
     /// "Press Banca, Curl Bíceps y 3 más" (los dos primeros): la fila, más corta, del rediseño
     /// (2026-12-27).
     public static func shortSummary(_ names: [String]) -> String {
@@ -42,9 +35,28 @@ public enum HistoryText {
     public static func workouts(_ count: Int, inYear year: Int) -> String { "\(count) \(workoutsLabel(count, inYear: year))" }
     public static func workoutsLabel(_ count: Int, inYear year: Int) -> String { "\(count == 1 ? "entreno" : "entrenos") en \(year)" }
 
+    // El calendario (rediseño, 2026-12-27)
+    public static let weekdayInitials = ["L", "M", "X", "J", "V", "S", "D"]
+    public static let monthSpan = "Mes"
+    public static let yearSpan = "Año"
+    public static let previousMonth = "Mes anterior"
+    public static let nextMonth = "Mes siguiente"
+    public static let previousYear = "Año anterior"
+    public static let nextYear = "Año siguiente"
+    public static let today = "Hoy"
+    /// "14 de diciembre, Día 1": un día entrenado, para VoiceOver.
+    public static func trainedDay(_ date: LocalDate, routine: String) -> String { "\(DateText.dayOfMonth(date)), \(routine)" }
+    /// "Diciembre, 10 entrenos": un mes del año, para VoiceOver.
+    public static func month(_ month: YearMonth, workouts: Int) -> String { "\(DateText.month(month)), \(Self.workouts(workouts))" }
+    /// "10 entrenos": los de un mes.
+    public static func workouts(_ count: Int) -> String { Plural.workouts(count) }
+
     /// El detalle de una sesión: la rutina de título y la fecha larga debajo, de subtítulo («lun, 8
-    /// ene 2024»); en una sola línea se cortaba (decisión del usuario, 2026-10-27).
-    public static func detailSubtitle(_ date: LocalDate) -> String { DateText.long(date) }
+    /// ene 2024»); en una sola línea se cortaba (decisión del usuario, 2026-10-27). Hasta
+    /// un mes, también cuánto hace, que antes decía la fila de la lista: "lun, 8 ene 2024 · Hace 3 días".
+    public static func detailSubtitle(_ date: LocalDate, today: LocalDate) -> String {
+        [DateText.long(date), DateText.relative(date, today: today)].compactMap(\.self).joined(separator: " · ")
+    }
 
     public static let deleteTitle = "¿Borrar entreno?"
     /// Con `fromFitness`, también el entreno que guardó el reloj en Salud.

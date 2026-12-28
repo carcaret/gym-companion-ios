@@ -12,7 +12,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testDeslizarAMediasNoCierraElDetalleDelHistorial() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         first.tap()
@@ -22,24 +22,24 @@ final class NavigationTests: XCTestCase {
         swipeBackHalfway(app)
         XCTAssertTrue(card.appears(timeout: 5), "Soltar a medias tiene que dejar el detalle abierto")
 
-        swipeBackFully(app)
+        app.swipeBack()
         XCTAssertTrue(first.appears(timeout: 5), "Deslizar del todo vuelve a la lista")
     }
 
     @MainActor
-    func testDeslizarAMediasNoCierraLaVistaPrevia() {
-        let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Rutinas"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
-        app.buttons[AccessibilityID.routine("DIA1")].tap()
-        let start = app.buttons[AccessibilityID.startWorkout]
-        XCTAssertTrue(start.appears(timeout: 10))
+    func testDeslizarAMediasNoCierraLaFichaAbiertaDesdeEntrenar() {
+        let app = XCUIApplication.launchDemo(screen: RoutinesDemoScreen.day1)
+        let row = app.buttons[AccessibilityID.plannedExercise("press_banca")]
+        XCTAssertTrue(row.appears(timeout: 20))
+        row.tap()
+        let title = app.header("Press Banca")
+        XCTAssertTrue(title.appears(timeout: 10))
 
         swipeBackHalfway(app)
-        XCTAssertTrue(start.appears(timeout: 5), "Soltar a medias tiene que dejar la vista previa abierta")
+        XCTAssertTrue(title.appears(timeout: 5), "Soltar a medias tiene que dejar la ficha abierta")
 
-        swipeBackFully(app)
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 5), "Deslizar del todo vuelve al selector")
+        app.swipeBack()
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 5), "Deslizar del todo vuelve al día que se miraba")
     }
 
     /// Como en iOS: cambiar de pestaña y volver deja la pantalla donde estaba (decisión del
@@ -47,25 +47,25 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testCambiarDePestanaConservaLaPantalla() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
         let card = app.buttons[AccessibilityID.card("press_banca")].firstMatch
         XCTAssertTrue(card.appears(timeout: 20))
 
-        app.tabBars.buttons["Rutinas"].tap()
+        app.tabBars.buttons["Entrenar"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 20))
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(card.appears(timeout: 10), "Al volver a Historial tiene que seguir el detalle")
     }
 
     /// Tocar otra vez la pestaña activa vuelve a su pantalla de entrada: el detalle del historial,
-    /// la vista previa de una rutina y lo empujado en Progreso.
+    /// otro día en Entrenar y lo empujado en Progreso.
     @MainActor
     func testTocarOtraVezLaPestanaVuelveALaEntrada() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
@@ -73,35 +73,38 @@ final class NavigationTests: XCTestCase {
         app.tabBars.buttons["Historial"].tap()
         XCTAssertTrue(first.appears(timeout: 10), "Tocar otra vez Historial vuelve a la lista")
 
-        app.tabBars.buttons["Rutinas"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 20))
+        app.tabBars.buttons["Entrenar"].tap()
+        XCTAssertTrue(app.header("Día 2").appears(timeout: 20), "En la demo toca el Día 2")
         app.buttons[AccessibilityID.routine("DIA1")].tap()
-        let start = app.buttons[AccessibilityID.startWorkout]
-        XCTAssertTrue(start.appears(timeout: 20))
-        app.tabBars.buttons["Rutinas"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10), "Tocar otra vez Rutinas vuelve al selector")
-        // Hasta que la vista previa acaba de cerrarse: un toque en la barra de pestañas durante la
-        // animación de volver se pierde, y el test seguía en Rutinas (2026-10-26).
-        XCTAssertTrue(start.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 10))
+        let row = app.buttons[AccessibilityID.plannedExercise("press_banca")]
+        XCTAssertTrue(row.appears(timeout: 10))
+        row.tap()
+        let exercise = app.header("Press Banca")
+        XCTAssertTrue(exercise.appears(timeout: 10))
+        app.tabBars.buttons["Entrenar"].tap()
+        XCTAssertTrue(app.header("Día 2").appears(timeout: 10), "Tocar otra vez Entrenar vuelve al día que toca")
+        // Hasta que la ficha acaba de cerrarse: un toque en la barra de pestañas durante la
+        // animación de volver se pierde, y el test seguía en esa pestaña (2026-10-26).
+        XCTAssertTrue(exercise.waitForNonExistence(timeout: 10))
 
         app.tabBars.buttons["Progreso"].tap()
-        app.openChartsFromProgress()
+        app.openExerciseFromProgress()
         app.tabBars.buttons["Progreso"].tap()
-        XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10), "Tocar otra vez Progreso cierra las gráficas")
+        XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10), "Tocar otra vez Progreso cierra la ficha")
     }
 
-    /// «Ver en Gráficas» empuja las gráficas dentro de Progreso, sin cambiar de pestaña, y se vuelve
-    /// deslizando desde el borde, como en iOS (decisión del usuario, 2026-10-25).
+    /// Tocar un ejercicio empuja su ficha dentro de Progreso, sin cambiar de pestaña, y se vuelve
+    /// deslizando desde el borde, como en iOS (decisión del usuario, 2026-10-25; hasta el rediseño, sus
+    /// gráficas, con «Ver en Gráficas»).
     @MainActor
-    func testVerEnGraficasEntraEmpujadaEnProgreso() {
+    func testLaFichaEntraEmpujadaEnProgreso() {
         let app = XCUIApplication.launchDemo()
         app.tabBars.buttons["Progreso"].tap()
-        app.openChartsFromProgress()
-        XCTAssertTrue(app.tabBars.buttons["Progreso"].isSelected, "Las gráficas se abren dentro de Progreso")
-        // La fila del ejercicio es un `NavigationLink`: su texto va en la etiqueta del botón.
-        XCTAssertTrue(app.buttons[AccessibilityID.chartExercise].label.contains("Press Banca"), "Con el ejercicio elegido")
+        app.openExerciseFromProgress()  // con el título del ejercicio elegido
+        XCTAssertTrue(app.tabBars.buttons["Progreso"].isSelected, "La ficha se abre dentro de Progreso")
 
-        swipeBackFully(app)
+        app.swipeBack()
         XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10), "Deslizar vuelve a Progreso")
     }
 
@@ -111,39 +114,33 @@ final class NavigationTests: XCTestCase {
     func testLaNubeSaleEnLasPantallasEmpujadas() {
         let app = XCUIApplication.launchDemo()
 
-        app.tabBars.buttons["Rutinas"].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 20))
-        app.buttons[AccessibilityID.routine("DIA1")].tap()
-        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 10))
-        assertSyncIndicator(app, "en la vista previa de una rutina")
+        app.tabBars.buttons["Entrenar"].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 20))
+        assertSyncIndicator(app, "en Entrenar, sobre su cabecera")
 
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let session = app.firstHistorySession
         XCTAssertTrue(session.appears(timeout: 10))
         session.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.card("press_banca")].firstMatch.appears(timeout: 10))
         assertSyncIndicator(app, "en el detalle del historial")
 
-        app.tabBars.buttons["Gráficas"].tap()
-        let exercise = app.buttons[AccessibilityID.chartExercise]
-        XCTAssertTrue(exercise.appears(timeout: 10))
-        exercise.tap()
-        XCTAssertTrue(app.buttons["Press Banca"].firstMatch.appears(timeout: 10))
-        assertSyncIndicator(app, "al elegir ejercicio en Gráficas")
+        app.tabBars.buttons["Progreso"].tap()
+        let month = app.buttons[AccessibilityID.monthSummary]
+        XCTAssertTrue(month.appears(timeout: 10))
+        month.tap()
+        XCTAssertTrue(app.staticTexts["Resumen del mes"].appears(timeout: 10))
+        assertSyncIndicator(app, "en el resumen del mes")
 
         app.tabBars.buttons["Progreso"].tap()
-        app.openChartsFromProgress()
-        assertSyncIndicator(app, "en las gráficas abiertas desde Progreso")
+        app.openExerciseFromProgress()
+        assertSyncIndicator(app, "en la ficha, sobre su cabecera")
 
         app.tabBars.buttons["Progreso"].tap()
-        XCTAssertTrue(app.navigationBars["Progreso"].appears(timeout: 10))
-        // El catálogo, en la barra de Progreso, a la izquierda de la nube: el borde izquierdo es
-        // para volver (repaso de la HIG, 2026-10-28).
-        let catalog = app.buttons[AccessibilityID.catalogButton]
-        let indicator = app.buttons[AccessibilityID.syncIndicator]
-        XCTAssertGreaterThan(catalog.frame.minX, app.windows.firstMatch.frame.midX, "El catálogo va a la derecha")
-        XCTAssertLessThanOrEqual(catalog.frame.maxX, indicator.frame.minX, "El catálogo va a la izquierda de la nube")
-        catalog.tap()
+        app.openAllExercises()
+        assertSyncIndicator(app, "en todos los ejercicios")
+
+        app.buttons[AccessibilityID.catalogButton].tap()
         XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
         assertSyncIndicator(app, "en el catálogo")
     }
@@ -160,11 +157,5 @@ final class NavigationTests: XCTestCase {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
         edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)),
                    withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-
-    @MainActor
-    private func swipeBackFully(_ app: XCUIApplication) {
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 }

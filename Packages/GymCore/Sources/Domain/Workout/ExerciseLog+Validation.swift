@@ -15,6 +15,16 @@ public enum LogValidationError: Hashable, Sendable {
         default: nil
         }
     }
+
+    /// El mismo error con las series cambiadas de sitio (al duplicar o quitar una): `position` da el nuevo
+    /// de cada una, o `nil` si ya no está.
+    public func moved(to position: (Int) -> Int?) -> LogValidationError? {
+        switch self {
+        case .missingRep(let index): position(index).map { .missingRep(index: $0) }
+        case .invalidRep(let index): position(index).map { .invalidRep(index: $0) }
+        case .negativeWeight, .invalidSeries, .invalidTargetReps: self
+        }
+    }
 }
 
 extension ExerciseLog {

@@ -48,9 +48,9 @@ targets:
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # La pantalla de arranque es la de Rutinas sin datos: el título, la barra de pestañas y las
-        # tarjetas con bandas grises, para que al cargar solo aparezca el texto (decisión del usuario,
-        # 2026-11-11). La imagen sale de una captura del iPhone Air del usuario
+        # La pantalla de arranque es la de Entrenar sin datos: la cabecera, la barra de pestañas y bandas
+        # grises en el sitio del texto, para que al cargar solo aparezca lo que falta (decisión del
+        # usuario, 2026-11-11). La imagen sale de una captura en un iPhone Air, como el del usuario
         # (scripts/launch_image.py): iOS no la escala, y en otro iPhone no cuadraría.
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -69,7 +69,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        # El color de la app (Theme.accentLight): el sistema decide dónde va, sin `.tint` en la raíz.
+        # El color de la app (`Look.accent`): el sistema decide dónde va, sin `.tint` en la raíz.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     scheme:
       testTargets: [GymCompanionUITests]
@@ -77,8 +77,9 @@ targets:
   GymCompanionUITests:
     type: bundle.ui-testing
     platform: iOS
-    # Los argumentos de arranque y los identificadores de accesibilidad, los mismos que la app.
-    sources: [UITests, App/Shared/LaunchArgument.swift, App/Shared/AccessibilityID.swift]
+    # Los argumentos de arranque, los identificadores de accesibilidad y los nombres de las pantallas
+    # de demo, los mismos que la app.
+    sources: [UITests, App/Shared/LaunchArgument.swift, App/Shared/AccessibilityID.swift, App/Shared/Screens]
     dependencies:
       - target: GymCompanion
     settings:

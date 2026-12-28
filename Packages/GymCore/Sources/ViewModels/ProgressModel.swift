@@ -3,8 +3,9 @@ import Domain
 import Observation
 import Presentation
 
-/// La pestaña Progreso (`views/estadisticas.js` de la PWA): cómo va cada ejercicio de las rutinas
-/// y cuántas series recibe cada grupo muscular en las últimas 8 semanas.
+/// La pestaña Progreso (`views/estadisticas.js` de la PWA): cuántas series recibe cada grupo muscular en
+/// las últimas 8 semanas, en el dibujo del cuerpo y en barras, y cómo va cada ejercicio de las rutinas,
+/// que abre su ficha (#137).
 @MainActor
 @Observable
 public final class ProgressModel {
@@ -14,36 +15,17 @@ public final class ProgressModel {
         public var id: ExerciseID { exerciseID }
         public let exerciseID: ExerciseID
         public let name: String
+        public let group: MuscleGroup?
+        /// El color de su primera rutina.
+        public let day: RoutineTint?
         /// "18 kg"; sin peso, o si la frase ya lo dice, nada.
         public let weight: String?
         public let phrase: String
         /// Debajo de la frase de un estancado: "1.ª serie 11 → 12 · última 8 → 6", si cambió alguna.
         public let setsChange: String?
         public let status: ProgressStatus
-        /// Las últimas sesiones, una por línea, la más antigua primero.
-        public let recentSessions: [RecentSessionRow]
-        /// Cómo estaba hace 3 meses, si tiene sesiones tan antiguas.
-        public let lookBack: LookBackRow?
-        /// "Ver en Gráficas", solo si hay histórico que dibujar.
-        public let canOpenCharts: Bool
-        public let isOpen: Bool
-    }
-
-    /// Una de las últimas sesiones de un ejercicio: "5 oct" y "10·10·10".
-    public struct RecentSessionRow: Hashable, Sendable {
-        public let date: String
-        public let reps: String
-    }
-
-    /// La sesión de hace 3 meses: "19 ago" y "16 kg · 16·15·15".
-    public struct LookBackRow: Hashable, Sendable {
-        public let date: String
-        public let detail: String
-
-        public init(date: String, detail: String) {
-            self.date = date
-            self.detail = detail
-        }
+        /// Lo que abre al tocarla: su ficha.
+        public var route: AppRoute { .exercise(exerciseID, from: nil) }
     }
 
     /// Una línea del desglose de un grupo: "Remo" y "12 · 4" (series · sesiones), o sus series
@@ -68,10 +50,7 @@ public final class ProgressModel {
 
     /// La tarjeta Ejercicios enseña todo, no solo los estancados.
     public private(set) var isExpanded = false
-    private var openRows: Set<ExerciseID> = []
     private var openGroups: Set<String> = []
-    /// Las gráficas de un ejercicio, empujadas dentro de Progreso; `nil` = Progreso.
-    public private(set) var charts: ChartsModel?
 
     private let app: AppModel
     private let clock: any Clock
@@ -90,11 +69,10 @@ public final class ProgressModel {
         return data.progressRows(for: data.routines.allExerciseIDs, anchor: clock.today(), weeks: Self.weeks).map { progress in
             ExerciseRow(
                 exerciseID: progress.exerciseID, name: data.catalog.name(of: progress.exerciseID),
+                group: data.catalog[progress.exerciseID]?.group,
+                day: RoutineTint.of(exercise: progress.exerciseID, from: nil, in: data.routines),
                 weight: ProgressText.weight(progress), phrase: ProgressText.phrase(progress),
-                setsChange: progress.setsChange.map(ProgressText.setsChange), status: progress.status,
-                recentSessions: progress.recentSessions.map { RecentSessionRow(date: DateText.dayMonth($0.date), reps: LogText.reps($0.reps)) },
-                lookBack: progress.lookBack.map { LookBackRow(date: DateText.dayMonth($0.date), detail: ProgressText.lookBack($0)) },
-                canOpenCharts: progress.status != .noTrack, isOpen: openRows.contains(progress.exerciseID)
+                setsChange: progress.setsChange.map(ProgressText.setsChange), status: progress.status
             )
         }
     }
@@ -120,39 +98,24 @@ public final class ProgressModel {
         isExpanded.toggle()
     }
 
-    public func toggleRow(_ exercise: ExerciseID) {
-        openRows.toggle(exercise)
-    }
-
-    /// "Ver en Gráficas": las gráficas del ejercicio, empujadas dentro de Progreso. Son otras que
-    /// las de la pestaña Gráficas, que conserva su rango y su ejercicio.
-    public func openCharts(_ exercise: ExerciseID) {
-        let charts = ChartsModel(app: app, clock: clock)
-        charts.choose(exercise)
-        self.charts = charts
-    }
-
-    /// Volver de las gráficas (la flecha de iOS o deslizar).
-    public func closeCharts() {
-        charts = nil
-    }
-
-    /// Tocar otra vez la pestaña: Progreso, sin las gráficas empujadas.
-    public func reselect() {
-        closeCharts()
-    }
+    /// Cuántos hay en Todos los ejercicios: los que tienen historial.
+    public var trainedCount: Int { data.history.latestSessions().count }
 
     // MARK: - Grupos
+
+    /// La ventana, para las cuentas por semana.
+    private var weeks: Double { Double(Self.weeks) }
+
+    private var groupSets: [GroupSets] { data.groupSets(anchor: clock.today(), weeks: Self.weeks) }
 
     /// De más a menos series. Las barras van en series por semana; el desglose, en las de toda la
     /// ventana, con sus sesiones.
     public var groups: [GroupRow] {
-        let weeks = Double(Self.weeks)
-        return data.groupSets(anchor: clock.today(), weeks: Self.weeks).map { group in
+        groupSets.map { group in
             let name = GroupText.name(group.group)
             return GroupRow(
                 name: name, directPerWeek: Double(group.sets) / weeks, indirectPerWeek: group.indirectSets / weeks,
-                perWeek: ProgressText.perWeek(group.totalPerWeek(weeks: Self.weeks)),
+                perWeek: ProgressText.perWeek(group.totalPerWeek(weeks: weeks)),
                 exercises: group.exercises.map { GroupDetail(name: $0.name, value: ProgressText.setsAndSessions(sets: $0.sets, sessions: $0.sessions)) },
                 indirect: group.indirect.map { GroupDetail(name: $0.name, value: ProgressText.indirectSets($0.sets)) },
                 isOpen: openGroups.contains(name)
@@ -165,8 +128,20 @@ public final class ProgressModel {
 
     /// Escala absoluta compartida por todas las barras, en series por semana (si cada barra se
     /// escalara a su manera, la franja caería en un sitio distinto en cada una y no significaría nada).
-    public var scale: Double {
-        GroupSets.scale(largestPerWeek: groups.map { $0.directPerWeek + $0.indirectPerWeek }.max() ?? 0, reference: referenceBand)
+    public var scale: Double { GroupSets.scale(of: groupSets, weeks: weeks) }
+
+    // El dibujo del cuerpo, encima de las barras.
+
+    /// Con cuánto color va cada grupo, en la misma escala que las barras.
+    public var bodyLevels: [MuscleGroup: Double] { BodyMap.levels(of: groupSets, weeks: weeks) }
+
+    /// Lo que dice VoiceOver del dibujo; sin nada que pintar, no hay dibujo.
+    public var bodyDescription: String? { ProgressText.bodySummary(groupSets, weeks: weeks) }
+
+    /// Los ejercicios que cuentan en las barras y no están en el dibujo, si hay alguno.
+    public var withoutGroupNotice: String? {
+        let count = groupSets.filter { !BodyMap.draws($0.group) }.reduce(0) { $0 + $1.exercises.count }
+        return count > 0 ? ProgressText.withoutGroup(count) : nil
     }
 
     public func toggleGroup(_ name: String) {
