@@ -1,5 +1,8 @@
 import XCTest
 
+/// Los 44 pt que pide Apple. Con los decimales, pueden salir como 43,99999999999999.
+let minimumTouchTarget: CGFloat = 44 - 0.001
+
 /// Las zonas de toque miden al menos 44 × 44 pt, como pide Apple (repaso de la HIG, 2026-10-28):
 /// en mitad del entreno, con el dedo sudado, es donde más se falla. Crecen sin montarse unas con
 /// otras (condición del usuario) y sin cambiar lo que se ve.
@@ -30,8 +33,8 @@ final class TouchTargetTests: XCTestCase {
         }
 
         for (name, frame) in targets {
-            XCTAssertGreaterThanOrEqual(frame.height, 44, "\(name) mide \(frame.height) pt de alto")
-            XCTAssertGreaterThanOrEqual(frame.width, 44, "\(name) mide \(frame.width) pt de ancho")
+            XCTAssertGreaterThanOrEqual(frame.height, minimumTouchTarget, "\(name) mide \(frame.height) pt de alto")
+            XCTAssertGreaterThanOrEqual(frame.width, minimumTouchTarget, "\(name) mide \(frame.width) pt de ancho")
         }
         for (i, (name, frame)) in targets.enumerated() {
             for (other, otherFrame) in targets[(i + 1)...] {
@@ -68,7 +71,7 @@ final class TouchTargetTests: XCTestCase {
         let sectionWidth = app.windows.firstMatch.frame.width - 32
         for (name, element) in [("Ejercicios", expand), ("el ejercicio", row), ("Ver en Gráficas", open), ("el grupo", group)] {
             XCTAssertGreaterThanOrEqual(element.frame.width, sectionWidth - 1, "\(name) solo se toca en \(element.frame.width) pt")
-            XCTAssertGreaterThanOrEqual(element.frame.height, 44, "\(name) mide \(element.frame.height) pt de alto")
+            XCTAssertGreaterThanOrEqual(element.frame.height, minimumTouchTarget, "\(name) mide \(element.frame.height) pt de alto")
         }
     }
 }
