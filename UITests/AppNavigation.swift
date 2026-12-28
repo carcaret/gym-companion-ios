@@ -40,7 +40,8 @@ extension XCUIApplication {
         XCTAssertTrue(confirm.appears(timeout: 5), "Tiene que preguntar antes de finalizar")
         confirm.tap()
         XCTAssertTrue(buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10), "Al finalizar se vuelve a Entrenar")
-        XCTAssertFalse(buttons[AccessibilityID.finishWorkout].exists)
+        // Al entreno aún le puede quedar un instante en pantalla: Entrenar ya se ve debajo mientras se va.
+        XCTAssertTrue(buttons[AccessibilityID.finishWorkout].waitForNonExistence(timeout: 5), "El entreno sigue abierto")
     }
 
     /// La primera sesión del Historial (la más reciente).

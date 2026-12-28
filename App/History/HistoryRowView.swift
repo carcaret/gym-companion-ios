@@ -84,7 +84,7 @@ struct SessionTag: View {
 
     var body: some View {
         if row.isIncomplete {
-            Label(HistoryText.incomplete, systemImage: "pause.fill").sessionTag(Color(look.accent))
+            TagLabel(text: HistoryText.incomplete, systemImage: "pause.fill").sessionTag(Color(look.accent))
         } else if let records = row.records {
             Text(records).sessionTag(Color(look.trainedDay(row.tint).background))
         }

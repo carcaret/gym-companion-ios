@@ -28,9 +28,9 @@ final class TodayTests: XCTestCase {
 
         // Las zonas de toque, de 44 pt como poco.
         for id in [AccessibilityID.routine("DIA1"), AccessibilityID.startWorkout, AccessibilityID.plannedExercise("press_banca")] {
-            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, 44, id)
+            XCTAssertGreaterThanOrEqual(app.buttons[id].frame.height, minimumTouchTarget, id)
         }
-        XCTAssertGreaterThanOrEqual(app.buttons[AccessibilityID.routine("DIA1")].frame.width, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons[AccessibilityID.routine("DIA1")].frame.width, minimumTouchTarget)
     }
 
     /// Tocar la pestaña con el entreno en curso vuelve a Entrenar sin terminarlo, y «Seguir» lleva a él
