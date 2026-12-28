@@ -11,9 +11,13 @@ struct NoteField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Image(systemName: "pin.fill")
-                .scaledFont(12)
+        HStack(alignment: .top, spacing: 7) {
+            // Centrada en la primera línea. Por arriba y no por la línea base: la de un campo vacío no es la
+            // de su texto de ayuda, y la chincheta quedaba por encima.
+            Text(verbatim: " ")
+                .scaledFont(14)
+                .frame(minWidth: 12)
+                .overlay { Image(systemName: "pin.fill").scaledFont(12).fixedSize() }
                 .accessibilityHidden(true)
             // En vertical, para que una nota larga se lea entera.
             TextField(CardAccessibilityText.note, text: $text, prompt: Text(WorkoutText.addNote).foregroundStyle(Color(look.secondaryText)),
