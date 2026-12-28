@@ -56,13 +56,15 @@ struct CompositionRoot {
         // Con `-demo` el reloj no recibe nada: los datos de ejemplo no son los del usuario.
         let watchPublisher = demo.isDemo ? nil : WatchConnectivityPublisher()
         self.watchPublisher = watchPublisher
-        model = AppModel(repository: repository, watch: watchPublisher.map { WatchRelay(publisher: $0, clock: clock) })
+        // El descanso es el mismo en el reloj (en la demo no: no hay reloj, ni nada que vibre).
+        rest = RestModel(clock: clock, publisher: demo.isDemo ? nil : WatchConnectivityRestPublisher(),
+                         alert: demo.isDemo ? nil : VibrationRestAlert())
+        model = AppModel(repository: repository, watch: watchPublisher.map { WatchRelay(publisher: $0, clock: clock) }, rest: rest)
         sync = SyncModel(repository: repository, app: model, noticeDuration: demo.noticeDuration)
         bubbleDuration = demo.bubbleDuration
         navigation = NavigationModel()
         // Empezar el entreno abre el reloj para que lo mida (en la demo no: no hay reloj).
         today = TodayModel(app: model, clock: clock, watchLauncher: demo.isDemo ? nil : HealthKitWatchLauncher())
-        rest = RestModel()
         // Borrar una sesión borra también su entreno de Fitness: lo busca el iPhone y lo borra el
         // reloj, que lo guardó (en la demo no: no toca Salud).
         history = HistoryModel(app: model, clock: clock, healthWorkouts: watchPublisher.map {
@@ -105,6 +107,11 @@ struct CompositionRoot {
     /// Cada entreno empezado en el reloj; en la demo, ninguno.
     func startedOnWatch() -> AsyncStream<PhoneWorkoutStart> {
         watchPublisher?.startedOnWatch ?? AsyncStream { $0.finish() }
+    }
+
+    /// Cada cambio del descanso hecho en el reloj; en la demo, ninguno.
+    func restOnWatch() -> AsyncStream<RestChange> {
+        watchPublisher?.restOnWatch ?? AsyncStream { $0.finish() }
     }
 
     /// Cada vez que vuelve la red.

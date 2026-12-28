@@ -1,8 +1,9 @@
-/// El descanso entre series del reloj. Un toque lo empieza (cuenta desde cero); otro toque, mientras
+/// El descanso entre series. Un toque lo empieza (cuenta desde cero); otro toque, mientras
 /// cuenta, lo para y lo deja a cero. Al cumplir `alertAfter` vibra y sigue contando; al llegar a
 /// `resetAfter` vuelve solo a cero. No se guarda en ningún sitio.
 ///
-/// Se mide en tiempo del entreno (lo que lleva la sesión de Salud), no con la hora del sistema.
+/// Se mide en un tiempo que solo avanza (en el reloj, lo que lleva la sesión de Salud), no con la hora del
+/// sistema. Compartirlo entre el reloj y el iPhone es cosa de `SharedRest`.
 public struct RestTimer: Hashable, Sendable {
     /// Cuándo vibra: el descanso cumplido.
     public static let alertAfter: Duration = .seconds(90)
@@ -36,6 +37,16 @@ public struct RestTimer: Hashable, Sendable {
 
     /// A cero, empieza; contando, se para y vuelve a cero.
     public mutating func tap(at now: Duration) {
-        startedAt = isRunning(at: now) ? nil : now
+        if isRunning(at: now) { stop() } else { start(at: now) }
+    }
+
+    /// Empieza a contar desde `start`, cuente o no.
+    mutating func start(at start: Duration) {
+        startedAt = start
+    }
+
+    /// Vuelve a cero, cuente o no.
+    mutating func stop() {
+        startedAt = nil
     }
 }

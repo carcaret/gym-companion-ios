@@ -181,5 +181,10 @@ mano:
       (`transferUserInfo`, solo si sigue siendo el mismo día). Con el entreno de hoy ya terminado,
       el reloj pregunta antes de sustituirlo. Si no llega, el registro (categoría `salud`):
       «Empezar …: pedido al iPhone» o «en cola» en el reloj, «recibido del reloj» en el iPhone.
+- [ ] **El descanso compartido** (#141): con el entreno en curso en los dos y la app del iPhone delante,
+      empezarlo en el iPhone se ve en el reloj, y pararlo en el reloj, en el iPhone; a 1:30 vibra solo
+      el reloj. Con la app cerrada en el reloj, vibra el iPhone (con la app delante). Lo que tarda en
+      llegar lo dice el registro de los dos (categoría `salud`): «Descanso empezado: recibido a los N
+      ms», que incluye lo que se diferencien las dos horas. Anotarlo en la issue.
 - [ ] **La música**: la página de la izquierda controla lo que suena en el iPhone y la corona sube y
       baja el volumen.
