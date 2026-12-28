@@ -19,7 +19,7 @@ struct WorkoutGlanceTests {
 
     @Test("el entreno de hoy, con el ejercicio abierto y sus tiempos")
     func open() throws {
-        let glance = try #require(data().workoutGlance(on: today, openExercise: "press", times: times))
+        let glance = try #require(data().workoutGlance(on: today, exercise: "press", times: times))
         #expect(glance.date == today)
         #expect(glance.routineName == "Día 1")
         #expect(glance.routineID == "DIA1")
@@ -31,13 +31,13 @@ struct WorkoutGlanceTests {
 
     @Test("sin ninguno abierto, o con uno que ya no está en el entreno, sin ejercicio")
     func closed() {
-        #expect(data().workoutGlance(on: today, openExercise: nil, times: times)?.exercise == nil)
-        #expect(data().workoutGlance(on: today, openExercise: "remo", times: times)?.exercise == nil)
+        #expect(data().workoutGlance(on: today, exercise: nil, times: times)?.exercise == nil)
+        #expect(data().workoutGlance(on: today, exercise: "remo", times: times)?.exercise == nil)
     }
 
     @Test("terminado o de otro día, nada")
     func none() {
-        #expect(data(completed: true).workoutGlance(on: today, openExercise: "press", times: times) == nil)
-        #expect(data().workoutGlance(on: today.adding(days: 1), openExercise: "press", times: times) == nil)
+        #expect(data(completed: true).workoutGlance(on: today, exercise: "press", times: times) == nil)
+        #expect(data().workoutGlance(on: today.adding(days: 1), exercise: "press", times: times) == nil)
     }
 }

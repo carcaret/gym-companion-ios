@@ -11,12 +11,13 @@ struct WatchHarness {
     let phone = RecordingPhoneWorkoutFinisher()
     let phoneStarter = RecordingPhoneWorkoutStarter()
     let restPublisher = RecordingRestPublisher()
+    let exercisePublisher = RecordingExercisePublisher()
     let clock: SettableClock
 
     init(today: LocalDate) {
         clock = SettableClock(today)
         model = WatchModel(clock: clock, recorder: recorder, restAlert: alert, phone: phone, phoneStarter: phoneStarter,
-                           restPublisher: restPublisher)
+                           restPublisher: restPublisher, exercisePublisher: exercisePublisher)
     }
 
     /// Pasa el tiempo: el del entreno y la hora.

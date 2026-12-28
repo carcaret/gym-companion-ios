@@ -70,6 +70,18 @@ struct ExerciseModelTests {
         #expect(model.selectedPoint == nil)
     }
 
+    @Test("arrastrar recorre los puntos; fuera de la gráfica sigue el último")
+    func drag() async {
+        let model = await model("press_banca")
+        model.choose(.measure(.weight))
+        model.drag(near: SyncFixtures.day("2024-01-05"))
+        #expect(model.selectedPoint?.date == SyncFixtures.day("2024-01-05"))
+        model.drag(near: SyncFixtures.day("2024-01-08"))
+        model.drag(near: SyncFixtures.day("2024-01-08"))
+        model.drag(near: nil)
+        #expect(model.selectedPoint?.date == SyncFixtures.day("2024-01-08"))
+    }
+
     @Test("cambiar de medida conserva el punto elegido")
     func keepsThePoint() async {
         let model = await model("press_banca")

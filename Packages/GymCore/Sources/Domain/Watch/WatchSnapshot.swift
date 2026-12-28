@@ -22,6 +22,8 @@ public struct WatchSnapshot: Hashable, Sendable {
     }
 
     public struct Exercise: Hashable, Sendable {
+        /// Para decir al iPhone en cuál se está; `nil` con un iPhone con la app de antes.
+        public let id: ExerciseID?
         public let name: String
         /// El plan de hoy: el peso en kg (0 = peso corporal), las series y las reps objetivo.
         public let weight: Double
@@ -33,7 +35,8 @@ public struct WatchSnapshot: Hashable, Sendable {
         /// La última vez que se hizo, solo si no es la mejor.
         public let last: Reference?
 
-        public init(name: String, weight: Double, series: Int, targetReps: Int, skipped: Bool, best: Reference?, last: Reference?) {
+        public init(id: ExerciseID? = nil, name: String, weight: Double, series: Int, targetReps: Int, skipped: Bool, best: Reference?, last: Reference?) {
+            self.id = id
             self.name = name
             self.weight = weight
             self.series = series
@@ -177,6 +180,7 @@ extension TrainingData {
                 let best = history.bestRecentSession(for: log.exerciseID, today: today)
                 let last = history.lastSessions(for: log.exerciseID, excluding: today, limit: 1).first
                 return WatchSnapshot.Exercise(
+                    id: log.exerciseID,
                     name: catalog.name(of: log.exerciseID),
                     weight: log.weight,
                     series: log.series,

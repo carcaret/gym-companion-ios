@@ -66,6 +66,10 @@ Falta lo que necesita el iPhone o el NAS:
       últimas sesiones la abre encima.
 - [ ] En el iPhone: desde un «+1 rep» de Entrenar, la ficha se abre en «Últimas» y se entiende por
       qué falta; el punto del objetivo se distingue en las barras y tocar otra cambia lo de arriba.
+- [ ] En el iPhone: arrastrar por la gráfica y por las barras las recorre sin volver atrás, y la pantalla
+      se sigue desplazando al empezar el gesto encima de ellas.
+- [ ] Entrenando con el reloj y el iPhone bloqueado: la pantalla de bloqueo enseña el ejercicio del reloj
+      y cambia al pasar a otro con la corona. En el reloj, el aro del descanso no toca el pulso ni la hora.
 
 ### #12 Progreso
 

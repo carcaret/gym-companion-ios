@@ -7,7 +7,7 @@ import Presentation
 /// mide la sesión en Salud (`WorkoutRecorder`) y enseña el tiempo, el descanso y el ejercicio que
 /// se elige con la corona o en la lista. Descansando, la corona solo mira otro ejercicio
 /// (`ExercisePeek`). El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
-/// que se apunta en el iPhone. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
+/// que se apunta en el iPhone; al iPhone le dice en cuál está, para la pantalla de bloqueo. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
 /// rutinas: elegir una y «Empezar» mide en seguida y pide al iPhone que la empiece. Empezar o
 /// terminar en uno de los dos lo hace en el otro, y el descanso es el mismo (`SharedRest`).
 @MainActor
@@ -55,6 +55,8 @@ public final class WatchModel {
     /// El día del entreno empezado aquí, mientras no llegue del iPhone: lo que llega sin entreno
     /// es de antes de pedírselo y no lo termina.
     private var startedHere: LocalDate?
+    /// El último ejercicio dicho al iPhone.
+    private var publishedExercise: ExerciseOnWatch?
 
     private let clock: any Clock
     private let recorder: any WorkoutRecorder
@@ -65,11 +67,13 @@ public final class WatchModel {
     private let phoneStarter: (any PhoneWorkoutStarter)?
     /// Manda al iPhone los cambios del descanso. `nil` sin iPhone (la demo).
     private let restPublisher: (any RestPublisher)?
+    /// Dice al iPhone en qué ejercicio se está. `nil` sin iPhone (la demo).
+    private let exercisePublisher: (any ExercisePublisher)?
 
     public init(
         clock: any Clock, recorder: any WorkoutRecorder, restAlert: any RestAlert,
         phone: (any PhoneWorkoutFinisher)? = nil, phoneStarter: (any PhoneWorkoutStarter)? = nil,
-        restPublisher: (any RestPublisher)? = nil
+        restPublisher: (any RestPublisher)? = nil, exercisePublisher: (any ExercisePublisher)? = nil
     ) {
         self.clock = clock
         self.recorder = recorder
@@ -77,6 +81,7 @@ public final class WatchModel {
         self.phone = phone
         self.phoneStarter = phoneStarter
         self.restPublisher = restPublisher
+        self.exercisePublisher = exercisePublisher
         recorder.onMetrics = { [weak self] in self?.metrics = Metrics($0) }
     }
 
@@ -195,6 +200,7 @@ public final class WatchModel {
         exercises = workout.exercises.enumerated().map { index, exercise in
             Exercise(
                 id: index,
+                exerciseID: exercise.id,
                 name: exercise.name,
                 position: WatchText.position(index, of: count),
                 weight: WatchText.weight(exercise.weight),
@@ -211,6 +217,17 @@ public final class WatchModel {
             )
         }
         exerciseIndex = clamped(exerciseIndex)
+        publishExercise()
+    }
+
+    /// Dice al iPhone en cuál se está, si ha cambiado. `repeating`: aunque no, por si se perdió o iOS cerró
+    /// la app allí.
+    private func publishExercise(repeating: Bool = false) {
+        guard phase == .recording, let day = shownWorkout?.date, let exercise = currentExercise?.exerciseID else { return }
+        let current = ExerciseOnWatch(exercise: exercise, day: day)
+        guard repeating || current != publishedExercise else { return }
+        publishedExercise = current
+        exercisePublisher?.publish(current)
     }
 
     private func clamped(_ index: Int) -> Int {
@@ -220,6 +237,7 @@ public final class WatchModel {
     /// Pasa al ejercicio en esa posición, sin salirse de los que hay.
     public func showExercise(at index: Int) {
         exerciseIndex = clamped(index)
+        publishExercise()
     }
 
     /// La corona: cambia de ejercicio y, descansando, solo mira otro, sin cambiar el que se hace.
@@ -324,6 +342,7 @@ public final class WatchModel {
         peek.end()
         tab = .workout
         phase = .recording
+        publishExercise(repeating: true)
         if let change = restBeforeRecording {
             restBeforeRecording = nil
             receiveRest(change)
@@ -336,6 +355,7 @@ public final class WatchModel {
         guard phase == .recording else { return }
         let change = rest.tap(at: recorder.elapsed(), moment: clock.now())
         restPublisher?.publish(updateRest() ? change.alertedByWatch() : change)
+        publishExercise(repeating: true)
     }
 
     /// Un cambio del descanso hecho en el iPhone. Midiendo, de vibrar se encarga el reloj, y se lo dice;

@@ -22,7 +22,7 @@ extension View {
             .shadow(color: .black.opacity(0.45), radius: 9, y: 4)
     }
 
-    /// El bocadillo de `selection` se va solo a los 3 s (`bubbleDuration`). Cancelado por otro
+    /// El bocadillo de `selection` se va solo a los 3 s (`bubbleDuration`), desde que se levanta el dedo. Cancelado por otro
     /// toque, no cierra nada: el bocadillo que se ve ya es otro (`try?` seguiría adelante y cerraría
     /// el nuevo).
     func expiringBubble<Value: Hashable & Sendable>(_ selection: Binding<TapSelection<Value>>) -> some View {
@@ -36,8 +36,8 @@ private struct ExpiringBubble<Value: Hashable & Sendable>: ViewModifier {
     @Environment(\.bubbleDuration) private var duration
 
     func body(content: Content) -> some View {
-        content.task(id: selection.selected) {
-            guard let shown = selection.selected else { return }
+        content.task(id: selection) {
+            guard !selection.isHeld, let shown = selection.selected else { return }
             guard (try? await Task.sleep(for: duration)) != nil else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { selection.expire(shown) }
         }

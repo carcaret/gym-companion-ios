@@ -99,7 +99,7 @@ struct ActivitySymbol: View {
     }
 }
 
-/// El ejercicio abierto, con su peso y sus reps.
+/// El ejercicio en el que se está, con su peso y sus reps.
 private struct ActivityExercise: View {
     @Environment(\.look) private var look
     let content: WorkoutActivityContent

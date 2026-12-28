@@ -18,7 +18,13 @@ public final class TodayModel {
     var hasLeftWorkout = false
     /// La tarjeta abierta del entreno (como mucho una), por ejercicio: sigue abierta aunque cambie
     /// de posición.
-    var openExercise: ExerciseID?
+    var openExercise: ExerciseID? {
+        didSet { isWatchFollowed = openExercise == nil }
+    }
+    /// El ejercicio en el que se está en el reloj, lo último que ha dicho.
+    var exerciseOnWatch: ExerciseOnWatch?
+    /// Si lo último elegido es del reloj (o aquí están todos cerrados).
+    var isWatchFollowed = true
     var editing = LogEditing()
     var pickerPurpose: PickerPurpose?
     public var pickerQuery = ""

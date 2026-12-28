@@ -100,6 +100,11 @@ public final class ExerciseModel {
         selection.tap(day.flatMap { chart?.date(nearestTo: $0) })
     }
 
+    /// Arrastrar el dedo por la gráfica: elige la sesión más cercana.
+    public func drag(near day: LocalDate?) {
+        selection.drag(to: day.flatMap { chart?.date(nearestTo: $0) })
+    }
+
     /// Lo que dice el bocadillo; nada si la medida no tiene punto en la sesión elegida.
     public var selectedPoint: SelectedPoint? {
         guard let date = selection.selected, let chart, let point = chart.points.first(where: { $0.date == date }),

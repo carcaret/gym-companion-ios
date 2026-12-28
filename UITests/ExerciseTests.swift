@@ -27,6 +27,29 @@ final class ExerciseTests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.exerciseMeasure("e1RM")].isSelected)
     }
 
+    /// Arrastrar de lado recorre los puntos y no vuelve a la pantalla de antes, que en iOS 26 se desliza desde
+    /// cualquier sitio; hacia arriba, desplaza.
+    @MainActor
+    func testArrastrarPorLaGrafica() {
+        let app = XCUIApplication.launchDemo(.longBubbles, arguments: [LaunchArgument.screen.rawValue, ExerciseDemoScreen.exercise.rawValue])
+        let weight = app.buttons[AccessibilityID.exerciseMeasure("weight")]
+        XCTAssertTrue(weight.appears(timeout: 20))
+        weight.tap()
+        let chart = app.descendants(matching: .any)[AccessibilityID.exerciseChart].firstMatch
+        XCTAssertTrue(chart.appears(timeout: 20))
+        func drag(from start: CGVector, to end: CGVector) {
+            chart.coordinate(withNormalizedOffset: start).press(forDuration: 0.05, thenDragTo: chart.coordinate(withNormalizedOffset: end))
+        }
+
+        drag(from: CGVector(dx: 0.3, dy: 0.5), to: CGVector(dx: 0.95, dy: 0.5))
+        XCTAssertTrue(waitForValue(of: chart, containing: "60 kg"), "Llega a la última sesión")
+        XCTAssertTrue(app.header("Press Banca").exists, "No vuelve a la pantalla de antes")
+
+        let before = chart.frame.minY
+        drag(from: CGVector(dx: 0.5, dy: 0.9), to: CGVector(dx: 0.5, dy: -0.6))
+        XCTAssertLessThan(chart.frame.minY, before, "La pantalla se sigue desplazando")
+    }
+
     /// Se entra en lo que falta (`DemoData`: 60 kg · 10·10·8), y tocar otra barra enseña la suya.
     @MainActor
     func testSeAbreEnLasUltimasYSeTocaUnaBarra() {

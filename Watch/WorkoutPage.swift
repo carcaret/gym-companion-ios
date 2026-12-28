@@ -64,7 +64,8 @@ struct WorkoutPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay {
             if isResting {
-                RestRing(progress: time.restProgress, day: model.workoutTint, isDimmed: isLuminanceReduced)
+                RestRing(progress: time.restProgress, day: model.workoutTint, isDimmed: isLuminanceReduced,
+                         top: clockRowHeight - Self.clockRowOverlap)
                     .ignoresSafeArea()
             }
         }

@@ -3,13 +3,14 @@ import SwiftUI
 import ViewModels
 
 /// «Últimas» en la ficha de un ejercicio (`ExerciseModel.Recent`): lo que falta para el objetivo, serie a
-/// serie, y las barras de las últimas sesiones. Un toque en una barra enseña arriba la suya, sin bocadillo.
+/// serie, y las barras de las últimas sesiones. Tocar una barra, o arrastrar por ellas, enseña arriba la suya, sin
+/// bocadillo.
 struct RecentCard: View {
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
     let recent: ExerciseModel.Recent
     let day: RoutineTint?
-    let selectBar: (Int?) -> Void
+    let touch: (ChartTouch<Int>) -> Void
 
     private static let chartHeight: CGFloat = 110
 
@@ -33,7 +34,7 @@ struct RecentCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             SeriesGrid(count: recent.series.count) { box(recent.series[$0]) }
-            StripChart(bars: recent.bars, day: day, height: Self.chartHeight, selection: .date, selected: recent.selectedBar, tap: selectBar)
+            StripChart(bars: recent.bars, day: day, height: Self.chartHeight, selection: .date, selected: recent.selectedBar, touch: touch)
         }
         .card()
     }
