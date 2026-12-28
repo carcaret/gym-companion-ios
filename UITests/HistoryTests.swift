@@ -103,7 +103,7 @@ final class HistoryTests: XCTestCase {
         let plus = app.buttons[AccessibilityID.parameter(.weight, .plus)].firstMatch
         XCTAssertTrue(plus.appears(timeout: 5))
         plus.tap()
-        XCTAssertNotEqual(app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String, saved)
+        XCTAssertNotEqual(app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String, saved)
 
         // La hoja de editar, con cambios, no se cierra deslizando hacia abajo.
         app.navigationBars.firstMatch.swipeDown()
@@ -132,7 +132,7 @@ final class HistoryTests: XCTestCase {
         XCTAssertFalse(app.buttons[AccessibilityID.sessionDone].isEnabled)
         plus.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.sessionDone].isEnabled)
-        let edited = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String
+        let edited = app.descendants(matching: .any)[AccessibilityID.parameter(.weight, .field)].firstMatch.value as? String
         app.buttons[AccessibilityID.sessionDone].tap()
 
         XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 5))

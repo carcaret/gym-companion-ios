@@ -3,22 +3,80 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// El entreno en curso: una tarjeta por ejercicio (acordeón). Manteniéndolas
-/// pulsadas se arrastran para cambiar el orden, encogidas mientras tanto (`Reorderable`), y
-/// deslizando se quitan (izquierda) o se cambian y se saltan (derecha). Abajo, terminar (con
-/// confirmación) o añadir.
+/// El entreno en curso: arriba, su cabecera, con «Terminar» (y su confirmación); una fila por ejercicio, y
+/// la abierta en tarjeta (acordeón); al final, añadir otro; abajo, el descanso. Manteniéndolas pulsadas se
+/// arrastran para cambiar el orden, encogidas mientras tanto (`Reorderable`), menos en una casilla, que
+/// abre su menú (`keepsOwnHold`), y deslizando se quitan (izquierda) o se cambian y se saltan (derecha).
 struct ActiveWorkoutView: View {
+    /// Lo que se pinta del modelo.
+    private struct Content: Equatable {
+        let header: TodayModel.WorkoutHeader
+        let cards: [ExerciseCard]
+    }
+
+    @Environment(\.look) private var look
     @Bindable var model: TodayModel
-    /// El descanso entre series. Aún sin pintar: la barra es de #135.
     let rest: RestModel
     @State private var reorder = ReorderModel<ExerciseID>()
+    /// Lo último con el entreno en curso: al terminar, la pantalla se cierra con lo que tenía, en vez de
+    /// quedarse vacía mientras se va.
+    @State private var last: Content?
     /// Lo que mide una tarjeta encogida, con su hueco; crece con la letra.
     @ScaledMetric(relativeTo: .subheadline) private var compactHeight: CGFloat = 68
 
+    private var current: Content? {
+        model.workoutHeader.map { Content(header: $0, cards: model.activeCards) }
+    }
+
     var body: some View {
-        let cards = model.activeCards
+        let current = self.current
+        // Vacía solo si nunca ha habido entreno.
+        VStack(spacing: 0) {
+            if let content = current ?? last {
+                header(content.header)
+                list(content)
+            }
+        }
+        .onChange(of: current, initial: true) { _, new in if let new { last = new } }
+        .onChange(of: model.hasActiveWorkout) { _, isActive in if !isActive { rest.reset() } }
+        .remembersWorkoutStart(model)
+        .dayHeaderNavigation((current ?? last)?.header.title ?? "")
+        // Mientras se entrena no se mira la nube; vuelve al salir.
+        .hidesSyncIndicator()
+        .sheet(isPresented: Binding(presentedWhile: { model.picker != nil }, onDismiss: { model.closePicker() })) {
+            ExercisePickerSheet(model: model)
+        }
+        .alert(model.reciprocalOffer?.title ?? "", isPresented: Binding(presentedWhile: { model.reciprocalOffer != nil }, onDismiss: { model.declineReciprocal() }), presenting: model.reciprocalOffer) { offer in
+            Button(TodayText.reciprocalDecline, role: .cancel) { model.declineReciprocal() }
+            Button(offer.acceptLabel) { Task { await model.acceptReciprocal(offer) } }
+        } message: { offer in
+            Text(offer.message)
+        }
+    }
+
+    /// Cada segundo, por el tiempo.
+    private func header(_ header: TodayModel.WorkoutHeader) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            DayHeader(header.title, subtitle: WorkoutText.status(elapsed: model.elapsed, exercises: header.exercises, hasRecord: header.hasRecord),
+                      day: header.day, size: .small, trailing: { finishButton(header.day) })
+        }
+    }
+
+    private func finishButton(_ day: RoutineTint?) -> some View {
+        Button { Task { await model.requestFinish() } } label: { Text(WorkoutText.finish) }
+            .buttonStyle(.dayPill(.small(isProminent: true), day))
+            .accessibilityIdentifier(AccessibilityID.finishWorkout)
+            // Colgado del botón: en iOS 26 el globo apunta a él. Se cierra tocando fuera.
+            .confirmationDialog(TodayText.finishTitle, isPresented: Binding(presentedWhile: { model.isFinishPromptPresented }, onDismiss: { model.cancelFinish() }), titleVisibility: .visible) {
+                Button(TodayText.finishConfirm) { Task { await model.confirmFinish() } }
+                Button(FormText.cancel, role: .cancel) { model.cancelFinish() }
+            }
+    }
+
+    private func list(_ content: Content) -> some View {
+        let cards = content.cards
         let exercises = cards.map(\.exerciseID)
-        List {
+        return List {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                 ExerciseCardView(card: card, toggle: { model.toggleCard(card.exerciseID) }, actions: actions(index),
                                  headerActions: headerActions(index))
@@ -53,6 +111,17 @@ struct ActiveWorkoutView: View {
                         Text(prompt.message)
                     }
             }
+            Button { model.openAddPicker() } label: {
+                Text(TodayText.addExercise)
+                    .scaledFont(17, .semibold)
+                    .foregroundStyle(Color(look.color(content.header.day)))
+                    .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(DimmedButtonStyle())
+            .accessibilityIdentifier(AccessibilityID.addExercise)
+            .cardRow()
         }
         .listStyle(.plain)
         // Las tarjetas se abren sin animación: en una `List` la animación las descuadraba.
@@ -62,37 +131,8 @@ struct ActiveWorkoutView: View {
             if let card = cards.first(where: { $0.exerciseID == exercise }) { CompactExerciseCard(card: card) }
         }
         .keyboardDismissal()
-        // El título dice la rutina («Entreno …») y el subtítulo, que está en curso (en la PWA, un
-        // recuadro encima de las tarjetas) y si hay récord, con el trofeo plano de SF Symbols. En su
-        // cápsula de la barra, el trofeo parecía un botón (repaso de la HIG, 2026-10-28).
-        .navigationSubtitle(model.hasRecord
-            ? Text("\(TodayText.inProgress) · \(Image(systemName: "trophy.fill")) \(TodayText.record)")
-            : Text(TodayText.inProgress))
-        .safeAreaInset(edge: .bottom) {
-            BottomActions {
-                Button { model.openAddPicker() } label: { Text(TodayText.addExercise).frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassPill(.secondary))
-                    .accessibilityIdentifier(AccessibilityID.addExercise)
-            } primary: {
-                Button { Task { await model.requestFinish() } } label: { Text(TodayText.finish).frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassPill())
-                    .accessibilityIdentifier(AccessibilityID.finishWorkout)
-                    // Colgado del botón: en iOS 26 el globo apunta a él. Se cierra tocando fuera.
-                    .confirmationDialog(TodayText.finishTitle, isPresented: Binding(presentedWhile: { model.isFinishPromptPresented }, onDismiss: { model.cancelFinish() }), titleVisibility: .visible) {
-                        Button(TodayText.finishConfirm) { Task { await model.confirmFinish() } }
-                        Button(FormText.cancel, role: .cancel) { model.cancelFinish() }
-                    }
-            }
-        }
-        .sheet(isPresented: Binding(presentedWhile: { model.picker != nil }, onDismiss: { model.closePicker() })) {
-            ExercisePickerSheet(model: model)
-        }
-        .alert(model.reciprocalOffer?.title ?? "", isPresented: Binding(presentedWhile: { model.reciprocalOffer != nil }, onDismiss: { model.declineReciprocal() }), presenting: model.reciprocalOffer) { offer in
-            Button(TodayText.reciprocalDecline, role: .cancel) { model.declineReciprocal() }
-            Button(offer.acceptLabel) { Task { await model.acceptReciprocal(offer) } }
-        } message: { offer in
-            Text(offer.message)
-        }
+        // Encima del teclado cuando está abierto, y sin tapar la última fila.
+        .safeAreaInset(edge: .bottom, spacing: 0) { RestBar(rest: rest, day: content.header.day) }
     }
 
     private func headerActions(_ index: Int) -> [HeaderAction] {
@@ -107,7 +147,9 @@ struct ActiveWorkoutView: View {
             type: { parameter, text in model.type(parameter, text: text, at: index) },
             commit: { Task { await model.commitTyping() } },
             focusSeries: { series in model.focusSeries(series, at: index) },
-            chooseRep: { value, series in Task { await model.chooseRep(value, series: series, at: index) } }
+            duplicateSeries: { series in Task { await model.duplicateSeries(series, at: index) } },
+            removeSeries: { series in Task { await model.removeSeries(series, at: index) } },
+            typeNote: { text in model.typeNote(text, at: index) }
         )
     }
 }

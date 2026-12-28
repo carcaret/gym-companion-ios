@@ -1,5 +1,8 @@
 import XCTest
 
+/// Los 44 pt que pide Apple. Con los decimales, pueden salir como 43,99999999999999.
+let minimumTouchTarget: CGFloat = 44 - 0.001
+
 /// Las zonas de toque miden al menos 44 × 44 pt, como pide Apple (repaso de la HIG, 2026-10-28):
 /// en mitad del entreno, con el dedo sudado, es donde más se falla. Crecen sin montarse unas con
 /// otras (condición del usuario) y sin cambiar lo que se ve.
@@ -17,34 +20,21 @@ final class TouchTargetTests: XCTestCase {
         if header.value as? String == "Plegado" { header.tap() }
         let firstSeries = app.descendants(matching: .any)[AccessibilityID.series(0)].firstMatch
         XCTAssertTrue(firstSeries.appears(timeout: 5))
-        // Con una serie elegida salen los chips de reps, debajo de las series.
-        firstSeries.tap()
-        let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.chipPrefix))
-        XCTAssertTrue(chips.firstMatch.appears(timeout: 5))
 
         var targets: [(String, CGRect)] = [("cabecera", header.frame)]
-        for parameter in AccessibilityID.Parameter.allCases {
-            let minus = AccessibilityID.parameter(parameter, .minus)
-            let field = AccessibilityID.parameter(parameter, .field)
-            let plus = AccessibilityID.parameter(parameter, .plus)
-            targets.append((minus, app.buttons[minus].firstMatch.frame))
-            targets.append((field, app.textFields[field].firstMatch.frame))
-            targets.append((plus, app.buttons[plus].firstMatch.frame))
+        for name in [AccessibilityID.parameter(.weight, .field), AccessibilityID.parameter(.weight, .minus), AccessibilityID.parameter(.weight, .plus),
+                     AccessibilityID.finishWorkout, AccessibilityID.workoutRest] {
+            targets.append((name, app.buttons[name].firstMatch.frame))
         }
         let series = app.descendants(matching: .any).matching(NSPredicate(format: "identifier MATCHES 'series-[0-9]+'"))
+        XCTAssertEqual(series.count, 3)
         for index in 0..<series.count {
             targets.append(("series-\(index)", series.element(boundBy: index).frame))
         }
-        for index in 0..<chips.count {
-            let chip = chips.element(boundBy: index)
-            targets.append((chip.identifier, chip.frame))
-        }
 
-        // El campo de texto da a VoiceOver la altura del texto, no la de su zona de toque: esa se
-        // prueba al final, tocando junto al borde.
-        for (name, frame) in targets where !name.hasSuffix("-field") {
-            XCTAssertGreaterThanOrEqual(frame.height, 44, "\(name) mide \(frame.height) pt de alto")
-            XCTAssertGreaterThanOrEqual(frame.width, 44, "\(name) mide \(frame.width) pt de ancho")
+        for (name, frame) in targets {
+            XCTAssertGreaterThanOrEqual(frame.height, minimumTouchTarget, "\(name) mide \(frame.height) pt de alto")
+            XCTAssertGreaterThanOrEqual(frame.width, minimumTouchTarget, "\(name) mide \(frame.width) pt de ancho")
         }
         for (i, (name, frame)) in targets.enumerated() {
             for (other, otherFrame) in targets[(i + 1)...] {
@@ -53,11 +43,10 @@ final class TouchTargetTests: XCTestCase {
             }
         }
 
-        // La caja del peso se ve de 36 pt: tocar a 20 pt de su centro, ya fuera de la caja pero
-        // dentro de los 44, abre el teclado.
-        let field = app.textFields[AccessibilityID.parameter(.weight, .field)].firstMatch
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -20)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 5), "Tocar junto al borde de la caja no abre el teclado")
+        // El peso se toca en todo el ancho, no solo en el número.
+        let weight = app.buttons[AccessibilityID.parameter(.weight, .field)].firstMatch
+        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 5), "Tocar a un lado del peso no abre el teclado")
     }
 
     /// En Progreso se toca toda la fila, no solo la línea de texto: la cabecera de «Ejercicios»,
@@ -82,7 +71,7 @@ final class TouchTargetTests: XCTestCase {
         let sectionWidth = app.windows.firstMatch.frame.width - 32
         for (name, element) in [("Ejercicios", expand), ("el ejercicio", row), ("Ver en Gráficas", open), ("el grupo", group)] {
             XCTAssertGreaterThanOrEqual(element.frame.width, sectionWidth - 1, "\(name) solo se toca en \(element.frame.width) pt")
-            XCTAssertGreaterThanOrEqual(element.frame.height, 44, "\(name) mide \(element.frame.height) pt de alto")
+            XCTAssertGreaterThanOrEqual(element.frame.height, minimumTouchTarget, "\(name) mide \(element.frame.height) pt de alto")
         }
     }
 }

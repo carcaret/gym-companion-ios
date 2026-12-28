@@ -20,9 +20,11 @@ racha solo cuenta sesiones al peso actual» y «ordena estancados primero y sin-
 se alargaron las fechas para llegar al umbral (en los dos de la racha, con una sesión más, que pasa
 a ser de 4). Lo anota cada test.
 
-Rediseño del iPhone (#134, 2026-12-27): el selector de rutinas y la vista previa son una sola pantalla,
-que se abre en el día que toca. Los tests que siguen comprobando algo lo miran ahí; los de las tarjetas
-desplegables de la vista previa, que ya no existen, constan como que no aplican.
+Cambios aprobados por el usuario el 2026-12-27 (rediseño, #135): el récord tiene una sola regla, la de
+`PersonalBest` (más peso que nunca, o más reps con el peso más alto), y a ella pasan los 8 tests de
+«detectRecords» y los 6 de «getMaxMetrics», sin borrar ninguno; dejan de aplicar los que probaban
+controles que ya no están (el objetivo a mano, el número de series y los chips de reps), y los de
+las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada test.
 
 | Test de la PWA | Test nativo | Notas |
 |---|---|---|
@@ -69,11 +71,11 @@ desplegables de la vista previa, que ya no existen, constan como que no aplican.
 | `builders.test.js` › computeStripLevels › mezcla sin lastre y lastrado → las lastradas siempre por encima | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › computeStripLevels › mezcla: dentro del grupo lastrado manda la proporción de e1RM | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › buildHistoryStripHtml con lastre en un ejercicio de peso corporal › primera sesión lastrada → delta en kg hacia arriba y barra actual al máximo | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildChipValues › centra ventana de 5 alrededor del valor | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildChipValues › current=1 → borde inferior clampado a 0, desliza hacia arriba | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildChipValues › current=0 → ventana desde 0 | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildChipValues › current=2 → borde a 0, no negativos | `HistoryStripTests.swift` |  |
-| `builders.test.js` › buildChipValues › current alto → ventana centrada sin clamp | `HistoryStripTests.swift` |  |
+| `builders.test.js` › buildChipValues › centra ventana de 5 alrededor del valor | — | Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27). |
+| `builders.test.js` › buildChipValues › current=1 → borde inferior clampado a 0, desliza hacia arriba | — | Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27). |
+| `builders.test.js` › buildChipValues › current=0 → ventana desde 0 | — | Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27). |
+| `builders.test.js` › buildChipValues › current=2 → borde a 0, no negativos | — | Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27). |
+| `builders.test.js` › buildChipValues › current alto → ventana centrada sin clamp | — | Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27). |
 | `catalog.test.js` › resolveSecundarios › un ejercicio sin el campo hereda los del mapa hardcodeado | `CatalogTests.swift` |  |
 | `catalog.test.js` › resolveSecundarios › una lista vacía guardada gana al mapa — es una decisión del usuario | `CatalogTests.swift` |  |
 | `catalog.test.js` › resolveSecundarios › lo editado a mano manda | `CatalogTests.swift` |  |
@@ -432,29 +434,29 @@ desplegables de la vista previa, que ya no existen, constan como que no aplican.
 | `workout.test.js` › adjustParam — series › series no baja de 1 | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustParam — series › al incrementar, añade reps.expected a reps.actual | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustParam — series › al decrementar, elimina último de reps.actual | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › incrementa reps esperadas en +1 | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › decrementa reps esperadas en -1 | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › reps esperadas no bajan de 1 | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › sincroniza todas las reps actuales al nuevo expected (actuales con valores) | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › sincroniza todas las reps actuales al bajar expected | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › sincroniza reps actuales que eran null | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › sincroniza reps actuales mixtas (con valores y nulls) | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — repsExpected › al llegar al clamp (1), reps actuales también se ponen a 1 | `WorkoutTests.swift` |  |
+| `workout.test.js` › adjustParam — repsExpected › incrementa reps esperadas en +1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › decrementa reps esperadas en -1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › reps esperadas no bajan de 1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › sincroniza todas las reps actuales al nuevo expected (actuales con valores) | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › sincroniza todas las reps actuales al bajar expected | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › sincroniza reps actuales que eran null | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › sincroniza reps actuales mixtas (con valores y nulls) | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › adjustParam — repsExpected › al llegar al clamp (1), reps actuales también se ponen a 1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
 | `workout.test.js` › adjustParam — repsExpected › cambiar weight NO toca reps.actual | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustParam — repsExpected › cambiar series NO sincroniza reps.actual al expected (añade reps.expected) | `WorkoutTests.swift` |  |
 | `workout.test.js` › setParam › setParam weight con valor válido | `InputTests.swift` |  |
 | `workout.test.js` › setParam › setParam weight con 0 → acepta (bodyweight) | `InputTests.swift` |  |
 | `workout.test.js` › setParam › setParam weight con negativo → clamp a 0 | `InputTests.swift` |  |
 | `workout.test.js` › setParam › setParam weight con NaN → 0 | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam series con valor válido | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam series ajusta array de reps.actual (truncate) | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam series con 0 → clamp a 1 | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected con valor válido | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected con 0 → clamp a 1 | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected sincroniza todas las reps actuales al nuevo valor | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected sincroniza al bajar | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected sincroniza reps null | `InputTests.swift` |  |
-| `workout.test.js` › setParam › setParam repsExpected con clamp a 1 sincroniza actuales a 1 | `InputTests.swift` |  |
+| `workout.test.js` › setParam › setParam series con valor válido | — | El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27). |
+| `workout.test.js` › setParam › setParam series ajusta array de reps.actual (truncate) | — | El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27). |
+| `workout.test.js` › setParam › setParam series con 0 → clamp a 1 | — | El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27). |
+| `workout.test.js` › setParam › setParam repsExpected con valor válido | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam › setParam repsExpected con 0 → clamp a 1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam › setParam repsExpected sincroniza todas las reps actuales al nuevo valor | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam › setParam repsExpected sincroniza al bajar | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam › setParam repsExpected sincroniza reps null | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam › setParam repsExpected con clamp a 1 sincroniza actuales a 1 | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
 | `workout.test.js` › setParam › setParam weight NO toca reps.actual | `InputTests.swift` |  |
 | `workout.test.js` › adjustRep › incrementa rep de una serie específica | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustRep › decrementa rep de una serie específica | `WorkoutTests.swift` |  |
@@ -498,11 +500,11 @@ desplegables de la vista previa, que ya no existen, constan como que no aplican.
 | `workout.test.js` › validateEntry › entry con múltiples logs inválidos → todos aparecen en errorsByLog | `WorkoutTests.swift` |  |
 | `workout.test.js` › validateEntry › entry sin logs → valid: true | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustParam — casos borde › delta 0 en weight no cambia nada | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — casos borde › delta 0 en series no cambia nada | `WorkoutTests.swift` |  |
+| `workout.test.js` › adjustParam — casos borde › delta 0 en series no cambia nada | — | El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27). |
 | `workout.test.js` › adjustParam — casos borde › param inválido no hace nada | — | El parámetro es el enum `LogParameter`: uno inexistente no compila. |
 | `workout.test.js` › adjustParam — casos borde › decrementar y volver a incrementar series → nuevo slot usa reps.expected actual | `WorkoutTests.swift` |  |
-| `workout.test.js` › adjustParam — casos borde › sincronizar repsExpected con 1 sola serie | `WorkoutTests.swift` |  |
-| `workout.test.js` › setParam — casos borde › series con decimal redondea | `InputTests.swift` |  |
+| `workout.test.js` › adjustParam — casos borde › sincronizar repsExpected con 1 sola serie | — | El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27. |
+| `workout.test.js` › setParam — casos borde › series con decimal redondea | — | El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27). |
 | `workout.test.js` › setParam — casos borde › param inválido no hace nada | — | El parámetro es el enum `LogParameter`: uno inexistente no compila. |
 | `workout.test.js` › adjustRep — casos borde › delta 0 con rep null → parte del expected | `WorkoutTests.swift` |  |
 | `workout.test.js` › adjustRep — casos borde › reps.actual array vacío → parte del expected | `WorkoutTests.swift` |  |
@@ -856,4 +858,4 @@ desplegables de la vista previa, que ya no existen, constan como que no aplican.
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 710 portados, 119 no aplican, 0 sin portar, de 829.
+**Total:** 685 portados, 144 no aplican, 0 sin portar, de 829.

@@ -103,6 +103,31 @@ metrics.test.js	computeSessionDeltaPct	prevMetric = 0 → devuelve null (evita d
 metrics.test.js	computeSessionDeltaPct	prevMetric negativo → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	cambio menor de 0.5% que redondea a 0 → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	redondeo correcto: 10.5% → 11	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
+builders.test.js	buildChipValues	centra ventana de 5 alrededor del valor	Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27).
+builders.test.js	buildChipValues	current=1 → borde inferior clampado a 0, desliza hacia arriba	Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27).
+builders.test.js	buildChipValues	current=0 → ventana desde 0	Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27).
+builders.test.js	buildChipValues	current=2 → borde a 0, no negativos	Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27).
+builders.test.js	buildChipValues	current alto → ventana centrada sin clamp	Los chips de reps ya no existen: las cambia el único − / + de la tarjeta, sobre la serie elegida (decisión del usuario, 2026-12-27).
+workout.test.js	adjustParam — repsExpected	incrementa reps esperadas en +1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	decrementa reps esperadas en -1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	reps esperadas no bajan de 1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	sincroniza todas las reps actuales al nuevo expected (actuales con valores)	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	sincroniza todas las reps actuales al bajar expected	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	sincroniza reps actuales que eran null	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	sincroniza reps actuales mixtas (con valores y nulls)	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — repsExpected	al llegar al clamp (1), reps actuales también se ponen a 1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam series con valor válido	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
+workout.test.js	setParam	setParam series ajusta array de reps.actual (truncate)	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
+workout.test.js	setParam	setParam series con 0 → clamp a 1	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
+workout.test.js	setParam	setParam repsExpected con valor válido	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam repsExpected con 0 → clamp a 1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam repsExpected sincroniza todas las reps actuales al nuevo valor	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam repsExpected sincroniza al bajar	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam repsExpected sincroniza reps null	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam	setParam repsExpected con clamp a 1 sincroniza actuales a 1	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	adjustParam — casos borde	delta 0 en series no cambia nada	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
+workout.test.js	adjustParam — casos borde	sincronizar repsExpected con 1 sola serie	El objetivo ya no se cambia a mano, sigue a la mejor serie (`syncTargetToMax`): decisión del usuario, 2026-12-27.
+workout.test.js	setParam — casos borde	series con decimal redondea	El número de series ya no se teclea ni lleva − / +: cada serie se duplica o se quita (decisión del usuario, 2026-12-27).
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	todas las cards empiezan colapsadas	La vista previa con tarjetas desplegables ya no existe: Entrenar es una lista de una línea por ejercicio (rediseño, #134, 2026-12-27).
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	clicar header expande la card	Ídem (#134): tocar un ejercicio abre su ficha.
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	el chevron se sincroniza al expandir	Ídem (#134): no hay flecha.

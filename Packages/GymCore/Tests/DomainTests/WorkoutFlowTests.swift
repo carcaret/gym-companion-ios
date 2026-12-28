@@ -266,9 +266,6 @@ struct DomainHelpersTests {
         var heavy = makeLog(weight: 60)
         heavy.step(.weight, direction: -1)
         #expect(heavy.weight == 55)
-        var series = makeLog(series: 3)
-        series.step(.series, direction: 1)
-        #expect(series.series == 4)
     }
 
     @Test("validar unos logs se salta los ejercicios saltados")

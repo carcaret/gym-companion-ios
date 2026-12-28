@@ -10,6 +10,14 @@ extension TodayModel {
         case active
     }
 
+    /// Lo que dice la cabecera del entreno en curso, sin el tiempo.
+    public struct WorkoutHeader: Hashable, Sendable {
+        public let title: String
+        public let day: RoutineTint?
+        public let exercises: Int
+        public let hasRecord: Bool
+    }
+
     /// Empezar con el entreno de hoy ya terminado: el `db.json` guarda uno por día, así que el
     /// nuevo lo sustituye. Se confirma antes.
     public struct ReplacePrompt: Hashable, Sendable {

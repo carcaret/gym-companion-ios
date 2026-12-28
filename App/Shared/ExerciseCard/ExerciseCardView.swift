@@ -3,10 +3,12 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// Una tarjeta de ejercicio. En la vista previa y en el historial sin editar es de solo lectura;
-/// en el entreno y al editar el historial, `actions` trae lo que se puede editar en ella
-/// (cambiarla, saltarla y quitarla son gestos de la lista del entreno).
+/// Un ejercicio: cerrado, una fila; abierto, una tarjeta con la nota, el peso, las series, un solo − / + y
+/// la tira de las últimas sesiones. En el historial sin editar es de solo lectura; en el entreno y al
+/// editar el historial, `actions` trae lo que se puede editar en ella (cambiarla, saltarla y quitarla son
+/// gestos de la lista del entreno).
 struct ExerciseCardView: View {
+    @Environment(\.look) private var look
     let card: ExerciseCard
     let toggle: () -> Void
     var actions: CardActions?
@@ -18,8 +20,12 @@ struct ExerciseCardView: View {
         /// Lo que se va tecleando (`TypedValue`) y salir del campo, que lo aplica.
         let type: (LogParameter, String) -> Void
         let commit: () -> Void
+        /// Elegir una serie, o soltarla si ya lo estaba.
         let focusSeries: (Int) -> Void
-        let chooseRep: (Int, Int) -> Void
+        let duplicateSeries: (Int) -> Void
+        let removeSeries: (Int) -> Void
+        /// La nota fija. `nil` al editar el historial: es del ejercicio, no de aquella sesión.
+        var typeNote: ((String) -> Void)?
     }
 
     var body: some View {
@@ -30,65 +36,36 @@ struct ExerciseCardView: View {
             ExerciseCardHeader(card: card)
         } content: {
             content
-                .padding(.top, 14)
+                .padding(.top, 6)
                 // Saltada: el contenido se apaga para no competir (`.card.is-skipped` de la PWA).
                 .saturation(card.isSkipped ? 0.15 : 1)
                 .opacity(card.isSkipped ? 0.7 : 1)
         }
-        .card(background: card.isSkipped ? Theme.skipTint : Theme.surface)
+        // El mismo margen abierta y cerrada: al abrirla, la cabecera no se mueve.
+        .card(padding: 12, background: background)
     }
 
-    @ViewBuilder
+    private var background: Color {
+        if card.isSkipped { return Theme.skipTint }
+        return card.isOpen ? Color(look.surface) : .clear
+    }
+
     private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
+            if let typeNote = actions?.typeNote, let commit = actions?.commit {
+                NoteField(note: card.note, type: typeNote, commit: commit)
+            }
+            WeightView(card: card, actions: actions)
+            SeriesBoxes(card: card, actions: actions)
+            if let previousSeries = card.previousSeries {
+                Text(previousSeries).scaledFont(13).foregroundStyle(Color(look.secondaryText))
+            }
+            if let actions {
+                StepperButtons(parameter: card.selected, adjust: actions.adjust)
+            }
             if let strip = card.strip {
-                HistoryStripView(strip: strip).padding(.bottom, 10)
-                divider
+                HistoryStripView(strip: strip, day: card.day).padding(.top, 4)
             }
-            // Sin hueco entre filas: cada zona de toque de 44 pt ya deja 8 pt entre los círculos de
-            // una fila y los de la siguiente, sin montarse.
-            VStack(spacing: 0) {
-                ForEach(card.parameters, id: \.parameter) { row in
-                    parameterRow(row.parameter, row.label, row.value, decimal: row.isDecimal, hasError: row.hasError)
-                }
-            }
-            .padding(.vertical, 10)
-            divider
-            VStack(alignment: .leading, spacing: 8) {
-                Text(TodayText.seriesSectionLabel).sectionLabelStyle()
-                HStack(spacing: 6) {
-                    ForEach(Array(card.cells.enumerated()), id: \.offset) { series, cell in
-                        SeriesCellView(cell: cell, index: series, targetReps: card.targetReps,
-                                       onTap: actions.map { a in { a.focusSeries(series) } })
-                    }
-                }
-                if !card.chips.isEmpty, let actions, let focused = card.cells.firstIndex(where: \.isFocused) {
-                    HStack(spacing: 6) {
-                        ForEach(card.chips, id: \.value) { chip in
-                            Button("\(chip.value)") { actions.chooseRep(chip.value, focused) }
-                                .buttonStyle(ChipButtonStyle(chip: chip))
-                                .accessibilityIdentifier(AccessibilityID.chip(chip.value))
-                        }
-                    }
-                    // Los chips miden 44 de alto para el dedo y 32 a la vista: arriba y abajo no
-                    // hace falta más margen.
-                    .padding(.horizontal, 6)
-                    .background(Theme.cardSolid, in: .rect(cornerRadius: 8))
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.border) }
-                }
-            }
-            .padding(.top, 10)
         }
-    }
-
-    private func parameterRow(_ parameter: LogParameter, _ label: String, _ value: String, decimal: Bool, hasError: Bool) -> some View {
-        ParameterRow(parameter: parameter, label: label, value: value, decimal: decimal, hasError: hasError,
-                     adjust: actions.map { a in { a.adjust(parameter, $0) } },
-                     type: actions.map { a in { a.type(parameter, $0) } },
-                     commit: actions?.commit)
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Theme.border).frame(height: 0.5)
     }
 }

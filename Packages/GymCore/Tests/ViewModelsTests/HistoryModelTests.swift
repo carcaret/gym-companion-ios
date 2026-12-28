@@ -201,23 +201,25 @@ struct HistoryFullTests {
         #expect(history.model.cards[0].weight == max(0, initial - 5))
     }
 
+    // Duplicando la última (decisión del usuario, 2026-12-27).
     @Test("boton + de series actualiza el input de series")
     func plusSeries() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
         let initial = history.model.cards[0].series
-        history.model.adjust(.series, direction: 1, at: 0)
+        history.model.duplicateSeries(initial - 1, at: 0)
         #expect(history.model.cards[0].series == initial + 1)
     }
 
+    // Con el − / +, que sustituye a los chips (decisión del usuario, 2026-12-27).
     @Test("chip de serie en historial abre chip strip y permite cambiar rep")
-    func chips() async throws {
+    func reps() async throws {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
         history.model.focusSeries(0, at: 0)
-        let chip = try #require(history.model.cards[0].chips.first)
-        history.model.chooseRep(chip.value, series: 0, at: 0)
-        #expect(history.model.cards[0].cells[0].text == "\(chip.value)")
+        let reps = try #require(history.model.cards[0].cells[0].value)
+        history.model.adjust(history.model.cards[0].selected, direction: -1, at: 0)
+        #expect(history.model.cards[0].cells[0].text == "\(reps - 1)")
         #expect(history.model.hasChanges)
     }
 }
@@ -505,7 +507,9 @@ struct HistoryEditingTests {
         let weight = history.model.cards[0].weight
         history.model.adjust(.weight, direction: 1, at: 0)
         history.model.set(.weight, text: "999", at: 0)
-        history.model.chooseRep(1, series: 0, at: 0)
+        history.model.set(.reps(series: 0), text: "1", at: 0)
+        history.model.duplicateSeries(0, at: 0)
+        history.model.removeSeries(0, at: 0)
         #expect(history.model.cards[0].weight == weight)
         #expect(!history.model.hasChanges)
     }
@@ -767,23 +771,22 @@ struct BarColorsE2ETests {
         )
     }
 
-    // La tira ya no tiene colores (cambio aprobado por el usuario, 2026-12-03): cumplida es la barra
-    // que llega a su raya y por debajo, la que no llega; la de hoy lo dice también en la cabecera.
+    // La tira ya no tiene colores (cambio aprobado por el usuario, 2026-12-03) ni raya del objetivo
+    // (2026-12-27): se comparan las alturas, y lo que falta hoy lo dice la cabecera.
     // En la PWA, azul y verde (naranja en la app).
     @Test("sesión cumplida → barra AZUL (B > G); sesión por debajo → barra VERDE (G > B)")
     func blueAndGreen() async throws {
         let bars = try await stripOfFirstCard(data()).1.bars
         let met = try #require(bars[4].session)
         let below = try #require(bars[3].session)
-        #expect(met.done >= met.target)
-        #expect(below.done < below.target)
+        #expect(met.done > below.done)
     }
 
     @Test("barra activa con reps en objetivo (precarga [12,11,10]) → AZUL")
     func currentBlue() async throws {
         let strip = try await stripOfFirstCard(data()).1
         let bar = try #require(strip.bars.last?.session)
-        #expect(bar.done >= bar.target)
+        #expect(bar.done == 1)
         #expect(strip.status == .met)
     }
 
@@ -791,10 +794,10 @@ struct BarColorsE2ETests {
     func currentGreen() async throws {
         let (today, _) = try await stripOfFirstCard(data())
         today.model.focusSeries(2, at: 0)
-        await today.model.chooseRep(8, series: 2, at: 0)
+        await today.model.set(.reps(series: 2), text: "8", at: 0)
         let strip = try #require(today.model.activeCards[0].strip)
         let bar = try #require(strip.bars.last?.session)
-        #expect(bar.done < bar.target)
+        #expect(bar.done < 1)
         // Al editar, el objetivo sigue a la mejor serie (12): con 12·11·8 faltan 1 + 4.
         #expect(strip.status == .short(5))
     }

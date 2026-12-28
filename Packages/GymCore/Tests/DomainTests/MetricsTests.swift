@@ -109,56 +109,59 @@ private func entry(_ date: LocalDate, _ logs: [ExerciseLog]) -> Session {
     makeSession(date, completed: true, logs: logs)
 }
 
+// Los máximos de volumen y de 1RM estimado de la PWA eran para los récords: ahora los da la mejor marca
+// (`personalBest`), el peso más alto y las mejores reps totales con él. Los seis tests se adaptan, sin
+// quitar ninguno (aprobado por el usuario, 2026-12-27).
 @Suite("getMaxMetrics")
 struct MaxMetricsTests {
+    // La mejor marca, en vez de los dos máximos (2026-12-27).
     @Test("devuelve máximos de volumen y e1RM para un ejercicio")
-    func maxima() {
+    func maxima() throws {
         let entries = [
             entry("2026-01-01", [fullLog("press", weight: 50, series: 3, actual: [10, 10, 10])]),
             entry("2026-01-02", [fullLog("press", weight: 60, series: 3, actual: [8, 8, 8])]),
         ]
-        let result = entries.maxMetrics(for: "press")
-        #expect(result.volume == 1500)
-        #expect(isClose(result.estimatedOneRepMax, 76, digits: 0))
+        let best = try #require(entries.personalBest(of: "press"))
+        #expect(best.weight == 60)
+        #expect(best.totalReps == 24)
     }
 
+    // Con la mejor marca (2026-12-27).
     @Test("ignora ejercicios que no coinciden")
     func otherExercises() {
         let entries = [entry("2026-01-01", [fullLog("press", weight: 100), fullLog("curl", weight: 20)])]
-        #expect(entries.maxMetrics(for: "curl").volume == 20 * 3 * 10)
+        #expect(entries.personalBest(of: "curl")?.weight == 20)
     }
 
+    // Sin nada no hay marca, en vez de dos ceros (2026-12-27).
     @Test("historial vacío → maxVolume=0, maxE1RM=0")
     func empty() {
-        let result = [Session]().maxMetrics(for: "press")
-        #expect(result.volume == 0)
-        #expect(result.estimatedOneRepMax == 0)
+        #expect([Session]().personalBest(of: "press") == nil)
     }
 
+    // Sin nada no hay marca, en vez de dos ceros (2026-12-27).
     @Test("ejercicio no encontrado → maxVolume=0, maxE1RM=0")
     func notFound() {
-        let result = [entry("2026-01-01", [fullLog("press")])].maxMetrics(for: "sentadilla")
-        #expect(result.volume == 0)
-        #expect(result.estimatedOneRepMax == 0)
+        #expect([entry("2026-01-01", [fullLog("press")])].personalBest(of: "sentadilla") == nil)
     }
 
+    // Con la mejor marca (2026-12-27).
     @Test("ignora los logs saltados al calcular máximos")
     func skipped() {
         var skippedLog = fullLog("press", weight: 100, actual: [8, 8, 8])
         skippedLog.skipped = true
         let entries = [entry("2026-01-01", [skippedLog]), entry("2026-01-02", [fullLog("press", weight: 80, actual: [8, 8, 8])])]
-        let result = entries.maxMetrics(for: "press")
-        #expect(result.volume == 80 * 3 * 8)
-        #expect(isClose(result.estimatedOneRepMax, 80 * (1 + 8.0 / 30), digits: 5))
+        #expect(entries.personalBest(of: "press")?.weight == 80)
     }
 
+    // Con el mismo peso manda la suma de reps de la sesión, no la mejor serie (2026-12-27).
     @Test("max e1RM es el de la mejor serie de la mejor sesión")
     func bestSet() {
         let entries = [
             entry("2026-01-01", [fullLog("press", weight: 90, actual: [12, 8])]),
-            entry("2026-01-02", [fullLog("press", weight: 90, actual: [10, 10])]),
+            entry("2026-01-02", [fullLog("press", weight: 90, actual: [11, 10])]),
         ]
-        #expect(isClose(entries.maxMetrics(for: "press").estimatedOneRepMax, 90 * (1 + 12.0 / 30), digits: 5))
+        #expect(entries.personalBest(of: "press")?.totalReps == 21)
     }
 }
 

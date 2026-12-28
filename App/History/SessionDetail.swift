@@ -76,7 +76,8 @@ struct SessionCards: View {
             type: { parameter, text in model.type(parameter, text: text, at: index) },
             commit: { model.commitTyping() },
             focusSeries: { series in model.focusSeries(series, at: index) },
-            chooseRep: { value, series in model.chooseRep(value, series: series, at: index) }
+            duplicateSeries: { series in model.duplicateSeries(series, at: index) },
+            removeSeries: { series in model.removeSeries(series, at: index) }
         )
     }
 }
