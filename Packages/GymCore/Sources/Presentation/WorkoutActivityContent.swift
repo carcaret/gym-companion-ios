@@ -15,7 +15,7 @@ public struct WorkoutActivityContent: Codable, Hashable, Sendable {
     /// "Día 1".
     public let title: String
     public let day: RoutineTint?
-    /// El ejercicio abierto o, con todos cerrados, el día.
+    /// El ejercicio en el que se está o, si no se sabe, el día.
     public let heading: String
     /// "60 kg · 10·10·8".
     public let detail: String

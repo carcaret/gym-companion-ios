@@ -34,7 +34,8 @@ final class WatchCompositionRoot {
         } else {
             model = WatchModel(clock: clock, recorder: HealthKitWorkoutRecorder(), restAlert: WatchKitRestAlert(),
                                phone: WatchConnectivityWorkoutFinisher(), phoneStarter: WatchConnectivityWorkoutStarter(),
-                               restPublisher: WatchConnectivityRestPublisher())
+                               restPublisher: WatchConnectivityRestPublisher(),
+                               exercisePublisher: WatchConnectivityExercisePublisher())
             let receiver = WatchConnectivityReceiver()
             self.receiver = receiver
             receiver.start()

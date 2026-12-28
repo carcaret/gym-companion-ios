@@ -61,6 +61,13 @@ public struct AppLifecycle {
         await activity?.refresh()
     }
 
+    /// En qué ejercicio se está en el reloj, para la pantalla de bloqueo. También puede despertar la app.
+    public func exerciseChangedOnWatch(_ exercise: ExerciseOnWatch) async {
+        await app.start()
+        today.followWatch(exercise)
+        await activity?.refresh()
+    }
+
     /// Al volver la red.
     public func reconnected() async {
         await sync.synchronize()

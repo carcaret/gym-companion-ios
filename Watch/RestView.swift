@@ -59,43 +59,65 @@ struct RestingExercise: View {
 }
 
 /// El borde de la pantalla, que se llena hasta cumplir el descanso. Avanza a pasos, uno por segundo:
-/// una animación continua gastaría batería, y con la muñeca bajada no se anima nada.
+/// una animación continua gastaría batería, y con la muñeca bajada no se anima nada. Se corta al pasar por el
+/// pulso y la hora (`RestRingOutline`).
 struct RestRing: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let progress: Double
     let day: RoutineTint?
     let isDimmed: Bool
+    /// La altura del centro del pulso y la hora.
+    let clockCenter: CGFloat
 
     private static let width: CGFloat = 6
+    private static let inset = width / 2 + 1
+    /// Casi las esquinas de la pantalla del Series 10 de 46 mm (54), no del aspecto: con las suyas, el
+    /// borde se metía más hacia dentro (captura del CI, 2026-12-27).
+    private static let screenRadius: CGFloat = 50
+    /// Dónde se corta, respecto al centro del pulso y la hora: las puntas redondas quedan a unos 2 pt.
+    private static let gapAbove: Double = 13
+    private static let gapBelow: Double = 4.5
 
     var body: some View {
         let color = Color(look.color(day))
-        let edge = ScreenEdge(inset: Self.width / 2 + 1)
-        ZStack {
-            edge.stroke(color.opacity(0.22), lineWidth: Self.width)
-            edge.trim(from: 0, to: progress)
-                .stroke(color, style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
-                .animation(isDimmed || reduceMotion ? nil : .snappy(duration: 0.3), value: progress)
+        GeometryReader { proxy in
+            let edge = ScreenEdge(outline: RestRingOutline(width: proxy.size.width, height: proxy.size.height, radius: Self.screenRadius - Self.inset))
+            let center = Double(clockCenter - Self.inset)
+            let segments = edge.outline.segments(gap: (center - Self.gapAbove)...(center + Self.gapBelow))
+            // Atenuado entero y no cada tramo: donde se juntan dos, arriba, se vería un punto más claro.
+            ZStack {
+                ForEach(segments, id: \.self) { stroke(edge, $0, color) }
+            }
+            .compositingGroup()
+            .opacity(0.22)
+            ForEach(segments, id: \.self) { segment in
+                let filled = RestRingOutline.filled(segment, progress: progress)
+                stroke(edge, filled ?? segment.lowerBound...segment.lowerBound, color)
+                    // Sin nada lleno, la punta redonda pintaría un punto.
+                    .opacity(filled == nil ? 0 : 1)
+            }
+            .animation(isDimmed || reduceMotion ? nil : .snappy(duration: 0.3), value: progress)
         }
+        .padding(Self.inset)
         .opacity(isDimmed ? Theme.wristDownOpacity : 1)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func stroke(_ edge: ScreenEdge, _ segment: ClosedRange<Double>, _ color: Color) -> some View {
+        edge.trim(from: segment.lowerBound, to: segment.upperBound)
+            .stroke(color, style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
     }
 }
 
 /// El contorno de la pantalla, desde el centro de arriba y en el sentido de las agujas
 /// (`RoundedRectangle` empieza en un lado).
 private struct ScreenEdge: Shape {
-    let inset: CGFloat
-
-    /// Casi las esquinas de la pantalla del Series 10 de 46 mm (54), no del aspecto: con las suyas, el
-    /// borde pisaba el último número de la hora (captura del CI, 2026-12-27).
-    private static let screenRadius: CGFloat = 50
+    let outline: RestRingOutline
 
     func path(in rect: CGRect) -> Path {
-        let rect = rect.insetBy(dx: inset, dy: inset)
-        let radius = min(Self.screenRadius - inset, rect.width / 2, rect.height / 2)
+        let radius = outline.radius
         let start = CGPoint(x: rect.midX, y: rect.minY)
         var path = Path()
         path.move(to: start)

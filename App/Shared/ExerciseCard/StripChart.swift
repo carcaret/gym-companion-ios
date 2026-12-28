@@ -23,8 +23,8 @@ struct StripChart: View {
     let height: CGFloat
     let selection: Selection
     let selected: Int?
-    /// Un toque en la sesión de esa columna; `nil`, en una vacía o saltada, o fuera.
-    let tap: (Int?) -> Void
+    /// El dedo en la sesión de esa columna; `nil`, en una vacía o saltada, o fuera: no tienen detalle.
+    let touch: (ChartTouch<Int>) -> Void
 
     /// Las vacías, las saltadas y las que quedan bajo el suelo de la escala.
     private static let minimumBarHeight: CGFloat = 3
@@ -73,9 +73,8 @@ struct StripChart: View {
                         weights(proxy, plot)
                             .allowsHitTesting(false)
                     }
-                    // Un toque normal: no compite con el desplazamiento de la pantalla.
                     Rectangle().fill(.clear).contentShape(.rect)
-                        .onTapGesture { location in tapped(proxy.value(atX: location.x - plot.minX, as: String.self)) }
+                        .onChartTouch(value: { session(at: proxy.value(atX: $0.x - plot.minX, as: String.self)) }, perform: touch)
                         .accessibilityHidden(true)
                 }
             }
@@ -136,9 +135,8 @@ struct StripChart: View {
         !showsBubble || selected == nil || selected == index ? 1 : 0.4
     }
 
-    /// Solo las sesiones tienen detalle: un toque en una vacía o saltada cuenta como fuera.
-    private func tapped(_ key: String?) {
-        tap(key.flatMap(Int.init).flatMap { bars[$0].isSelectable ? $0 : nil })
+    private func session(at key: String?) -> Int? {
+        key.flatMap(Int.init).flatMap { bars[$0].isSelectable ? $0 : nil }
     }
 
     /// El detalle de una sesión: el peso y las reps destacados, y debajo el e1RM (las dos líneas del

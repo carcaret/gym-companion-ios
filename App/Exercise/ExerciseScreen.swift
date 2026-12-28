@@ -50,13 +50,26 @@ struct ExerciseScreen: View {
 
     @ViewBuilder private var tabContent: some View {
         if let recent = model.recent {
-            RecentCard(recent: recent, day: model.day) { model.selectBar($0) }
+            RecentCard(recent: recent, day: model.day) { touch in
+                switch touch {
+                case .tap(let bar), .drag(let bar): model.selectBar(bar)
+                case .end: break
+                }
+            }
         } else if let chart = model.chart, let label = model.chartLabel {
-            ProgressChart(chart: chart, day: model.day, label: label, selected: model.selectedPoint) { model.tap(near: $0) }
+            ProgressChart(chart: chart, day: model.day, label: label, selected: model.selectedPoint) { touched($0) }
                 .expiringBubble($model.selection)
                 // Al cambiar de medida, el punto elegido sigue y el bocadillo dura otra vez lo suyo.
                 .id(chart.measure)
                 .card()
+        }
+    }
+
+    private func touched(_ touch: ChartTouch<LocalDate>) {
+        switch touch {
+        case .tap(let day): model.tap(near: day)
+        case .drag(let day): model.drag(near: day)
+        case .end: model.selection.endDrag()
         }
     }
 

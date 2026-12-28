@@ -1,3 +1,4 @@
+import Application
 import Domain
 import Presentation
 
@@ -63,6 +64,22 @@ extension TodayModel {
     /// Acordeón: abrir una cierra las demás; tocar la abierta la cierra.
     public func toggleCard(_ exercise: ExerciseID) {
         openExercise = openExercise == exercise ? nil : exercise
+    }
+
+    /// En cuál se está en el reloj. No abre ninguna tarjeta: solo cambia la pantalla de bloqueo. El reloj lo
+    /// repite con cada descanso, y repetido no quita el que se haya abierto aquí después.
+    func followWatch(_ exercise: ExerciseOnWatch) {
+        guard exercise != exerciseOnWatch else { return }
+        exerciseOnWatch = exercise
+        isWatchFollowed = true
+    }
+
+    /// El ejercicio en el que se está, para la pantalla de bloqueo: el último elegido, aquí (la tarjeta
+    /// abierta) o en el reloj (decisión del usuario, 2026-12-28).
+    var exerciseInProgress: ExerciseID? {
+        guard let session = activeSession, isWatchFollowed, let onWatch = exerciseOnWatch, onWatch.day == session.date,
+              session.log(of: onWatch.exercise) != nil else { return openExercise }
+        return onWatch.exercise
     }
 
     /// El − / + (`direction` = −1 o 1). En el peso, el escalón depende de la carga; bajar una serie a 0 la

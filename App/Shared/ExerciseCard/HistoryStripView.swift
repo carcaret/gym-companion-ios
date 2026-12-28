@@ -7,8 +7,7 @@ import ViewModels
 /// enseña su detalle (el tooltip de la PWA) en un bocadillo encima, como las gráficas de Salud, y apaga
 /// las demás; se va solo a los pocos segundos, con otro toque en la misma o donde no hay sesión, y un
 /// toque en otra barra lo cambia directamente (`TapSelection`; decisiones del usuario, 2026-10-27 y
-/// 2026-10-28). Con la selección por arrastre de Swift Charts, dentro de una lista que se desplaza había
-/// que mantener el dedo.
+/// 2026-10-28). Arrastrando de lado se recorren (`onChartTouch`).
 struct HistoryStripView: View {
     let strip: HistoryStripContent
     let day: RoutineTint?
@@ -29,8 +28,12 @@ struct HistoryStripView: View {
                         .foregroundStyle(status == .met ? Theme.greenSoft : Theme.below)
                 }
             }
-            StripChart(bars: strip.bars, day: day, height: Self.height, selection: .bubble, selected: selection.selected) { index in
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { selection.tap(index) }
+            StripChart(bars: strip.bars, day: day, height: Self.height, selection: .bubble, selected: selection.selected) { touch in
+                switch touch {
+                case .tap(let index): withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { selection.tap(index) }
+                case .drag(let index): selection.drag(to: index)
+                case .end: selection.endDrag()
+                }
             }
         }
         .expiringBubble($selection)

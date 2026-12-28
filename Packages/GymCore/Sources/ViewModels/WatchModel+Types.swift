@@ -71,6 +71,8 @@ extension WatchModel {
 
     public struct Exercise: Hashable, Sendable, Identifiable {
         public let id: Int
+        /// Cuál es en el iPhone; `nil` con un iPhone con la app de antes.
+        let exerciseID: ExerciseID?
         public let name: String
         /// "2/6".
         public let position: String

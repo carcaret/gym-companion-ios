@@ -158,6 +158,44 @@ struct WorkoutActivityModelTests {
         #expect(phone.activity.creations == 1)
     }
 
+    // MARK: - El ejercicio del reloj (decisión del usuario, 2026-12-28)
+
+    @Test("con todos cerrados, sale el ejercicio del reloj; el que se abre aquí después, manda, y al cerrarlo vuelve")
+    func exerciseOnWatch() async throws {
+        let phone = await Phone.training()
+        let ids = phone.today.activeCards.map(\.exerciseID)
+        func say(_ exercise: ExerciseID) async {
+            await phone.lifecycle.exerciseChangedOnWatch(ExerciseOnWatch(exercise: exercise, day: SyncFixtures.today))
+        }
+        func shown() async -> ExerciseID? {
+            await phone.model.refresh()
+            return phone.activity.glance?.exercise?.log.exerciseID
+        }
+        try #require(ids.count > 1)
+        await say(ids[1])
+        #expect(await shown() == ids[1])
+        #expect(phone.today.activeCards.allSatisfy { !$0.isOpen }, "No abre su tarjeta")
+        phone.today.toggleCard(ids[0])
+        #expect(await shown() == ids[0])
+        await say(ids[1])
+        #expect(await shown() == ids[0], "El reloj lo repite con cada descanso: no es un cambio")
+        phone.today.toggleCard(ids[0])
+        #expect(await shown() == ids[1])
+        phone.today.toggleCard(ids[1])
+        await say(ids[0])
+        #expect(await shown() == ids[0], "Cambiar en el reloj manda sobre lo abierto antes aquí")
+    }
+
+    @Test("un ejercicio de otro día o que no está en el entreno no cambia nada")
+    func unknownExerciseOnWatch() async throws {
+        let phone = await Phone.training()
+        let first = try #require(phone.today.activeCards.first).exerciseID
+        await phone.lifecycle.exerciseChangedOnWatch(ExerciseOnWatch(exercise: first, day: SyncFixtures.today.adding(days: -1)))
+        #expect(phone.activity.glance?.exercise == nil)
+        await phone.lifecycle.exerciseChangedOnWatch(ExerciseOnWatch(exercise: "no_esta", day: SyncFixtures.today))
+        #expect(phone.activity.glance?.exercise == nil)
+    }
+
     /// Lo observado llega en otra vuelta del actor principal.
     private func expectSoon(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
         for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }

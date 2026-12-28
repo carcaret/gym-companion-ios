@@ -3,7 +3,7 @@ import Domain
 import Observation
 
 /// La actividad en vivo del entreno, en la pantalla de bloqueo y en la Dynamic Island (#142): aparece al
-/// empezarlo, sigue al ejercicio abierto en el iPhone y al descanso, y se quita al terminarlo, se termine
+/// empezarlo, sigue al ejercicio en el que se está (en el iPhone o en el reloj) y al descanso, y se quita al terminarlo, se termine
 /// donde se termine. Lo que enseña está en `WorkoutGlance`, y cómo se lee, en `WorkoutActivityContent`.
 @MainActor
 public final class WorkoutActivityModel {
@@ -26,7 +26,7 @@ public final class WorkoutActivityModel {
 
     private var glance: WorkoutGlance? {
         let times = WorkoutGlance.Times(workoutStartedAt: today.elapsed.map { clock.now() - $0 }, restStartedAt: rest.startedAt)
-        return today.data.workoutGlance(on: today.today, openExercise: today.openExercise, times: times)
+        return today.data.workoutGlance(on: today.today, exercise: today.exerciseInProgress, times: times)
     }
 
     /// Desde ahora, pone al día la actividad con cada cambio del entreno o del descanso, también sin

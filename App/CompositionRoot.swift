@@ -121,6 +121,11 @@ struct CompositionRoot {
         watchPublisher?.restOnWatch ?? AsyncStream { $0.finish() }
     }
 
+    /// Cada cambio del ejercicio en el que se está en el reloj; en la demo, ninguno.
+    func exerciseOnWatch() -> AsyncStream<ExerciseOnWatch> {
+        watchPublisher?.exerciseOnWatch ?? AsyncStream { $0.finish() }
+    }
+
     /// Cada vez que vuelve la red.
     func reconnections() -> AsyncStream<Void> {
         ConnectivityMonitor.reconnections()

@@ -49,4 +49,25 @@ struct TapSelectionTests {
         selection.expire(2)
         #expect(selection.selected == 4)
     }
+
+    // MARK: - Arrastrar (decisión del usuario, 2026-12-28)
+
+    @Test("arrastrando sigue al dedo, también al volver a la misma y donde no hay nada que enseñar")
+    func dragFollows() {
+        var selection = TapSelection<Int>()
+        for id in [2, 3, 3, nil] { selection.drag(to: id) }
+        #expect(selection.selected == 3)
+    }
+
+    @Test("con el dedo puesto no se va; al levantarlo, sí")
+    func dragHolds() {
+        var selection = TapSelection<Int>()
+        selection.drag(to: 2)
+        selection.expire(2)
+        #expect(selection.selected == 2)
+        selection.endDrag()
+        #expect(selection.selected == 2)
+        selection.expire(2)
+        #expect(selection.selected == nil)
+    }
 }

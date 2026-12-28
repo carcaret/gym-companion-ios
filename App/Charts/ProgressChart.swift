@@ -6,9 +6,8 @@ import ViewModels
 
 /// La gráfica de un ejercicio: una línea con toda su historia, sin desplazarla. Un toque enseña la sesión
 /// del punto más cercano en un bocadillo, que se va solo a los 3 s o con otro toque en el mismo, y un
-/// toque en otro punto lo cambia directamente, como «Últimas sesiones» (`TapSelection`; repaso de la HIG,
-/// 2026-10-28): con la selección por arrastre, dentro de una pantalla que se desplaza había que mantener
-/// el dedo.
+/// toque en otro punto lo cambia directamente, como «Últimas sesiones» (`TapSelection`). Arrastrando de lado
+/// se recorren los puntos (`onChartTouch`).
 struct ProgressChart: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,8 +16,8 @@ struct ProgressChart: View {
     /// Lo que dice VoiceOver: la gráfica es un solo elemento, y sus sesiones se leen en la lista.
     let label: String
     let selected: ExerciseModel.SelectedPoint?
-    /// Un toque en la fecha de ese día; `nil` si no cae en ninguna.
-    let tap: (LocalDate?) -> Void
+    /// El dedo en la fecha de ese día; `nil` si no cae en ninguna.
+    let touch: (ChartTouch<LocalDate>) -> Void
 
     /// Entre el borde y el primer punto, para que la fecha centrada debajo no se corte.
     private static let sideMargin: CGFloat = 24
@@ -53,9 +52,10 @@ struct ProgressChart: View {
             GeometryReader { geometry in
                 if let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
-                    // Un toque normal: no compite con el desplazamiento de la pantalla.
                     Rectangle().fill(.clear).contentShape(.rect)
-                        .onTapGesture { location in tapped(proxy.value(atX: location.x - plot.minX, as: Date.self)) }
+                        .onChartTouch { location in
+                            proxy.value(atX: location.x - plot.minX, as: Date.self).map { LocalDate($0) }
+                        } perform: { touched($0) }
                 }
             }
         }
@@ -119,7 +119,9 @@ struct ProgressChart: View {
         .chartBubble()
     }
 
-    private func tapped(_ date: Date?) {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { tap(date.map { LocalDate($0) }) }
+    /// Arrastrando, sin animar: el bocadillo va con el dedo.
+    private func touched(_ touch: ChartTouch<LocalDate>) {
+        guard case .tap = touch else { return self.touch(touch) }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { self.touch(touch) }
     }
 }
