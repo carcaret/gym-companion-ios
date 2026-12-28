@@ -43,16 +43,12 @@ public final class ExerciseModel {
     public var selection = TapSelection<LocalDate>()
     private let app: AppModel
     private let clock: any Clock
-    private let showSession: @MainActor (LocalDate) -> Void
 
-    /// `openSession`: abrir en el Historial la sesión de un día, que está en otra pestaña.
-    public init(exercise: ExerciseID, from routine: RoutineID?, app: AppModel, clock: any Clock,
-                openSession: @escaping @MainActor (LocalDate) -> Void) {
+    public init(exercise: ExerciseID, from routine: RoutineID?, app: AppModel, clock: any Clock) {
         self.exercise = exercise
         self.routine = routine
         self.app = app
         self.clock = clock
-        showSession = openSession
     }
 
     private var data: TrainingData { app.current }
@@ -135,11 +131,6 @@ public final class ExerciseModel {
 
     /// Nunca se ha hecho: la pantalla dice qué saldrá aquí.
     public var isEmpty: Bool { sessions.isEmpty }
-
-    /// Una de sus sesiones, en el Historial.
-    public func openSession(_ date: LocalDate) {
-        showSession(date)
-    }
 
     private var records: [LocalDate: RecordKind] {
         let own = data.history.exerciseRecords().filter { $0.exerciseID == exercise }

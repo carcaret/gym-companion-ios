@@ -78,6 +78,21 @@ final class WorkoutCardTests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.syncIndicator].firstMatch.appears(timeout: 5))
     }
 
+    /// «Ver ficha» la empuja encima del entreno, y al volver sigue todo como estaba.
+    @MainActor
+    func testVerLaFichaYVolverAlEntreno() {
+        let app = launchOpenCard()
+        let link = app.buttons[AccessibilityID.openExercise].firstMatch
+        app.reveal(link, above: app.buttons[AccessibilityID.workoutRest])
+        capture(app, "19-entreno-ver-ficha")
+        link.tap()
+        XCTAssertTrue(app.header("Press Banca").appears(timeout: 10), "Se abre la ficha")
+        XCTAssertFalse(app.buttons[AccessibilityID.finishWorkout].isHittable, "La ficha tapa el entreno")
+        app.swipeBack()
+        XCTAssertTrue(app.buttons[AccessibilityID.finishWorkout].appears(timeout: 10), "Se vuelve al entreno")
+        XCTAssertTrue(series(app, 0).exists, "Con la tarjeta abierta")
+    }
+
     @MainActor
     private func launchOpenCard() -> XCUIApplication {
         let app = XCUIApplication.launchDemo(screen: WorkoutDemoScreen.open)

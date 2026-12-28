@@ -114,16 +114,10 @@ public final class HistoryModel {
         selectedDate = date
     }
 
-    /// Volver a la lista (la flecha de iOS o deslizar).
+    /// Cerrar el detalle.
     public func back() {
         resetDetail()
         selectedDate = nil
-    }
-
-    /// Tocar otra vez la pestaña: la lista (`renderHistorial`). Mientras se edita no se puede: la
-    /// hoja de editar tapa las pestañas.
-    public func reselect() {
-        back()
     }
 
     private func resetDetail() {

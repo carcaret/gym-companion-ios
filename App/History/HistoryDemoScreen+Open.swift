@@ -8,7 +8,7 @@ extension HistoryDemoScreen: DemoScreen {
         case .history: root.history.calendarSpan = .month
         case .year: root.history.calendarSpan = .year
         case .session:
-            if let last = root.history.rows.first { root.history.open(last.date) }
+            if let last = root.history.rows.first { root.navigation.open(.session(last.date)) }
         }
     }
 }

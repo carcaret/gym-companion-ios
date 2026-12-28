@@ -12,8 +12,7 @@ public enum AppTab: String, Hashable, Sendable, CaseIterable {
 }
 
 /// La pestaña visible (`navigateToTab` de la PWA) y lo que hay empujado en cada una (`AppRoute`), que se
-/// conserva al cambiar de pestaña, como en iOS. Lo que solo empuja una pantalla (el detalle de una
-/// sesión, el entreno) lo lleva su modelo.
+/// conserva al cambiar de pestaña, como en iOS.
 @MainActor
 @Observable
 public final class NavigationModel {
@@ -65,5 +64,17 @@ public final class NavigationModel {
     /// Empujar una pantalla, en la pestaña visible si no se dice otra.
     public func open(_ route: AppRoute, in tab: AppTab? = nil) {
         paths[tab ?? selectedTab, default: []].append(route)
+    }
+
+    // MARK: - El entreno en curso
+
+    /// Si el entreno está en la pila de Entrenar, aunque tenga una ficha encima.
+    public var isWorkoutOpen: Bool { path(of: .routines).contains(.workout) }
+
+    /// Pone el entreno justo encima de Entrenar, o lo quita con lo que tenga encima: al terminar, y
+    /// también si se termina en el reloj, se vuelve a Entrenar.
+    public func showWorkout(_ isPresented: Bool) {
+        guard isPresented != isWorkoutOpen else { return }
+        paths[.routines] = isPresented ? [.workout] : nil
     }
 }

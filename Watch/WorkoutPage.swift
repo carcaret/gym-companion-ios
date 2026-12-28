@@ -4,7 +4,8 @@ import ViewModels
 
 /// La página del entreno. Durante la serie: arriba, el pulso, en la fila de la hora que pone watchOS;
 /// el tiempo, que se toca (o el doble toque) para descansar; debajo, el ejercicio, que se toca para
-/// ver todos. Descansando, la pantalla entera es el descanso y un toque en cualquier sitio lo termina.
+/// ver todos. Descansando, la pantalla entera es el descanso, con el pulso en su esquina, y un toque en
+/// cualquier sitio lo termina.
 /// Con la muñeca bajada, lo mismo atenuado.
 ///
 /// Los ejercicios son las páginas de un `ScrollView`, que la corona (o el dedo) pasa sola. Es el mismo
@@ -46,8 +47,6 @@ struct WorkoutPage: View {
             heartRate
                 .frame(height: clockRowHeight)
                 .padding(.bottom, -Self.clockRowOverlap)
-                .opacity(isResting ? 0 : 1)
-                .accessibilityHidden(isResting)
             Button {
                 model.tapRest()
             } label: {

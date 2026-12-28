@@ -49,6 +49,8 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public let group: MuscleGroup?
     /// El color del día de su sesión; sin sesión (la vista previa), ninguno.
     public let day: RoutineTint?
+    /// Su ficha, con el color de la rutina de su sesión («Ver ficha»).
+    public let route: AppRoute
     /// La nota fija del ejercicio (`Exercise.note`).
     public let note: String?
     /// Sobre lo que actúa el − / +: el peso, o la serie elegida.
@@ -90,7 +92,9 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
         let exercise = data.catalog[log.exerciseID]
         group = exercise?.group
         note = exercise?.note
-        day = data.history.session(on: anchor).flatMap { RoutineTint.of($0.routineID, in: data.routines.map(\.id)) }
+        let routine = data.history.session(on: anchor)?.routineID
+        day = routine.flatMap { RoutineTint.of($0, in: data.routines.map(\.id)) }
+        route = .exercise(log.exerciseID, from: routine)
         isSkipped = log.skipped
         isOneOff = log.oneOff
         skipLabel = TodayText.skipLabel(skipped: log.skipped)

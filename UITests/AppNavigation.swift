@@ -72,11 +72,12 @@ extension XCUIApplication {
     }
 
     /// Desplaza la pantalla hasta que el elemento queda entero encima de la barra de pestañas: Progreso no
-    /// cabe de una vez, y lo que está debajo de la barra existe pero el toque se lo lleva ella.
+    /// cabe de una vez, y lo que está debajo de la barra existe pero el toque se lo lleva ella. `floor`, lo que
+    /// haya fijo encima de ella (el descanso, en el entreno).
     @MainActor
-    func reveal(_ element: XCUIElement) {
+    func reveal(_ element: XCUIElement, above floor: XCUIElement? = nil) {
         XCTAssertTrue(element.appears(timeout: 20))
-        let bar = tabBars.firstMatch
+        let bar = floor ?? tabBars.firstMatch
         for _ in 0..<8 where element.frame.maxY > bar.frame.minY {
             coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),

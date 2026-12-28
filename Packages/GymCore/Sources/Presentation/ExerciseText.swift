@@ -2,12 +2,14 @@ import Domain
 
 /// Los textos de la ficha de un ejercicio.
 public enum ExerciseText {
+    /// El enlace a la ficha, al final de la tarjeta abierta.
+    public static let open = "Ver ficha"
     public static let recentSessions = "Últimas sesiones"
     public static let lookBackTitle = "Hace \(ProgressWindow.lookBackMonths) meses"
     public static let emptyTitle = "Aún no lo has hecho"
     public static let emptyMessage = "Cuando lo entrenes, aquí verás cómo avanza."
     /// Lo que hace tocar una sesión, para VoiceOver.
-    public static let openSessionHint = "Abre la sesión en el Historial"
+    public static let openSessionHint = "Abre la sesión"
     /// Los ejes de la gráfica.
     public static let dateAxis = "Fecha"
 

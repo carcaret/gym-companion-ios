@@ -33,13 +33,15 @@ struct RootView: View {
             Text(DataErrorText.saveMessage)
         }
         .syncPresentation(root.sync,
-                          isActive: !root.sync.isSettingsPresented && !root.history.isEditing)
+                          isActive: !root.sync.isSettingsPresented && !root.sync.isSessionEditorPresented)
         .sheet(isPresented: Bindable(root.sync).isSettingsPresented) {
             NavigationStack { SettingsScreen(model: root.settings) }
                 .syncPresentation(root.sync)
         }
         // Para la nube de cada pantalla (`syncToolbar`).
         .environment(root.sync)
+        // Para abrir una ficha desde una tarjeta (`ExerciseCardView`).
+        .environment(navigation)
         .environment(\.bubbleDuration, root.bubbleDuration)
         // Sin `.tint`: el azul de la app es el color de acento (`AccentColor`) y el sistema lo pone
         // donde toca. En iOS 26 la barra va en monocromo (la ✕, la flecha de volver, «Editar») y la
@@ -57,7 +59,7 @@ struct RootView: View {
         // Por `select`, que distingue tocar otra pestaña de volver a tocar la activa.
         TabView(selection: Binding(get: { navigation.selectedTab }, set: { navigation.select($0) })) {
             Tab(TodayText.tab, systemImage: "dumbbell", value: AppTab.routines) {
-                stack(.routines) { TodayScreen(model: root.today, rest: root.rest) }
+                stack(.routines) { TodayScreen(model: root.today) }
             }
             Tab(HistoryText.title, systemImage: "clock", value: AppTab.history) {
                 stack(.history) { HistoryScreen(model: root.history, sync: root.sync) }
@@ -76,10 +78,13 @@ struct RootView: View {
             guard let tab = reselection?.tab else { return }
             switch tab {
             case .routines: root.today.reselect()
-            case .history: root.history.reselect()
-            case .progress: break  // no lleva nada propio que cerrar
+            case .history, .progress: break  // no llevan nada propio que cerrar
             }
         }
+        // El entreno es de `TodayModel` (se empieza y se termina también desde el reloj) y su sitio en la
+        // pila, de `NavigationModel`: lo que cambia en uno pasa al otro.
+        .onChange(of: root.today.isWorkoutPresented, initial: true) { _, isPresented in navigation.showWorkout(isPresented) }
+        .onChange(of: navigation.isWorkoutOpen) { _, isOpen in if !isOpen { root.today.leaveWorkout() } }
     }
 
     private func stack(_ tab: AppTab, @ViewBuilder _ content: () -> some View) -> some View {
@@ -90,18 +95,21 @@ struct RootView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .screenBackground()
                 .navigationDestination(for: AppRoute.self) { route in
-                    destination(route).screenBackground().syncToolbar()
+                    destination(route).screenBackground()
                 }
         }
     }
 
-    /// Las pantallas compartidas, iguales en todas las pestañas. La nube la pone quien las empuja.
+    /// Las pantallas compartidas, iguales en todas las pestañas, con la nube. La de una sesión la trae
+    /// ella, con «Editar» al lado.
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
         switch route {
-        case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine))
-        case .allExercises: AllExercisesScreen(model: root.allExercises())
-        case .catalog: CatalogScreen(model: root.catalog)
-        case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month))
+        case .workout: WorkoutPushedScreen(model: root.today, rest: root.rest).syncToolbar()
+        case .session(let date): SessionScreen(model: root.session(date), sync: root.sync)
+        case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine)).syncToolbar()
+        case .allExercises: AllExercisesScreen(model: root.allExercises()).syncToolbar()
+        case .catalog: CatalogScreen(model: root.catalog).syncToolbar()
+        case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month)).syncToolbar()
         }
     }
 }

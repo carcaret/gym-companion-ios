@@ -14,9 +14,10 @@ struct GroupBarRow: View {
     let band: ClosedRange<Int>
     let toggle: () -> Void
     /// El nombre y las series, con su ancho fijo, crecen con la letra (Dynamic Type). El del nombre
-    /// cabe «Femoral y glúteo» en una línea.
+    /// cabe «Femoral y glúteo» en una línea; en el de las series, «13,8» (con 32 se partía en dos: foto del
+    /// iPhone, 2026-12-28).
     @ScaledMetric(relativeTo: .footnote) private var nameWidth: CGFloat = 104
-    @ScaledMetric(relativeTo: .footnote) private var totalWidth: CGFloat = 32
+    @ScaledMetric(relativeTo: .footnote) private var totalWidth: CGFloat = 40
 
     var body: some View {
         CardDisclosure(isExpanded: group.isOpen, chevronSize: 11, identifier: AccessibilityID.statsGroup(group.name),
@@ -67,7 +68,7 @@ struct GroupBarRow: View {
     }
 
     private var total: some View {
-        Text(group.perWeek).scaledNumber(14, .semibold).foregroundStyle(Color(look.text))
+        Text(group.perWeek).scaledNumber(14, .semibold).foregroundStyle(Color(look.text)).lineLimit(1).fixedSize()
     }
 
     private func detailRow(_ name: String, _ value: String) -> some View {

@@ -14,7 +14,7 @@ private let day = SyncFixtures.day
 struct ChartsFullTests {
     private func model(_ exercise: ExerciseID) async -> ExerciseModel {
         let base = await AppHarness.start(local: PWATestDB.data)
-        return ExerciseModel(exercise: exercise, from: nil, app: base.app, clock: base.clock, openSession: { _ in })
+        return ExerciseModel(exercise: exercise, from: nil, app: base.app, clock: base.clock)
     }
 
     // Las dos gráficas (e1RM y peso) son ahora una, con selector.
