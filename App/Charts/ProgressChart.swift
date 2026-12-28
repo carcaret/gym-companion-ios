@@ -78,7 +78,8 @@ struct ProgressChart: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(Color(look.line))
                 AxisValueLabel {
-                    if let number = value.as(Double.self) { axisLabel(LogText.decimal(number)) }
+                    // Entero también con letra grande: sin `fixedSize` salía «…».
+                    if let number = value.as(Double.self) { axisLabel(LogText.decimal(number)).fixedSize() }
                 }
             }
         }
