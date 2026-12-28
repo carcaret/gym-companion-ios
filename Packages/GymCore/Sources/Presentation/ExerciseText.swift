@@ -1,5 +1,12 @@
 import Domain
 
+/// Lo que se elige en la ficha de un ejercicio: cómo se está ahora, o toda la historia en una medida.
+public enum ExerciseTab: Hashable, Sendable {
+    /// Las barras de las últimas sesiones.
+    case recent
+    case measure(ExerciseMeasure)
+}
+
 /// Los textos de la ficha de un ejercicio.
 public enum ExerciseText {
     /// El enlace a la ficha, al final de la tarjeta abierta.
@@ -12,6 +19,67 @@ public enum ExerciseText {
     public static let openSessionHint = "Abre la sesión"
     /// Los ejes de la gráfica.
     public static let dateAxis = "Fecha"
+
+    // «Últimas» (decisión del usuario, 2026-12-28)
+    public static func tab(_ tab: ExerciseTab) -> String {
+        switch tab {
+        case .recent: "Últimas"
+        case .measure(let measure): Self.measure(measure)
+        }
+    }
+
+    /// Lo mismo, entero para VoiceOver.
+    public static func spokenTab(_ tab: ExerciseTab) -> String {
+        switch tab {
+        case .recent: recentSessions
+        case .measure(let measure): spokenMeasure(measure)
+        }
+    }
+
+    /// Lo que falta en la sesión de la que sale el plan: "Te falta 1 rep" o "Toca subir". `nil`, a medias.
+    public static func plan(repsToTarget reps: Int?) -> String {
+        switch reps {
+        case nil: unfinished
+        case 0: "Toca subir"
+        case 1: "Te falta 1 rep"
+        case let reps?: "Te faltan \(Plural.reps(reps))"
+        }
+    }
+
+    /// Lo mismo de otra sesión, en pasado: "Faltaron 7 reps".
+    public static func past(repsToTarget reps: Int?) -> String {
+        switch reps {
+        case nil: unfinished
+        case 0: "Objetivo cumplido"
+        case 1: "Faltó 1 rep"
+        case let reps?: "Faltaron \(Plural.reps(reps))"
+        }
+    }
+
+    private static let unfinished = "Con series sin apuntar"
+
+    /// "32 kg · objetivo 9"; sin peso, "objetivo 9".
+    public static func load(_ log: ExerciseLog) -> String {
+        [log.weight > 0 ? LogText.weight(log.weight) : nil, "objetivo \(log.targetReps)"].compactMap(\.self).joined(separator: " · ")
+    }
+
+    /// De dónde sale lo que toca. `raisedTarget`: el objetivo, si después se ha ido a por más reps.
+    public static func planOrigin(day: String, isLatest: Bool, raisedTarget: Int?) -> String {
+        let origin = isLatest ? "Tu última vez, el \(day)." : "El plan sale de tu mejor sesión reciente, el \(day)."
+        return raisedTarget.map { "\(origin) Desde entonces vas a por \($0)." } ?? origin
+    }
+
+    /// Una sesión que no es la del plan.
+    public static func otherSession(day: String, isLatest: Bool) -> String {
+        isLatest ? "Tu última vez, el \(day)." : "Sesión del \(day)."
+    }
+
+    /// Debajo de las reps de una serie: "cumple", "falta 1" o "faltan 3"; sin apuntar, nada.
+    public static func seriesResult(_ reps: Int?, target: Int) -> String {
+        guard let reps else { return "" }
+        let missing = target - reps
+        return missing <= 0 ? "cumple" : missing == 1 ? "falta 1" : "faltan \(missing)"
+    }
 
     /// Lo que se elige encima de la gráfica.
     public static func measure(_ measure: ExerciseMeasure) -> String {

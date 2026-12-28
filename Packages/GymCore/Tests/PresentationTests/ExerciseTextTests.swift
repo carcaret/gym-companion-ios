@@ -103,3 +103,34 @@ struct ExerciseTextTests {
         #expect(ExerciseText.bestRepsLabel(bodyweight) == "reps en tu mejor sesión (10·8)")
     }
 }
+
+@Suite("Textos de «Últimas» en la ficha")
+struct RecentTabTextTests {
+    @Test("lo que falta en el plan, y en pasado en otra sesión")
+    func missing() {
+        #expect([0, 1, 3, nil].map { ExerciseText.plan(repsToTarget: $0) }
+            == ["Toca subir", "Te falta 1 rep", "Te faltan 3 reps", "Con series sin apuntar"])
+        #expect([0, 1, 7, nil].map { ExerciseText.past(repsToTarget: $0) }
+            == ["Objetivo cumplido", "Faltó 1 rep", "Faltaron 7 reps", "Con series sin apuntar"])
+    }
+
+    @Test("de qué sesión sale el plan, y si el objetivo ha subido desde entonces")
+    func origin() {
+        #expect(ExerciseText.planOrigin(day: "21 dic", isLatest: true, raisedTarget: nil) == "Tu última vez, el 21 dic.")
+        #expect(ExerciseText.planOrigin(day: "9 dic", isLatest: false, raisedTarget: 10)
+            == "El plan sale de tu mejor sesión reciente, el 9 dic. Desde entonces vas a por 10.")
+        #expect(ExerciseText.otherSession(day: "26 dic", isLatest: true) == "Tu última vez, el 26 dic.")
+        #expect(ExerciseText.otherSession(day: "4 dic", isLatest: false) == "Sesión del 4 dic.")
+    }
+
+    @Test("cada serie frente al objetivo")
+    func series() {
+        #expect([9, 10, 8, 6, nil].map { ExerciseText.seriesResult($0, target: 9) } == ["cumple", "cumple", "falta 1", "faltan 3", ""])
+    }
+
+    @Test("el peso, si lo hay, y el objetivo")
+    func load() {
+        #expect(ExerciseText.load(ExerciseLog(exerciseID: "press", series: 1, targetReps: 9, actualReps: [9], weight: 32)) == "32 kg · objetivo 9")
+        #expect(ExerciseText.load(ExerciseLog(exerciseID: "press", series: 1, targetReps: 9, actualReps: [9], weight: 0)) == "objetivo 9")
+    }
+}

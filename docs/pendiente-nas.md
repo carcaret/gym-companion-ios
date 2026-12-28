@@ -63,7 +63,9 @@ Falta lo que necesita el iPhone o el NAS:
 
 - [ ] En el iPhone: abrir la ficha de un ejercicio con mucha historia. La gráfica se lee sin
       desplazarla, tocar un punto enseña su sesión, cambiar de medida lo conserva y tocar una de las
-      últimas sesiones la abre en el Historial.
+      últimas sesiones la abre encima.
+- [ ] En el iPhone: desde un «+1 rep» de Entrenar, la ficha se abre en «Últimas» y se entiende por
+      qué falta; el punto del objetivo se distingue en las barras y tocar otra cambia lo de arriba.
 
 ### #12 Progreso
 

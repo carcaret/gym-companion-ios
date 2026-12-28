@@ -36,11 +36,10 @@ struct ExerciseModelTests {
 
     // MARK: - La gráfica
 
-    @Test("la gráfica lleva toda la historia, sin elegir fechas, y empieza en el peso")
+    @Test("la gráfica lleva toda la historia, sin elegir fechas")
     func wholeHistory() async {
         let model = await model("press_banca")
-        #expect(model.measures == [.weight, .totalReps, .e1RM])
-        #expect(model.measure == .weight)
+        model.choose(.measure(.weight))
         #expect(model.chart?.points.map(\.value) == [50, 60])
         #expect(model.chart?.dateRange == SyncFixtures.day("2024-01-05")...SyncFixtures.day("2024-01-08"))
         #expect(model.chartLabel == "Gráfica de peso: de 50 kg el 5 ene 2024 a 60 kg el 8 ene 2024")
@@ -49,8 +48,8 @@ struct ExerciseModelTests {
     @Test("sin peso solo se ofrecen las reps")
     func bodyweight() async {
         let model = await model("remo", withRow([10, 8], weight: 0))
-        #expect(model.measures == [.totalReps])
-        #expect(model.measure == .totalReps)
+        #expect(model.tabs == [.recent, .measure(.totalReps)])
+        model.choose(.measure(.totalReps))
         #expect(model.chart?.points.map(\.value) == [18])
         #expect(model.chartLabel == "Gráfica de repeticiones totales: 18 reps el 20 oct")
     }
@@ -63,6 +62,7 @@ struct ExerciseModelTests {
     @Test("tocar elige la sesión más cercana y enseña lo que se hizo")
     func tap() async {
         let model = await model("press_banca")
+        model.choose(.measure(.weight))
         #expect(model.selectedPoint == nil)
         model.tap(near: SyncFixtures.day("2024-01-07"))
         #expect(model.selectedPoint == ExerciseModel.SelectedPoint(date: SyncFixtures.day("2024-01-08"), summary: "60 kg · 10·10·8", detail: "8 ene 2024"))
@@ -73,22 +73,87 @@ struct ExerciseModelTests {
     @Test("cambiar de medida conserva el punto elegido")
     func keepsThePoint() async {
         let model = await model("press_banca")
+        model.choose(.measure(.weight))
         model.tap(near: SyncFixtures.day("2024-01-08"))
-        model.choose(.totalReps)
-        #expect(model.chart?.points.map(\.value) == [28])
-        #expect(model.selectedPoint?.detail == "8 ene 2024 · 28 reps")
-        model.choose(.e1RM)
+        model.choose(.measure(.e1RM))
+        #expect(model.chart?.points.map(\.value) == [66.7, 80])
         #expect(model.selectedPoint?.detail == "8 ene 2024 · e1RM: 80 kg")
     }
 
     @Test("si la medida nueva no tiene esa sesión, el punto vuelve con la de antes")
     func pointWithoutValue() async {
-        let model = await model("press_banca")
-        model.tap(near: SyncFixtures.day("2024-01-05"))  // sin reps apuntadas
-        model.choose(.totalReps)
+        let model = await model("press_banca", data(adding: [("2026-10-20", SyncFixtures.pressLog([nil, nil, nil]))]))
+        model.choose(.measure(.weight))
+        model.tap(near: SyncFixtures.day("2026-10-20"))  // con series, pero sin reps apuntadas: no hay e1RM
+        model.choose(.measure(.e1RM))
         #expect(model.selectedPoint == nil)
-        model.choose(.weight)
-        #expect(model.selectedPoint?.date == SyncFixtures.day("2024-01-05"))
+        model.choose(.measure(.weight))
+        #expect(model.selectedPoint?.date == SyncFixtures.day("2026-10-20"))
+    }
+
+    // MARK: - «Últimas»
+
+    @Test("se abre en las últimas sesiones, y con peso no se ofrecen las reps totales")
+    func startsInRecent() async {
+        let model = await model("press_banca")
+        #expect(model.tab == .recent)
+        #expect(model.tabs == [.recent, .measure(.weight), .measure(.e1RM)])
+        #expect(model.chart == nil)
+    }
+
+    @Test("dice lo que falta y en qué serie, en la sesión de la que sale el plan")
+    func whatIsMissing() async throws {
+        let model = await model("press_banca", data(adding: [
+            ("2026-10-10", SyncFixtures.pressLog([10, 10, 9])), ("2026-10-20", SyncFixtures.pressLog([10, 7, 8])),
+        ]))
+        let plan = try #require(model.recent)
+        #expect(plan.title == "Te falta 1 rep")
+        #expect(plan.isBelowTarget)
+        #expect(plan.load == "60 kg · objetivo 10")
+        #expect(plan.origin == "El plan sale de tu mejor sesión reciente, el 10 oct.")
+        #expect(plan.series.map(\.reps) == ["10", "10", "9"])
+        #expect(plan.series.map(\.result) == ["cumple", "cumple", "falta 1"])
+        #expect(plan.series.map(\.meetsTarget) == [true, true, false])
+        #expect(plan.series[2].spoken == "Serie 3, 9, falta 1")
+        #expect(plan.selectedBar == 4)
+    }
+
+    @Test("tocar una barra enseña su sesión; un hueco no cambia nada")
+    func selectBar() async throws {
+        let model = await model("press_banca", data(adding: [
+            ("2026-10-10", SyncFixtures.pressLog([10, 10, 9])), ("2026-10-20", SyncFixtures.pressLog([10, 7, 8])),
+        ]))
+        model.selectBar(5)
+        let latest = try #require(model.recent)
+        #expect(latest.title == "Faltaron 5 reps")
+        #expect(latest.origin == "Tu última vez, el 20 oct.")
+        #expect(latest.selectedBar == 5)
+        model.selectBar(0)
+        model.selectBar(nil)
+        #expect(model.recent == latest)
+        model.selectBar(3)
+        #expect(model.recent?.origin == "Sesión del 8 ene 2024.")
+    }
+
+    @Test("si después se fue a por más reps, el plan se mide con ese objetivo y lo dice")
+    func raisedTarget() async throws {
+        func log(_ target: Int, _ reps: [Int?]) -> ExerciseLog {
+            ExerciseLog(exerciseID: "press_banca", series: 4, targetReps: target, actualReps: reps, weight: 60)
+        }
+        let model = await model("press_banca", data(adding: [("2026-10-10", log(9, [9, 9, 9, 9])), ("2026-10-20", log(10, [10, 9, 8, 8]))]))
+        let plan = try #require(model.recent)
+        #expect(plan.title == "Te faltan 4 reps")
+        #expect(plan.load == "60 kg · objetivo 10")
+        #expect(plan.origin == "El plan sale de tu mejor sesión reciente, el 10 oct. Desde entonces vas a por 10.")
+    }
+
+    @Test("con el entreno de hoy ya hecho, cuenta")
+    func doneToday() async throws {
+        let model = await model("press_banca", data(adding: [
+            ("2026-10-20", SyncFixtures.pressLog([10, 10, 9])), (SyncFixtures.today.iso, SyncFixtures.pressLog([10, 10, 10])),
+        ]))
+        #expect(model.recent?.title == "Toca subir")
+        #expect(model.recent?.isBelowTarget == false)
     }
 
     // MARK: - La mejor marca
@@ -137,6 +202,8 @@ struct ExerciseModelTests {
         data.history.append(Session(date: SyncFixtures.day("2026-10-20"), routineID: "DIA1", completed: true, logs: [skipped]))
         data.history.append(Session(date: SyncFixtures.today, routineID: "DIA1", completed: false, logs: [SyncFixtures.pressLog(weight: 95)]))
         let model = await model("press_banca", data)
+        #expect(model.recent?.bars.map(\.dateLabel).suffix(2) == ["", "8/1"])
+        model.choose(.measure(.weight))
         #expect(model.sessions.map(\.day) == ["8 ene 2024", "5 ene 2024"])
         #expect(model.chart?.points.map(\.value) == [50, 60])
         #expect(model.figures.first?.value == "60 kg")
@@ -145,14 +212,21 @@ struct ExerciseModelTests {
     @Test("cómo estaba hace 3 meses, si hay una sesión de entonces")
     func lookBack() async {
         let then = data(adding: [("2026-07-20", SyncFixtures.pressLog(weight: 55)), ("2026-10-20", SyncFixtures.pressLog())])
-        #expect(await model("press_banca", then).lookBack?.day == "20 jul")
-        #expect(await model("press_banca", then).lookBack?.summary == "55 kg · 10·10·8")
-        #expect(await model("press_banca").lookBack == nil)
+        let old = await model("press_banca", then)
+        #expect(old.lookBack == nil, "En «Últimas», no")
+        old.choose(.measure(.weight))
+        #expect(old.lookBack?.day == "20 jul")
+        #expect(old.lookBack?.summary == "55 kg · 10·10·8")
+        let recent = await model("press_banca")
+        recent.choose(.measure(.weight))
+        #expect(recent.lookBack == nil)
     }
 
     @Test("con una sesión, un punto, sus cifras y su fila")
     func oneSession() async {
         let model = await model("remo", withRow([10, 9, 8], weight: 40))
+        #expect(model.recent?.selectedBar == 5)
+        model.choose(.measure(.weight))
         #expect(model.chart?.points.map(\.value) == [40])
         #expect(model.chartLabel == "Gráfica de peso: 40 kg el 20 oct")
         #expect(model.figures.map(\.value) == ["40 kg", "27"])
@@ -164,7 +238,8 @@ struct ExerciseModelTests {
     func withoutHistory() async {
         let model = await model("ejercicio_sin_historial")
         #expect(model.isEmpty)
-        #expect(model.measures.isEmpty)
+        #expect(model.tabs.isEmpty)
+        #expect(model.recent == nil)
         #expect(model.chart == nil)
         #expect(model.chartLabel == nil)
         #expect(model.figures.isEmpty)

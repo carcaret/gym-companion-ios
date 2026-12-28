@@ -159,7 +159,7 @@ extension Collection where Element == Session {
     /// Lo hecho en la sesión de la que sale el plan (`planSession`), con el objetivo al día: si después
     /// se ha ido a por más reps con ese mismo peso, el de la última vez. Con 9·9·9·9 y luego
     /// 10·9·8·8 al mismo peso, toca llegar a 10 en todas, no subir (decisión del usuario, 2026-12-28).
-    func planLog(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> ExerciseLog? {
+    public func planLog(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> ExerciseLog? {
         guard let plan = planSession(for: exercise, today: today, weeks: weeks) else { return nil }
         var log = plan.log
         if let today {

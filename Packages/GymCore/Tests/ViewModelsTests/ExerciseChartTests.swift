@@ -22,7 +22,7 @@ struct ChartsFullTests {
     func twoCharts() async throws {
         let model = await model("press_banca")
         for measure in [ExerciseMeasure.e1RM, .weight] {
-            model.choose(measure)
+            model.choose(.measure(measure))
             let chart = try #require(model.chart)
             #expect(chart.measure == measure)
             #expect(!chart.points.isEmpty)
@@ -31,8 +31,10 @@ struct ChartsFullTests {
 
     @Test("cambiar ejercicio actualiza graficas")
     func changeExercise() async throws {
-        let first = try #require(await model("press_banca").chart)
-        let second = try #require(await model("sentadilla").chart)
+        let models = [await model("press_banca"), await model("sentadilla")]
+        for model in models { model.choose(.measure(.weight)) }
+        let first = try #require(models[0].chart)
+        let second = try #require(models[1].chart)
         #expect(first != second)
     }
 
@@ -40,7 +42,7 @@ struct ChartsFullTests {
     @Test("leyenda de gráficas no contiene nombre de ejercicio")
     func legend() async {
         let model = await model("press_banca")
-        let labels = model.measures.map(ExerciseText.measure)
+        let labels = model.tabs.map(ExerciseText.tab)
         #expect(labels.allSatisfy { !$0.contains(model.name) })
         #expect(labels.contains("e1RM"))
     }
