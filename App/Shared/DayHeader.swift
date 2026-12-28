@@ -77,6 +77,7 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         // La hora y la batería, y los botones de la barra, claros u oscuros según lo que tengan debajo.
         .statusBar(look.statusBar(day))
         .toolbarColorScheme(look.statusBar(day) == .dark ? .light : .dark, for: .navigationBar)
+        .syncIndicatorOnDayColor(look.statusBar(day) == .dark)
     }
 
     private var titles: some View {
