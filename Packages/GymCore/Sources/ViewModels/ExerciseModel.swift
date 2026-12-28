@@ -9,17 +9,6 @@ import Presentation
 @MainActor
 @Observable
 public final class ExerciseModel {
-    /// Una cifra de la mejor marca: el número en grande y qué es.
-    public struct Figure: Hashable, Sendable {
-        public let value: String
-        public let label: String
-
-        public init(value: String, label: String) {
-            self.value = value
-            self.label = label
-        }
-    }
-
     /// Una sesión: "21 dic" y "60 kg · 10·10·8".
     public struct SessionRow: Hashable, Sendable, Identifiable {
         public var id: LocalDate { date }

@@ -100,15 +100,15 @@ struct ExerciseModelTests {
             ("2024-02-01", SyncFixtures.pressLog([10, 10, 10])), ("2024-02-08", SyncFixtures.pressLog([12, 12, 12], weight: 55)),
         ])
         #expect(await model("press_banca", more).figures == [
-            ExerciseModel.Figure(value: "60 kg", label: "tu peso más alto"),
-            ExerciseModel.Figure(value: "30", label: "reps con ese peso (10·10·10)"),
+            Figure(value: "60 kg", label: "tu peso más alto"),
+            Figure(value: "30", label: "reps con ese peso (10·10·10)"),
         ])
     }
 
     @Test("sin peso, solo las reps")
     func bestBodyweight() async {
         #expect(await model("remo", withRow([10, 8], weight: 0)).figures
-            == [ExerciseModel.Figure(value: "18", label: "reps en tu mejor sesión (10·8)")])
+            == [Figure(value: "18", label: "reps en tu mejor sesión (10·8)")])
     }
 
     // MARK: - Las sesiones

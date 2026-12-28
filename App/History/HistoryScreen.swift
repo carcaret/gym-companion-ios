@@ -46,7 +46,7 @@ struct HistoryScreen: View {
             // dos franjas arriba. Se va al desplazar, como en Mail o Ajustes; cada sesión ya dice
             // su día y su mes (decisión del usuario, 2026-10-28).
             List {
-                HistoryFigures(model: model).cardRow()
+                FigureTiles(figures: [model.weekStreak, model.yearWorkouts]).cardRow()
                 TrainingCalendarCard(model: model).cardRow()
                 ForEach(model.sections) { section in
                     MonthHeader(section: section)

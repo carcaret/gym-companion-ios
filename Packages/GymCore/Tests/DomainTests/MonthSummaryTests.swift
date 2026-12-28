@@ -39,6 +39,8 @@ struct MonthSummaryTests {
         let history = [done("2026-11-02"), done("2026-11-05"), done("2026-11-06"), done("2026-11-30"), done("2026-12-03")]
         #expect(summary(history, today: "2026-12-05").previousWorkouts == 2)
         #expect(summary(history, today: "2026-12-05").workoutsDifference == -1)
+        #expect(summary(history, today: "2026-12-05").isInProgress)
+        #expect(!summary(history, today: "2026-12-31").isInProgress)
         // El último día ya es el mes entero.
         #expect(summary(history, today: "2026-12-31").previousWorkouts == 4)
     }
@@ -78,6 +80,15 @@ struct MonthSummaryTests {
         #expect(result.groupSets.map(\.totalSets) == [6, 3, 2])
         let chest = try #require(result.groupSets.first)
         #expect(isClose(chest.setsPerWeek, 6 / (31.0 / 7)))
+    }
+
+    @Test("las series por semana, entre las semanas que han pasado; la primera cuenta entera")
+    func weeks() throws {
+        func perWeek(_ today: LocalDate) throws -> Double { try #require(summary([done("2026-12-01")], today: today).groupSets.first).setsPerWeek }
+        #expect(isClose(try perWeek("2026-12-14"), 1.5))
+        // El día 1, tres series son tres por semana y no veintiuna.
+        #expect(isClose(try perWeek("2026-12-01"), 3))
+        #expect(isClose(summary([done("2026-12-01")]).weeks, 31.0 / 7))
     }
 
     @Test("lo que ha subido de peso: el de la última vez antes del mes y el último del mes")

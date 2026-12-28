@@ -14,6 +14,11 @@ public struct WeightIncrease: Hashable, Sendable {
 /// Lo hecho en un mes. Solo cuentan los entrenos terminados.
 public struct MonthSummary: Hashable, Sendable {
     public let month: YearMonth
+    /// Si aún no ha acabado. El último día ya cuenta entero.
+    public let isInProgress: Bool
+    /// Las semanas que han pasado del mes, la primera entera: con el mes recién empezado, tres series no
+    /// son veintiuna por semana.
+    public let weeks: Double
     public let workouts: Int
     /// Los del mes anterior (con el mes en curso, solo los de su mismo tramo: el día 5, hasta el 5);
     /// `nil` si es el primer mes con historial y no hay con qué comparar.
@@ -43,21 +48,23 @@ extension TrainingData {
 
     /// El resumen de `month`, visto el día `today`.
     public func monthSummary(_ month: YearMonth, today: LocalDate) -> MonthSummary {
-        let isCurrent = today < month.lastDay
-        let end = isCurrent ? today : month.lastDay
+        let isInProgress = today < month.lastDay
+        let end = isInProgress ? today : month.lastDay
         let done = history.filter { $0.completed && $0.date <= end }.sortedChronologically()
         let inMonth = done.filter { $0.date >= month.firstDay }
-        let elapsedDays = max(1, month.firstDay.days(until: end) + 1)
+        let weeks = Double(max(7, month.firstDay.days(until: end) + 1)) / 7
 
         let previous = month.adding(months: -1)
-        let previousEnd = isCurrent ? previous.firstDay.adding(days: min(end.day, previous.dayCount) - 1) : previous.lastDay
+        let previousEnd = isInProgress ? previous.firstDay.adding(days: min(end.day, previous.dayCount) - 1) : previous.lastDay
         let hasEarlier = done.contains { $0.date < month.firstDay }
 
         return MonthSummary(
             month: month,
+            isInProgress: isInProgress,
+            weeks: weeks,
             workouts: inMonth.count,
             previousWorkouts: hasEarlier ? done.count { (previous.firstDay...previousEnd).contains($0.date) } : nil,
-            groupSets: groupSets(of: inMonth, weeks: Double(elapsedDays) / 7),
+            groupSets: groupSets(of: inMonth, weeks: weeks),
             weightIncreases: weightIncreases(in: done, since: month.firstDay),
             repRecords: done.exerciseRecords().filter { $0.kind == .reps && $0.date >= month.firstDay },
             weekStreak: history.weekStreak(today: end)

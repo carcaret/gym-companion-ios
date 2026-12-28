@@ -2,25 +2,26 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La mejor marca de un ejercicio: el peso más alto y las mejores reps con él. Una debajo de otra si, con
-/// letra grande, no caben al lado.
-struct ExerciseFigures: View {
+/// Las cifras destacadas de una pantalla (el Historial, la ficha de un ejercicio, el resumen del mes), al
+/// lado unas de otras; con letra grande no caben y van una debajo de otra.
+struct FigureTiles: View {
     @Environment(\.dynamicTypeSize) private var typeSize
-    let figures: [ExerciseModel.Figure]
+    let figures: [Figure]
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 9)) : AnyLayout(HStackLayout(spacing: 9))
         layout {
-            ForEach(figures, id: \.self) { ExerciseFigure(figure: $0) }
+            ForEach(figures, id: \.self) { FigureTile(figure: $0) }
         }
-        // Las dos igual de altas, aunque una etiqueta ocupe más líneas.
+        // Todas igual de altas, aunque una etiqueta ocupe más líneas.
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-private struct ExerciseFigure: View {
+/// Una cifra en su ficha: el número en grande y la etiqueta debajo.
+private struct FigureTile: View {
     @Environment(\.look) private var look
-    let figure: ExerciseModel.Figure
+    let figure: Figure
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -29,6 +30,7 @@ private struct ExerciseFigure: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .card(padding: 14)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(figure.phrase)
     }
 }

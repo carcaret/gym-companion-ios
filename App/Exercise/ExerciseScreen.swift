@@ -25,7 +25,7 @@ struct ExerciseScreen: View {
                 } else {
                     evolution
                     VStack(alignment: .leading, spacing: 14) {
-                        ExerciseFigures(figures: model.figures)
+                        FigureTiles(figures: model.figures)
                         if let lookBack = model.lookBack {
                             section(ExerciseText.lookBackTitle, [lookBack])
                         }
