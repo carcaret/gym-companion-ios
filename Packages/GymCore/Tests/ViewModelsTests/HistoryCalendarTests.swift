@@ -139,7 +139,7 @@ struct HistoryCalendarTests {
         let model = await make([done("2026-09-30", "DIA2"), done("2026-10-05")])
         model.showPrevious()
         try model.open(#require(trained(model).first).date)
-        #expect(model.detailTitle == "Full Body - Día 2")
+        #expect(model.detailTitle == "Día 2")
         model.back()
         #expect(model.calendarTitle == "Septiembre de 2026")
     }
@@ -149,7 +149,7 @@ struct HistoryCalendarTests {
     func openFromElsewhere() async {
         let model = await make([done("2026-08-03", "DIA3"), done("2026-10-05")])
         model.open(SyncFixtures.day("2026-08-03"))
-        #expect(model.detailTitle == "Full Body - Día 3")
+        #expect(model.detailTitle == "Día 3")
         #expect(model.cards.count == 1)
     }
 

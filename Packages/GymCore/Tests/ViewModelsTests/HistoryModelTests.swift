@@ -277,7 +277,7 @@ struct HistoryListTests {
         history.model.open(history.model.rows[1].date)
         // La rutina de título y la fecha debajo (la PWA: las dos en una línea con «—»; cambio
         // aprobado por el usuario, 2026-10-27).
-        #expect(history.model.detailTitle == "Full Body - Día 1")
+        #expect(history.model.detailTitle == "Día 1")
         #expect(history.model.detailSubtitle == "lun, 8 ene 2024")
     }
 
