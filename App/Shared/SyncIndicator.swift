@@ -7,8 +7,9 @@ import ViewModels
 /// (sincronizar ahora, resolver el conflicto o configurar GitHub) y los ajustes.
 struct SyncIndicator: View {
     let sync: SyncModel
+    /// Encima de una cabecera del color del día.
+    var isOnDayColor = false
     @Environment(\.look) private var look
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Menu {
@@ -46,10 +47,9 @@ struct SyncIndicator: View {
     }
 
     /// Verde sincronizado, dorado pendiente, gris sin configurar o sin comprobar (`.sync-indicator`).
-    /// Sobre una cabecera de color la barra va en claro (`DayHeader`) y ahí esos colores no se leen:
-    /// en oscuro, y el estado lo dice el símbolo.
+    /// Sobre una cabecera de color no se leen: en oscuro, y el estado lo dice el símbolo.
     private var color: Color {
-        guard colorScheme == .dark else { return Color(look.ink) }
+        guard !isOnDayColor else { return Color(look.ink) }
         return switch sync.status.state {
         case .ok: Theme.green
         case .pending: Theme.gold
@@ -79,9 +79,23 @@ extension View {
     func hidesSyncIndicator(_ isHidden: Bool = true) -> some View {
         preference(key: HidesSyncIndicator.self, value: isHidden)
     }
+
+    /// Avisa a la nube de que tiene debajo el color del día. Lo pone la cabecera (`DayHeader`): el
+    /// `toolbarColorScheme` de la pantalla no llega a lo que va dentro de la barra.
+    func syncIndicatorOnDayColor(_ isOnDayColor: Bool) -> some View {
+        preference(key: SyncIndicatorOnDayColor.self, value: isOnDayColor)
+    }
 }
 
 private struct HidesSyncIndicator: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+private struct SyncIndicatorOnDayColor: PreferenceKey {
     static let defaultValue = false
 
     static func reduce(value: inout Bool, nextValue: () -> Bool) {
@@ -94,10 +108,12 @@ private struct SyncToolbar<Action: View>: ViewModifier {
     let action: Action
     var hasAction = false
     @State private var isHidden = false
+    @State private var isOnDayColor = false
 
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(HidesSyncIndicator.self) { [$isHidden] in $isHidden.wrappedValue = $0 }
+            .onPreferenceChange(SyncIndicatorOnDayColor.self) { [$isOnDayColor] in $isOnDayColor.wrappedValue = $0 }
             .toolbar {
                 if hasAction {
                     ToolbarItem(placement: .topBarTrailing) { action }
@@ -105,7 +121,7 @@ private struct SyncToolbar<Action: View>: ViewModifier {
                 }
                 if !isHidden {
                     ToolbarItem(placement: .topBarTrailing) {
-                        SyncIndicator(sync: sync)
+                        SyncIndicator(sync: sync, isOnDayColor: isOnDayColor)
                     }
                 }
             }

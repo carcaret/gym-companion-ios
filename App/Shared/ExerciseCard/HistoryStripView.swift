@@ -54,7 +54,7 @@ struct HistoryStripView: View {
                         width: .inset(2))
                     .foregroundStyle(color(bar))
                     .opacity(opacity(index) * (bar.session?.opacity ?? 1))
-                    .cornerRadius(6)
+                    .cornerRadius(CGFloat(look.tagRadius))
                     .accessibilityLabel(bar.accessibilityText)
                     // En cada barra y no en la gráfica: en un contenedor pisaba lo de dentro.
                     .accessibilityIdentifier(AccessibilityID.stripBar(index))

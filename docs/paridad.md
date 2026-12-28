@@ -673,8 +673,8 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › series con val < expected tienen clase filled (azul) | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › series sin valor no tienen clase done ni filled | `TodaySelectorTests.swift` |  |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › ejercicio sin historial de reps muestra — en las series | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de series tiene label "Reps por serie" | `TodaySelectorTests.swift` |  |
-| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de params tiene los labels correctos | `TodaySelectorTests.swift` |  |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de series tiene label "Reps por serie" | — | El rediseño quitó ese rótulo: el peso va en grande con su unidad y las casillas de las series se entienden solas (#135). |
+| `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › la sección de params tiene los labels correctos | — | El rediseño quitó ese rótulo: el peso va en grande con su unidad y las casillas de las series se entienden solas (#135). |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › no hay botón Guardar en ninguna card de rutina preview | — | Ídem (#134): no hay tarjeta que guardar. |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › volver al selector y re-entrar resetea el estado (todas cerradas) | — | Ídem (#134): no hay tarjetas abiertas que recordar; que se vuelve al día que toca lo prueba «botón Volver desde DIA2 regresa al selector». |
 | `e2e/routine-preview-accordion.spec.js` › Rutina preview — cards expandibles (solo lectura) › iniciar entreno funciona correctamente después de expandir cards | — | Ídem (#134): no hay tarjetas que expandir antes; empezar lo prueban «iniciar desde DIA2 crea entry…» y `TodayStartOrResumeTests`. |
@@ -858,4 +858,4 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 663 portados, 166 no aplican, 0 sin portar, de 829.
+**Total:** 661 portados, 168 no aplican, 0 sin portar, de 829.

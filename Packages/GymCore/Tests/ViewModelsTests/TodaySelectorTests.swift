@@ -139,16 +139,6 @@ struct RoutinePreviewTests {
         #expect(exercise.weight == nil)
     }
 
-    @Test("la sección de series tiene label \"Reps por serie\"")
-    func seriesLabel() {
-        #expect(TodayText.seriesSectionLabel == "Reps por serie")
-    }
-
-    @Test("la sección de params tiene los labels correctos")
-    func paramLabels() {
-        #expect([TodayText.weightLabel, TodayText.seriesLabel, TodayText.targetRepsLabel] == ["Peso (kg)", "Series", "Reps obj."])
-    }
-
     @Test("DIA2 muestra sus propios ejercicios con valores correctos")
     func dia2() async throws {
         let exercises = try await exercises("DIA2")
