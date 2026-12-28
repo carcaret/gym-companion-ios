@@ -29,12 +29,16 @@ final class ReorderTests: XCTestCase {
         capture(app, "16-hoy-ordenado")
     }
 
+    /// Con la de arriba abierta, la de debajo queda bajo la barra del descanso: hay que subir la lista
+    /// para cogerla. Los puestos se cuentan desde arriba de la lista, esté desplazada o no.
     @MainActor
     func testUnaTarjetaDebajoDeLaAbiertaSubeAlPrimerPuesto() {
         let (app, top) = startWorkout()
         card(app, "press_banca").tap()
+        app.reveal(card(app, "curl_biceps"), above: app.buttons[AccessibilityID.workoutRest].firstMatch)
 
         drag(card(app, "curl_biceps"), toSlot: 0, top: top)
+        app.swipeDown()
 
         XCTAssertLessThan(card(app, "curl_biceps").frame.minY, card(app, "press_banca").frame.minY)
         XCTAssertEqual(card(app, "curl_biceps").value as? String, "Plegado")
