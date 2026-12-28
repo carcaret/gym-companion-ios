@@ -53,14 +53,17 @@ struct MonthSummaryScreen: View {
     }
 
     /// De frente y de espaldas, con más color cuanto más trabajo. Para VoiceOver es un solo dibujo, con
-    /// una frase; sin nada que pintar, solo está para que la cabecera no cambie de alto.
+    /// una frase; sin nada que pintar, solo está para que la cabecera no cambie de alto. Con los colores de
+    /// Progreso y no los de la cabecera, que pintan todo del color del título: aquí hay que distinguir
+    /// cuánto se ha trabajado cada grupo.
     private func figure(_ page: MonthSummaryModel.Page) -> some View {
         let description = page.bodyDescription ?? ""
         return HStack(spacing: 8) {
             ForEach(BodySide.allCases, id: \.self) { side in
-                BodyFigure(side: side, levels: page.bodyLevels, day: nil, label: description)
+                BodyFigure(side: side, levels: page.bodyLevels, day: .day1, label: description)
             }
         }
+        .environment(\.lookPlace, .content)
         .frame(height: 110)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(description)
