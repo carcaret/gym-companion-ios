@@ -113,21 +113,25 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
-    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min. La corta
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 25 min. La corta
     # puede llevar más clases que una parte.
-    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 30 }}
+    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 45 }}
     strategy:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(needs.changes.outputs.parts) }}
     env:
-      # Medido el 2026-10-26: unos 230-250 s de tests en cada parte. Cada parte corre sus clases por
-      # orden alfabético. SettingsTests va detrás de KeyboardTests: es el primer test que teclea y,
+      # Medido el 2026-12-28, con el rediseño: unos 750 s de tests en cada parte. Cada parte
+      # corre sus clases por orden alfabético. SettingsTests va detrás de KeyboardTests: es el primer test que teclea y,
       # con el teclado sin estrenar, tarda más de 5 s en salir. NavigationTests, sin KeyboardTests
       # delante: con ellos, el gesto de volver de testDeslizarAMediasNoCierraElDetalleDelHistorial
       # falló 3 de 4 veces. La 3, todas las demás (también las nuevas).
-      PART_1: DisclosureTests KeyboardTests SettingsTests SyncMenuTests TypingTests
-      PART_2: NavigationTests WorkoutTests
+      PART_1: >-
+        ComponentsScreenshotTests DisclosureTests KeyboardTests ReorderTests ScreensScreenshotTests
+        ScreenshotTests SettingsTests SyncMenuTests TouchTargetTests TypingTests
+      PART_2: >-
+        NavigationTests RoutesTests TodayScreenshotTests TodayTests WorkoutCardTests
+        WorkoutScreenshotTests WorkoutTests
       SHORT_CLASSES: ${{ needs.changes.outputs.classes }}
     steps:
       - uses: actions/checkout@v4
