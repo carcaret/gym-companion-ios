@@ -6,7 +6,7 @@ struct RecordBadge: View {
     @Environment(\.look) private var look
 
     var body: some View {
-        Label(WorkoutText.record, systemImage: "trophy.fill")
+        TagLabel(text: WorkoutText.record, systemImage: "trophy.fill")
             .scaledFont(11, .bold)
             .foregroundStyle(Color(look.warning))
             .padding(.horizontal, 8)
