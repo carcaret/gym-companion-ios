@@ -168,7 +168,7 @@ public final class HistoryModel {
 
     public var detailTitle: String {
         guard let session else { return HistoryText.title }
-        return data.routines.name(of: session.routineID)
+        return RoutineText.shortName(data.routines.name(of: session.routineID))
     }
 
     /// La sesión abierta como en su fila, para la cabecera: el círculo del día y los récords.
