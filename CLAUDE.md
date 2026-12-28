@@ -72,7 +72,7 @@ Entitlements/                los de HealthKit de cada app; los firma el CI (no v
 WatchUITests/                las capturas del reloj
 project.yml                  XcodeGen (el .xcodeproj no se versiona)
 scripts/pwa_tests.py         cruza los tests de la PWA con los de la app (ver Tests)
-scripts/launch_image.py       la imagen de la pantalla de arranque, desde una captura de Rutinas del iPhone
+scripts/launch_image.py       la imagen de la pantalla de arranque, desde una captura de Entrenar en un iPhone Air
 docs/paridad.md              la tabla de los 829 tests de la PWA con su test nativo o el motivo (#15)
 docs/decisiones-ui.md        las decisiones de interfaz, con su porqué
 docs/pendiente-nas.md        lo que queda por comprobar desde el NAS o con el iPhone en la mano
@@ -103,7 +103,7 @@ En el NAS (segundos; la primera vez descarga la imagen): `Packages/GymCore/test.
 
 La imagen de Docker lleva la misma versión de Swift que el Xcode del runner `macos-26` (sale en el paso "Generar proyecto" del CI): si Xcode cambia de versión, cambiarla en `test.sh` y en el job `core-linux` de `build.yml`.
 
-En CI (`.github/workflows/build.yml`), en cada PR y en `master`, lo que toca a cada cambio, en paralelo y cada job en su máquina (el plan gratuito deja 5 macOS a la vez): `core-linux` (paquete en Linux), `pwa-tests` (cruce con la PWA), `app (1)`, `app (2)` y `app (3)` (los tests de UI del iPhone en tres partes: la 1 y la 2 corren las clases de `PART_1` y `PART_2`, y la 3 todas las demás, así una clase nueva nunca se queda fuera), `watch` (el reloj y, al final, el paquete en macOS) y `release-build` (la release, compilada a la vez que los tests). Un PR tarda unos 10–11 minutos; antes del PR #55 (2026-10-26) tardaba 25–38. Lo que lo hace posible, y no hay que romper:
+En CI (`.github/workflows/build.yml`), en cada PR y en `master`, lo que toca a cada cambio, en paralelo y cada job en su máquina (el plan gratuito deja 5 macOS a la vez): `core-linux` (paquete en Linux), `pwa-tests` (cruce con la PWA), `app (1)`, `app (2)` y `app (3)` (los tests de UI del iPhone en tres partes: la 1 y la 2 corren las clases de `PART_1` y `PART_2`, y la 3 todas las demás, así una clase nueva nunca se queda fuera), `watch` (el reloj y, al final, el paquete en macOS) y `release-build` (la release, compilada a la vez que los tests). Una PR a `master` tarda unos 25 minutos desde el rediseño (los tests de UI son casi el triple; tardaba 10–11). Lo que lo hace posible, y no hay que romper:
 
 - **Simulador migrado en caché** (`scripts/ci-simulator.sh`): un simulador nuevo pasa 5–10 minutos migrando en su primer arranque y frena la máquina entera. La primera vez se copia ya migrado (antes de instalar la app) a la caché de Actions, con el runtime y Xcode en la clave; los runs siguientes lo registran y arranca en un minuto, en segundo plano mientras se compila. Va después de restaurar la caché de la compilación, para no competir al descomprimir.
 - **Compilación incremental**: la carpeta de compilación en la caché (la de `master` es la que usan las PR; sin el índice ni los logs) y `scripts/restore-mtimes.sh`, que pone a cada fichero la fecha de su commit y a cada carpeta la de su fichero más reciente (un `.xcassets` es una carpeta: sin fecha, el catálogo se recompilaba en cada run). Los commits de merge cuentan con lo que cambian respecto a su primer padre (`--diff-merges=first-parent`): sin eso, lo cambiado al resolver un conflicto no se recompilaba. XcodeGen se descarga de su release (`scripts/ci-xcodegen.sh`), sin `brew`.

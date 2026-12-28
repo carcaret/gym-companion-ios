@@ -30,11 +30,11 @@ Falta lo que necesita el iPhone o el NAS:
 
 ### #8 Navegación
 
-- [ ] Ver en el iPhone las cuatro pestañas (Rutinas, Historial, Progreso, Gráficas) con el
+- [ ] Ver en el iPhone las tres pestañas (Entrenar, Historial, Progreso) con el
       indicador de sincronización arriba a la derecha; en sus ajustes (menú del indicador), la
       versión y la compilación.
 
-### #9 Hoy
+### #9 Entrenar
 
 - [ ] Entrenar de verdad con la app un día en el gimnasio: elegir rutina, ajustar pesos y reps con
       una mano, cambiar un ejercicio, terminar. Mirar sobre todo:
@@ -59,21 +59,21 @@ Falta lo que necesita el iPhone o el NAS:
       levanta (0,4 s, `HoldAndDragGesture`) y la vibración van bien, y si una llamada a mitad lo
       deja como estaba.
 
-### #11 Gráficas
+### #138 La ficha del ejercicio
 
-- [ ] En el iPhone: abrir la ficha de un ejercicio con mucha historia (#138). La gráfica se lee sin
+- [ ] En el iPhone: abrir la ficha de un ejercicio con mucha historia. La gráfica se lee sin
       desplazarla, tocar un punto enseña su sesión, cambiar de medida lo conserva y tocar una de las
       últimas sesiones la abre en el Historial.
 
 ### #12 Progreso
 
 - [ ] Con los datos reales: la sección de ejercicios dice cuántos hay estancados y la de grupos
-      pinta las barras con la franja de 32–80 series. «Ver en Gráficas» abre las gráficas del
-      ejercicio y se vuelve con la flecha.
+      pinta las barras con la franja de referencia. Tocar un ejercicio abre su ficha y se vuelve con
+      la flecha.
 
 ### #13 Catálogo
 
-- [ ] Renombrar un ejercicio y comprobar que el nombre nuevo sale en Rutinas y que llega a
+- [ ] Renombrar un ejercicio y comprobar que el nombre nuevo sale en Entrenar y que llega a
       `db.json` (y que la PWA lo enseña también).
 
 ### #14 Ajustes
@@ -81,7 +81,7 @@ Falta lo que necesita el iPhone o el NAS:
 - [ ] La ✓ con un token malo da "GitHub no acepta el token de acceso. Revisa el token, el repositorio y la rama."
 - [ ] Teclado (PR #32): escribir en un campo y tocar fuera lo cierra y vuelve la barra de
       pestañas; también desplazar la pantalla. Probarlo además en las
-      reps del entreno, el buscador de Gráficas y el editor del Catálogo.
+      reps del entreno, el buscador de Todos los ejercicios y el editor del Catálogo.
 
 ### #15 Paridad y paso definitivo
 
