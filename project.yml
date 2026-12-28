@@ -48,9 +48,9 @@ targets:
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # La pantalla de arranque es la de Rutinas sin datos: el título, la barra de pestañas y las
-        # tarjetas con bandas grises, para que al cargar solo aparezca el texto (decisión del usuario,
-        # 2026-11-11). La imagen sale de una captura del iPhone Air del usuario
+        # La pantalla de arranque es la de Entrenar sin datos: la cabecera, la barra de pestañas y bandas
+        # grises en el sitio del texto, para que al cargar solo aparezca lo que falta (decisión del
+        # usuario, 2026-11-11). La imagen sale de una captura en un iPhone Air, como el del usuario
         # (scripts/launch_image.py): iOS no la escala, y en otro iPhone no cuadraría.
         UILaunchScreen:
           UIColorName: LaunchBackground
