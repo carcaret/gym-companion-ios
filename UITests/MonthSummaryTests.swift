@@ -17,7 +17,7 @@ final class MonthSummaryTests: XCTestCase {
         let next = app.buttons[AccessibilityID.monthNext]
         XCTAssertEqual(previous.label, "Mes anterior")
         XCTAssertEqual(next.label, "Mes siguiente")
-        XCTAssertGreaterThanOrEqual(next.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(next.frame.width, minimumTouchTarget)
         XCTAssertLessThanOrEqual(previous.frame.maxX, next.frame.minX + 0.5, "Las dos flechas no se montan")
 
         previous.tap()
