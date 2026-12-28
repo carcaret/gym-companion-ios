@@ -16,14 +16,7 @@ struct CatalogScreen: View {
                 Section {
                     ForEach(section.rows) { row in
                         Button { model.edit(row.exerciseID) } label: {
-                            HStack(spacing: 10) {
-                                Text(row.name).foregroundStyle(Color(look.text)).multilineTextAlignment(.leading)
-                                Spacer()
-                                ForEach(row.secondaries, id: \.self) { secondary in
-                                    CatalogChip(text: secondary)
-                                }
-                            }
-                            .contentShape(.rect)
+                            CatalogRow(name: row.name, secondaries: row.secondaries)
                         }
                         .listRowBackground(Color(look.surface))
                     }
@@ -57,6 +50,39 @@ struct CatalogScreen: View {
     }
 }
 
+/// El nombre y sus grupos secundarios: en una línea o, si no caben (letra grande, nombre largo), debajo.
+private struct CatalogRow: View {
+    @Environment(\.look) private var look
+    let name: String
+    let secondaries: [String]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                title
+                Spacer(minLength: 0)
+                chips
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                chips
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    private var title: some View {
+        Text(name).foregroundStyle(Color(look.text)).multilineTextAlignment(.leading)
+    }
+
+    private var chips: some View {
+        HStack(spacing: 10) {
+            ForEach(secondaries, id: \.self) { CatalogChip(text: $0) }
+        }
+    }
+}
+
 /// Un grupo secundario (`.catalog-chip-ind`): una píldora, como las opciones sin elegir.
 private struct CatalogChip: View {
     @Environment(\.look) private var look
@@ -65,6 +91,7 @@ private struct CatalogChip: View {
     var body: some View {
         Text(text)
             .scaledFont(11, .semibold)
+            .lineLimit(1)
             .foregroundStyle(Color(look.accent))
             .padding(.horizontal, 9)
             .padding(.vertical, 3)
