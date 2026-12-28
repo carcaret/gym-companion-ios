@@ -36,13 +36,9 @@ final class KeyboardTests: XCTestCase {
     /// También en una pantalla que es una lista (el catálogo): tocar fuera del buscador lo cierra.
     @MainActor
     func testTocarFueraEnUnaLista() {
-        let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Progreso"].tap()
-        let catalog = app.buttons[AccessibilityID.catalogButton]
-        XCTAssertTrue(catalog.appears(timeout: 10))
-        catalog.tap()
+        let app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.catalog)
         // En una pantalla empujada iOS esconde el buscador: sale al tirar de la lista.
-        XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Ejercicios"].appears(timeout: 20))
         app.collectionViews.firstMatch.swipeDown()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.appears(timeout: 10))

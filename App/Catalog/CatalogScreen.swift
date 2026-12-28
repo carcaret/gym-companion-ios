@@ -5,8 +5,9 @@ import ViewModels
 
 /// La lista del catálogo (`AppRoute.catalog`) por grupos, con buscador, y el editor de cada ejercicio. Una `List` de
 /// iOS con sus filas y sus secciones (cada una con su número de ejercicios), con los colores de la
-/// app, como Gráficas y Ajustes; antes eran las filas tarjeta de la PWA (2026-10-27).
+/// app, como Ajustes; antes eran las filas tarjeta de la PWA (2026-10-27).
 struct CatalogScreen: View {
+    @Environment(\.look) private var look
     @Bindable var model: CatalogModel
 
     var body: some View {
@@ -16,7 +17,7 @@ struct CatalogScreen: View {
                     ForEach(section.rows) { row in
                         Button { model.edit(row.exerciseID) } label: {
                             HStack(spacing: 10) {
-                                Text(row.name).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                                Text(row.name).foregroundStyle(Color(look.text)).multilineTextAlignment(.leading)
                                 Spacer()
                                 ForEach(row.secondaries, id: \.self) { secondary in
                                     CatalogChip(text: secondary)
@@ -24,12 +25,12 @@ struct CatalogScreen: View {
                             }
                             .contentShape(.rect)
                         }
-                        .listRowBackground(Theme.surface)
+                        .listRowBackground(Color(look.surface))
                     }
                 } header: {
                     HStack(spacing: 6) {
                         Text(section.title)
-                        Text("\(section.rows.count)").foregroundStyle(Theme.textSecondary)
+                        Text("\(section.rows.count)").foregroundStyle(Color(look.secondaryText))
                     }
                 }
             }
@@ -56,18 +57,18 @@ struct CatalogScreen: View {
     }
 }
 
-/// Un grupo secundario (`.catalog-chip-ind`): píldora azul suave.
+/// Un grupo secundario (`.catalog-chip-ind`): una píldora, como las opciones sin elegir.
 private struct CatalogChip: View {
+    @Environment(\.look) private var look
     let text: String
 
     var body: some View {
         Text(text)
             .scaledFont(11, .semibold)
-            .foregroundStyle(Theme.accentLight)
+            .foregroundStyle(Color(look.accent))
             .padding(.horizontal, 9)
             .padding(.vertical, 3)
-            .background(Theme.accent.opacity(0.12), in: .capsule)
-            .overlay { Capsule().strokeBorder(Theme.accent.opacity(0.28)) }
+            .background(Color(look.surface2), in: .capsule)
     }
 }
 

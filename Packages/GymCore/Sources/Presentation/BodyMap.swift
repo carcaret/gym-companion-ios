@@ -84,6 +84,31 @@ public enum BodyMap {
         return level > 0 ? level : nil
     }
 
+    /// Si un grupo está en el dibujo: sin grupo, o con uno que no se puede elegir, no.
+    public static func draws(_ group: MuscleGroup?) -> Bool {
+        guard let group else { return false }
+        return BodySide.allCases.flatMap(muscles).contains { level(of: $0.group, in: [group: 1]) != nil }
+    }
+
+    /// La opacidad de un grupo según sus series por semana, en la escala de las barras (`scale`, lo que
+    /// llena una). Por debajo de la franja de referencia queda claramente más apagado que dentro; sin
+    /// trabajo, 0.
+    public static func level(perWeek sets: Double, scale: Double, reference: ClosedRange<Int>) -> Double {
+        guard sets > 0 else { return 0 }
+        let filled = min(sets / scale, 1)
+        return (sets < Double(reference.lowerBound) ? 0.25 : 0.6) + 0.4 * filled
+    }
+
+    /// Con cuánto color va cada grupo en el dibujo, en la misma escala que sus barras. `groups`, series de
+    /// `weeks` semanas.
+    public static func levels(of groups: [GroupSets], weeks: Double) -> [MuscleGroup: Double] {
+        let scale = GroupSets.scale(of: groups, weeks: weeks)
+        return groups.reduce(into: [:]) { levels, group in
+            guard let muscle = group.group else { return }
+            levels[muscle] = level(perWeek: group.totalPerWeek(weeks: weeks), scale: scale, reference: GroupSets.weeklyReferenceRange)
+        }
+    }
+
     private static let shoulders = Outline(drawing: "M21 42C28 41 33 47 32 57C28 57 25 54 23 51C22 48 21 45 21 42Z")
     /// El bíceps por delante y el tríceps por detrás.
     private static let upperArm = Outline(drawing: "M26 60C30 57 33 62 34 68C36 75 36 80 34 83C30 80 27 71 26 60Z")

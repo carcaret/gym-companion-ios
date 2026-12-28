@@ -103,6 +103,9 @@ metrics.test.js	computeSessionDeltaPct	prevMetric = 0 → devuelve null (evita d
 metrics.test.js	computeSessionDeltaPct	prevMetric negativo → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	cambio menor de 0.5% que redondea a 0 → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	redondeo correcto: 10.5% → 11	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
+e2e/estadisticas.spec.js	Estadísticas	tocar la cabecera despliega y pliega las reps	La fila ya no se despliega: abre la ficha del ejercicio, donde están sus últimas sesiones (rediseño, #137).
+e2e/estadisticas.spec.js	Estadísticas	el ejercicio sin recorrido no ofrece botón de Gráficas	Ya no hay botón: la fila de cualquier ejercicio abre su ficha, que enseña lo que haya (rediseño, #137).
+e2e/estadisticas.spec.js	Estadísticas	entrar a Gráficas desde la pestaña no muestra el botón de volver	Gráficas ya no es una pestaña (rediseño, #133).
 e2e/charts-full.spec.js	Graficas completo	cambiar rango de fechas actualiza lista de ejercicios	La ficha de un ejercicio sustituye a la pestaña Gráficas: enseña toda la historia, sin elegir fechas (decisión del usuario, 2026-12-27, #138).
 e2e/charts-full.spec.js	Graficas completo	rango sin datos muestra dropdown vacio	La ficha de un ejercicio sustituye a la pestaña Gráficas: enseña toda la historia, sin elegir fechas (decisión del usuario, 2026-12-27, #138).
 e2e/charts-full.spec.js	Graficas completo	buscador filtra ejercicios en el dropdown	Sin pestaña Gráficas no hay buscador de ejercicio en ella: su ficha se abre desde Entrenar, Progreso o Todos los ejercicios (decisión del usuario, 2026-12-27, #138).
@@ -148,3 +151,17 @@ e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	volver al selector y re-entrar resetea el estado (todas cerradas)	Ídem (#134): no hay tarjetas abiertas que recordar; que se vuelve al día que toca lo prueba «botón Volver desde DIA2 regresa al selector».
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	iniciar entreno funciona correctamente después de expandir cards	Ídem (#134): no hay tarjetas que expandir antes; empezar lo prueban «iniciar desde DIA2 crea entry…» y `TodayStartOrResumeTests`.
 e2e/routine-preview-accordion.spec.js	Rutina preview — cards expandibles (solo lectura)	el historial strip se muestra para ejercicios con historial	Ídem (#134): las últimas sesiones están en el entreno y en la ficha del ejercicio.
+charts.test.js	getExercisesInRange	devuelve ejercicios únicos dentro del rango de fechas	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	getExercisesInRange	excluye entries fuera del rango	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	getExercisesInRange	rango vacío (from > to) → array vacío	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	getExercisesInRange	ordena por nombre en español (locale es)	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	getExercisesInRange	history vacío devuelve array vacío	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	getExercisesInRange	no duplica ejercicios que aparecen en múltiples entries	Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138).
+charts.test.js	sortExercisesForDropdown	separa en inRoutine y others según routineExerciseIds	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	inRoutine y others están ordenados alfabéticamente en español	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	todos en rutina → others vacío	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	ninguno en rutina → inRoutine vacío	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	ejercicios vacíos → ambos grupos vacíos	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	acepta routineExerciseIds como Set	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	IDs en rutina pero sin datos en rango no aparecen en inRoutine	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).
+charts.test.js	sortExercisesForDropdown	ejercicio en rutina duplicado en routineExerciseIds solo aparece una vez	Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137).

@@ -99,12 +99,12 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `catalog.test.js` › updateExercise › GRUPOS cubre los siete grupos musculares en uso | — | La pierna se partió en cuádriceps, femoral y glúteo, y gemelos (decisión del usuario, 2026-11-02): lo comprueba «GRUPOS cubre los grupos musculares en uso, con la pierna partida». |
 | `catalog.test.js` › los secundarios editados alimentan Progreso › computeGroupSets usa los secundarios de la DB por encima del mapa | `ProgressTests.swift` |  |
 | `catalog.test.js` › los secundarios editados alimentan Progreso › secundarios vacíos en la DB anulan el mapa hardcodeado | `ProgressTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › devuelve ejercicios únicos dentro del rango de fechas | `ChartsTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › excluye entries fuera del rango | `ChartsTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › rango vacío (from > to) → array vacío | `ChartsTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › ordena por nombre en español (locale es) | `ChartsTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › history vacío devuelve array vacío | `ChartsTests.swift` |  |
-| `charts.test.js` › getExercisesInRange › no duplica ejercicios que aparecen en múltiples entries | `ChartsTests.swift` |  |
+| `charts.test.js` › getExercisesInRange › devuelve ejercicios únicos dentro del rango de fechas | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
+| `charts.test.js` › getExercisesInRange › excluye entries fuera del rango | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
+| `charts.test.js` › getExercisesInRange › rango vacío (from > to) → array vacío | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
+| `charts.test.js` › getExercisesInRange › ordena por nombre en español (locale es) | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
+| `charts.test.js` › getExercisesInRange › history vacío devuelve array vacío | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
+| `charts.test.js` › getExercisesInRange › no duplica ejercicios que aparecen en múltiples entries | — | Sin pestaña Gráficas no hay rango de fechas ni lista de ejercicios hechos en él (#138). |
 | `charts.test.js` › buildChartDatasets › devuelve e1rmDatasets y weightDatasets (sin datasets de volumen) | `ChartsTests.swift` |  |
 | `charts.test.js` › buildChartDatasets › e1RM usa la mejor serie (max, no promedio) | `ChartsTests.swift` |  |
 | `charts.test.js` › buildChartDatasets › e1RM con series uniformes coincide con la fórmula directa | `ChartsTests.swift` |  |
@@ -122,14 +122,14 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `charts.test.js` › buildChartDatasets › forward-fill: punto saltado copia el valor previo y se marca _skipped | `ChartsTests.swift` |  |
 | `charts.test.js` › buildChartDatasets › forward-fill: punto saltado al inicio del rango se omite (sin valor previo) | `ChartsTests.swift` |  |
 | `charts.test.js` › buildChartDatasets › forward-fill: e1RM y peso se mantienen de forma independiente | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › separa en inRoutine y others según routineExerciseIds | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › inRoutine y others están ordenados alfabéticamente en español | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › todos en rutina → others vacío | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › ninguno en rutina → inRoutine vacío | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › ejercicios vacíos → ambos grupos vacíos | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › acepta routineExerciseIds como Set | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › IDs en rutina pero sin datos en rango no aparecen en inRoutine | `ChartsTests.swift` |  |
-| `charts.test.js` › sortExercisesForDropdown › ejercicio en rutina duplicado en routineExerciseIds solo aparece una vez | `ChartsTests.swift` |  |
+| `charts.test.js` › sortExercisesForDropdown › separa en inRoutine y others según routineExerciseIds | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › inRoutine y others están ordenados alfabéticamente en español | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › todos en rutina → others vacío | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › ninguno en rutina → inRoutine vacío | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › ejercicios vacíos → ambos grupos vacíos | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › acepta routineExerciseIds como Set | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › IDs en rutina pero sin datos en rango no aparecen en inRoutine | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
+| `charts.test.js` › sortExercisesForDropdown › ejercicio en rutina duplicado en routineExerciseIds solo aparece una vez | — | Sin pestaña Gráficas no hay desplegable de ejercicios (#138): los filtros de Todos los ejercicios son otra regla (#137). |
 | `constants.test.js` › constants › DAY_LABELS tiene etiquetas Full Body | `RoutineTests.swift` |  |
 | `constants.test.js` › constants › ROUTINE_KEYS contiene las 3 rutinas | `RoutineTests.swift` |  |
 | `constants.test.js` › constants › las claves de localStorage están definidas | — | No hay localStorage: dónde se guardan los datos y la configuración es del adaptador de persistencia (#6) y de Ajustes (#14). |
@@ -573,14 +573,14 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/estadisticas.spec.js` › Estadísticas › la tarjeta arranca plegada y solo muestra los estancados | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera de la tarjeta despliega y pliega el resto | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada fila trae nombre y frase; las reps van colapsadas | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera despliega y pliega las reps | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › tocar la cabecera despliega y pliega las reps | — | La fila ya no se despliega: abre la ficha del ejercicio, donde están sus últimas sesiones (rediseño, #137). |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada fila lleva su clase de color según el estado | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › el estancado va primero y el ejercicio sin recorrido al final | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › un ejercicio sin peso no muestra columna de kg | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › el ejercicio sin recorrido no ofrece botón de Gráficas | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › el ejercicio sin recorrido no ofrece botón de Gráficas | — | Ya no hay botón: la fila de cualquier ejercicio abre su ficha, que enseña lo que haya (rediseño, #137). |
 | `e2e/estadisticas.spec.js` › Estadísticas › el botón de dentro abre Gráficas con el ejercicio ya seleccionado | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › volver devuelve a Estadísticas | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › entrar a Gráficas desde la pestaña no muestra el botón de volver | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › entrar a Gráficas desde la pestaña no muestra el botón de volver | — | Gráficas ya no es una pestaña (rediseño, #133). |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada grupo pinta la franja de referencia con sus dos límites | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › tocar un grupo despliega y pliega sus ejercicios | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › las cinco pestañas caben sin solaparse | — | La barra de pestañas es la nativa de iOS (`TabView`): el sistema la reparte. Las cinco pestañas las prueba `ScreenshotTests.testPestanas`. |
@@ -858,4 +858,4 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 680 portados, 149 no aplican, 0 sin portar, de 829.
+**Total:** 663 portados, 166 no aplican, 0 sin portar, de 829.

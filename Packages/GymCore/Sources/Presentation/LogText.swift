@@ -12,6 +12,12 @@ public enum LogText {
         return parts.joined(separator: " · ")
     }
 
+    /// "60 kilos, 10, 10, 8": lo mismo que `summary`, para VoiceOver.
+    public static func spoken(_ log: ExerciseLog) -> String {
+        let weight = log.weight > 0 ? [log.weight == 1 ? "1 kilo" : "\(kilograms(log.weight)) kilos"] : []
+        return (weight + log.seriesReps.map { $0.map(String.init) ?? "sin completar" }).joined(separator: ", ")
+    }
+
     /// La serie sin rellenar.
     public static let emptyRep = "—"
 

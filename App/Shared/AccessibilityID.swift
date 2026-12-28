@@ -52,8 +52,7 @@ enum AccessibilityID {
     static let sessionDone = "session-done"
     static let sessionCancel = "session-cancel"
 
-    // Gráficas, Progreso y catálogo
-    static let chartExercise = "chart-exercise"
+    // Progreso y catálogo
     static let statsExercises = "stats-exercises"
     static func statsRow(_ exercise: String) -> String { "stats-row-\(exercise)" }
     static let statsGroupPrefix = "stats-group-"

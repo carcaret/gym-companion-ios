@@ -43,12 +43,6 @@ public struct ChartSeries: Hashable, Sendable {
     }
 }
 
-/// Ejercicios separados entre los que están en alguna rutina y el resto, cada lista por nombre.
-public struct RoutineSplit: Hashable, Sendable {
-    public let inRoutine: [ExerciseID]
-    public let others: [ExerciseID]
-}
-
 extension Collection where Element == Session {
     /// Series de 1RM estimado (redondeado a 0,1 kg), de peso y de reps totales de cada ejercicio entre
     /// `from` y `to` (sin ellos, toda la historia). Una sesión saltada repite el último valor (si aún no
@@ -84,23 +78,5 @@ extension Collection where Element == Session {
             }
         }
         return points
-    }
-}
-
-extension TrainingData {
-    /// Ejercicios hechos entre `from` y `to`, sin repetir y por nombre.
-    public func exercisesTrained(from: LocalDate, to: LocalDate) -> [ExerciseID] {
-        let ids = Set(history.filter { $0.date >= from && $0.date <= to }.flatMap(\.logs).map(\.exerciseID))
-        return catalog.sortedByName(ids)
-    }
-}
-
-extension Catalog {
-    /// Separa `exercises` entre los que están en `routineExerciseIDs` y el resto, cada lista por
-    /// nombre (el desplegable de Gráficas).
-    public func splitByRoutine(_ exercises: [ExerciseID], routineExerciseIDs: some Sequence<ExerciseID>) -> RoutineSplit {
-        let inRoutines = Set(routineExerciseIDs)
-        return RoutineSplit(inRoutine: sortedByName(exercises.filter(inRoutines.contains)),
-                            others: sortedByName(exercises.filter { !inRoutines.contains($0) }))
     }
 }

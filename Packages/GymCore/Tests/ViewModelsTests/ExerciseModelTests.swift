@@ -180,26 +180,3 @@ struct ExerciseModelTests {
         #expect(opened == [SyncFixtures.day("2024-01-08")])
     }
 }
-
-@MainActor
-@Suite("Todos los ejercicios")
-struct AllExercisesModelTests {
-    @Test("los que tienen historial, por nombre, con el color de su primera rutina")
-    func rows() async {
-        let base = await AppHarness.start(local: PWATestDB.data)
-        let rows = AllExercisesModel(app: base.app).rows
-        #expect(rows.map(\.name) == ["Curl Bíceps", "Press Banca", "Sentadilla"])
-        #expect(rows.map(\.day) == [.day1, .day1, .day2])
-        #expect(rows.first?.group == .biceps)
-    }
-
-    @Test("uno que ya no está en ninguna rutina también sale, sin color")
-    func former() async {
-        var data = PWATestDB.data
-        data.routines.removeAll { $0.id == "DIA1" }
-        let base = await AppHarness.start(local: data)
-        let curl = AllExercisesModel(app: base.app).rows.first { $0.exerciseID == "curl_biceps" }
-        #expect(curl != nil)
-        #expect(curl?.day == nil)
-    }
-}
