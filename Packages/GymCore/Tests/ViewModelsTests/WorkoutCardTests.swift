@@ -235,15 +235,15 @@ struct HistoryCardEditingTests {
     func series() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let before = history.model.cards[0].cells.map(\.value)
+        let before = history.model.editorCards[0].cells.map(\.value)
         history.model.duplicateSeries(0, at: 0)
-        #expect(history.model.cards[0].cells.map(\.value) == [before[0]] + before)
-        #expect(history.model.cards[0].selected == .reps(series: 1))
+        #expect(history.model.editorCards[0].cells.map(\.value) == [before[0]] + before)
+        #expect(history.model.editorCards[0].selected == .reps(series: 1))
         history.model.removeSeries(1, at: 0)
-        #expect(history.model.cards[0].cells.map(\.value) == before)
+        #expect(history.model.editorCards[0].cells.map(\.value) == before)
         #expect(!history.model.hasChanges)
         history.model.adjust(.reps(series: 0), direction: 1, at: 0)
-        #expect(history.model.cards[0].cells[0].value == before[0].map { $0 + 1 })
+        #expect(history.model.editorCards[0].cells[0].value == before[0].map { $0 + 1 })
         #expect(history.model.hasChanges)
     }
 

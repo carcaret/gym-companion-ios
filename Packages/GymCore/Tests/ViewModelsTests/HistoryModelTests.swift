@@ -39,7 +39,7 @@ struct HistoryFullTests {
         #expect(history.model.cards[0].isOpen)
         #expect(!history.model.cards[0].isEditable)
         history.model.startEditing()
-        #expect(history.model.cards[0].isEditable)
+        #expect(history.model.editorCards[0].isEditable)
     }
 
     @Test("segundo tap en card colapsa el body")
@@ -57,7 +57,7 @@ struct HistoryFullTests {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
         #expect(!history.model.hasChanges)
-        #expect(!history.model.cards[0].isDirty)
+        #expect(!history.model.editorCards[0].isDirty)
     }
 
     // Cambiado con la aprobación del usuario (2026-10-27, modo «Editar»): como el anterior.
@@ -67,7 +67,7 @@ struct HistoryFullTests {
         history.openFirstAndEdit()
         history.model.set(.weight, text: "75", at: 0)
         #expect(history.model.hasChanges)
-        #expect(history.model.cards[0].isDirty)
+        #expect(history.model.editorCards[0].isDirty)
     }
 
     // Cambiado con la aprobación del usuario (2026-10-27, modo «Editar»): «OK» guarda y vuelve
@@ -92,7 +92,7 @@ struct HistoryFullTests {
         history.model.set(.weight, text: "999", at: 0)
         history.model.toggleCard(0)
         history.model.toggleCard(0)
-        #expect(history.model.cards[0].weight == 999)
+        #expect(history.model.editorCards[0].weight == 999)
         #expect(history.model.hasChanges)
     }
 
@@ -103,7 +103,7 @@ struct HistoryFullTests {
     func discardOnBack() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let original = history.model.cards[0].weight
+        let original = history.model.editorCards[0].weight
         history.model.set(.weight, text: "999", at: 0)
         history.model.requestClose()
         #expect(history.model.isDiscardPromptPresented)
@@ -176,9 +176,9 @@ struct HistoryFullTests {
     func liveSubtitle() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let before = history.model.cards[0].subtitle
+        let before = history.model.editorCards[0].subtitle
         history.model.set(.weight, text: "123", at: 0)
-        let after = history.model.cards[0].subtitle
+        let after = history.model.editorCards[0].subtitle
         #expect(after.contains("123"))
         #expect(after != before)
     }
@@ -187,18 +187,18 @@ struct HistoryFullTests {
     func plusWeight() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let initial = history.model.cards[0].weight
+        let initial = history.model.editorCards[0].weight
         history.model.adjust(.weight, direction: 1, at: 0)
-        #expect(history.model.cards[0].weight == initial + 5)
+        #expect(history.model.editorCards[0].weight == initial + 5)
     }
 
     @Test("boton - de peso actualiza el input de peso")
     func minusWeight() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let initial = history.model.cards[0].weight
+        let initial = history.model.editorCards[0].weight
         history.model.adjust(.weight, direction: -1, at: 0)
-        #expect(history.model.cards[0].weight == max(0, initial - 5))
+        #expect(history.model.editorCards[0].weight == max(0, initial - 5))
     }
 
     // Duplicando la última (decisión del usuario, 2026-12-27).
@@ -206,9 +206,9 @@ struct HistoryFullTests {
     func plusSeries() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let initial = history.model.cards[0].series
+        let initial = history.model.editorCards[0].series
         history.model.duplicateSeries(initial - 1, at: 0)
-        #expect(history.model.cards[0].series == initial + 1)
+        #expect(history.model.editorCards[0].series == initial + 1)
     }
 
     // Con el − / +, que sustituye a los chips (decisión del usuario, 2026-12-27).
@@ -217,9 +217,9 @@ struct HistoryFullTests {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
         history.model.focusSeries(0, at: 0)
-        let reps = try #require(history.model.cards[0].cells[0].value)
-        history.model.adjust(history.model.cards[0].selected, direction: -1, at: 0)
-        #expect(history.model.cards[0].cells[0].text == "\(reps - 1)")
+        let reps = try #require(history.model.editorCards[0].cells[0].value)
+        history.model.adjust(history.model.editorCards[0].selected, direction: -1, at: 0)
+        #expect(history.model.editorCards[0].cells[0].text == "\(reps - 1)")
         #expect(history.model.hasChanges)
     }
 }
@@ -433,7 +433,7 @@ struct HistoryValidationTests {
     func saveCloses() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        history.model.set(.weight, text: "\(Int(history.model.cards[0].weight) + 5)", at: 0)
+        history.model.set(.weight, text: "\(Int(history.model.editorCards[0].weight) + 5)", at: 0)
         await history.model.finishEditing()
         #expect(!history.model.isEditing)
         #expect(history.app.notice == nil)
@@ -448,7 +448,7 @@ struct HistoryValidationTests {
         history.model.toggleCard(0)
         #expect(history.model.cards[0].cells[0].value == nil)
         history.model.startEditing()
-        #expect(history.model.cards[0].cells[0].text == "10")
+        #expect(history.model.editorCards[0].cells[0].text == "10")
     }
 
     // Cambiado con la aprobación del usuario (2026-10-27, modo «Editar»): «Cancelar» en vez de
@@ -459,12 +459,12 @@ struct HistoryValidationTests {
         history.model.open(history.model.rows.last!.date)
         history.model.toggleCard(0)
         history.model.startEditing()
-        #expect(history.model.cards[0].cells[0].text == "10")
+        #expect(history.model.editorCards[0].cells[0].text == "10")
         history.model.requestClose()
         // Rellenar no cuenta como cambio: sale sin preguntar.
         #expect(!history.model.isDiscardPromptPresented)
         history.model.startEditing()
-        #expect(history.model.cards[0].cells[0].text == "10")
+        #expect(history.model.editorCards[0].cells[0].text == "10")
     }
 
     // Cambiado con la aprobación del usuario (2026-10-27, modo «Editar»): «OK».
@@ -483,7 +483,7 @@ struct HistoryValidationTests {
     func notPersisted() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let original = history.model.cards[0].weight
+        let original = history.model.editorCards[0].weight
         history.model.set(.weight, text: "999", at: 0)
         history.model.requestClose()
         #expect(history.model.isDiscardPromptPresented)
@@ -523,6 +523,34 @@ struct HistoryEditingTests {
         #expect(!history.model.isDiscardPromptPresented)
     }
 
+    @Test("mientras se edita, el detalle de debajo sigue como estaba")
+    func detailUntouched() async {
+        let history = await HistoryHarness.make()
+        history.openFirstAndExpand()
+        let detail = history.model.cards
+        history.model.startEditing()
+        #expect(history.model.cards == detail)
+        history.model.set(.weight, text: "88", at: 0)
+        #expect(history.model.cards == detail)
+        #expect(history.model.editorCards[0].weight == 88)
+    }
+
+    @Test("al cerrarla, la hoja se queda como estaba mientras baja; la siguiente vez, lo guardado")
+    func editorWhileClosing() async {
+        let history = await HistoryHarness.make()
+        history.openFirstAndEdit()
+        let saved = history.model.cards[0].weight
+        history.model.set(.weight, text: "88", at: 0)
+        history.model.focusSeries(1, at: 0)
+        let editor = history.model.editorCards
+        history.model.requestClose()
+        history.model.discardChanges()
+        #expect(!history.model.isEditing)
+        #expect(history.model.editorCards == editor)
+        history.model.startEditing()
+        #expect(history.model.editorCards[0].weight == saved)
+    }
+
     @Test("seguir editando conserva lo cambiado")
     func keepEditing() async {
         let history = await HistoryHarness.make()
@@ -532,7 +560,7 @@ struct HistoryEditingTests {
         history.model.keepEditing()
         #expect(history.model.isEditing)
         #expect(!history.model.isDiscardPromptPresented)
-        #expect(history.model.cards[0].weight == 88)
+        #expect(history.model.editorCards[0].weight == 88)
     }
 
     @Test("lo tecleado sin salir del campo cuenta al cancelar y al aceptar")

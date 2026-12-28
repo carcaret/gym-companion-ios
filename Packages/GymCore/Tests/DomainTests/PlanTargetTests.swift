@@ -51,6 +51,31 @@ struct PlanTargetTests {
         #expect(history.planSession(for: "press_banca", today: today)?.date == "2026-12-07")
     }
 
+    @Test("si después se fue a por más reps con ese peso, falta para ese objetivo, y el entreno arranca con él")
+    func raisedTarget() {
+        let history = [
+            done("2026-12-02", makeLog(weight: 5, expected: 9, actual: [9, 9, 9, 9])),
+            done("2026-12-09", makeLog(weight: 5, expected: 10, actual: [10, 9, 8, 8])),
+        ]
+        #expect(history.planSession(for: "press_banca", today: today)?.date == "2026-12-02")
+        #expect(history.repsToTarget(for: "press_banca", today: today) == 4)
+        let seed = history.bestRecentSeed(for: "press_banca", today: today)
+        #expect(seed.targetReps == 10)
+        #expect(seed.actualReps == [9, 9, 9, 9])
+    }
+
+    @Test("un objetivo de después no cuenta si es menor, con otro peso o de una sesión saltada")
+    func unrelatedTarget() {
+        let best = done("2026-12-02", makeLog(weight: 60, expected: 9, actual: [9, 9, 9]))
+        for later in [
+            makeLog(weight: 60, expected: 8, actual: [8, 8, 8]),
+            makeLog(weight: 55, expected: 12, actual: [12, 10, 10]),
+            makeLog(weight: 60, expected: 12, actual: [12, 12, 12], skipped: true),
+        ] {
+            #expect([best, done("2026-12-09", later)].repsToTarget(for: "press_banca", today: today) == 0)
+        }
+    }
+
     @Test("un ejercicio sin sesiones recientes, la última que se hizo: de ella sale también el plan")
     func dormant() {
         let history = [

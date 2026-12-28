@@ -9,7 +9,7 @@ struct SessionEditor: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) { SessionCards(model: model) }
+            VStack(spacing: 12) { SessionCards(model: model, cards: model.editorCards) }
                 .padding()
         }
         .keyboardDismissal()

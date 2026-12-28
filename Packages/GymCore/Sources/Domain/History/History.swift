@@ -156,16 +156,30 @@ extension Collection where Element == Session {
         return nil
     }
 
-    /// Las reps que faltaron para el objetivo en la sesión de la que sale el plan de `today` (0: toca
-    /// subir); `nil` si nunca se hizo o esa sesión no lo dice (`ExerciseLog.repsToTarget`).
-    public func repsToTarget(for exercise: ExerciseID, today: LocalDate) -> Int? {
-        planSession(for: exercise, today: today)?.log.repsToTarget
+    /// Lo hecho en la sesión de la que sale el plan (`planSession`), con el objetivo al día: si después
+    /// se ha ido a por más reps con ese mismo peso, el de la última vez. Con 9·9·9·9 y luego
+    /// 10·9·8·8 al mismo peso, toca llegar a 10 en todas, no subir (decisión del usuario, 2026-12-28).
+    func planLog(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> ExerciseLog? {
+        guard let plan = planSession(for: exercise, today: today, weeks: weeks) else { return nil }
+        var log = plan.log
+        if let today {
+            let latest = recentSessions(for: exercise, anchor: today, weeks: weeks, excluding: today)
+                .last { $0.date > plan.date && $0.log.isDone && $0.log.weight == log.weight }
+            log.targetReps = Swift.max(log.targetReps, latest?.log.targetReps ?? 0)
+        }
+        return log
     }
 
-    /// Con qué valores arranca un ejercicio al planificar la sesión de `today`: los de `planSession`
-    /// y, si nunca se hizo, `LogSeed.defaults`.
+    /// Las reps que faltan para el objetivo desde la sesión de la que sale el plan de `today` (0: toca
+    /// subir); `nil` si nunca se hizo o esa sesión no lo dice (`planLog`, `ExerciseLog.repsToTarget`).
+    public func repsToTarget(for exercise: ExerciseID, today: LocalDate) -> Int? {
+        planLog(for: exercise, today: today)?.repsToTarget
+    }
+
+    /// Con qué valores arranca un ejercicio al planificar la sesión de `today`: los de `planLog` y, si
+    /// nunca se hizo, `LogSeed.defaults`.
     public func bestRecentSeed(for exercise: ExerciseID, today: LocalDate? = nil, weeks: Int = RecentWindow.weeks) -> LogSeed {
-        planSession(for: exercise, today: today, weeks: weeks).map { LogSeed($0.log) } ?? .defaults
+        planLog(for: exercise, today: today, weeks: weeks).map { LogSeed($0) } ?? .defaults
     }
 
     /// La última sesión terminada de cada ejercicio en la que se hizo (sin saltarlo), en una sola
