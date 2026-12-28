@@ -3,7 +3,7 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// Una sesión abierta fuera del Historial (`AppRoute.session`), con su propio modelo.
+/// Una sesión abierta (`AppRoute.session`), con su propio modelo.
 struct SessionScreen: View {
     @State private var model: HistoryModel
     let sync: SyncModel

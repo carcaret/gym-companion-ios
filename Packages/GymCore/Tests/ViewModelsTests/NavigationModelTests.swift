@@ -116,4 +116,43 @@ struct NavigationModelTests {
         #expect(model.path(of: tab).isEmpty)
         #expect(model.reselection == nil)
     }
+
+    // MARK: - El entreno en curso
+
+    @Test("el entreno se abre justo encima de Entrenar, aunque se estuviera mirando otra cosa, y una sola vez")
+    func showWorkout() {
+        let model = NavigationModel()
+        model.open(.exercise("press", from: "DIA1"))
+        model.select(.progress)
+        model.showWorkout(true)
+        model.showWorkout(true)
+        #expect(model.path(of: .routines) == [.workout])
+        #expect(model.selectedTab == .progress)
+    }
+
+    @Test("la ficha se abre encima del entreno, y volver de ella no sale de él")
+    func exerciseOnTopOfTheWorkout() {
+        let model = NavigationModel()
+        model.showWorkout(true)
+        model.open(.exercise("press", from: "DIA1"))
+        #expect(model.isWorkoutOpen)
+        model.showWorkout(true)
+        #expect(model.path(of: .routines) == [.workout, .exercise("press", from: "DIA1")])
+        model.setPath([.workout], of: .routines)
+        #expect(model.isWorkoutOpen)
+        model.setPath([], of: .routines)
+        #expect(!model.isWorkoutOpen)
+    }
+
+    @Test("al terminar se vuelve a Entrenar, también con una ficha encima; sin entreno no toca la pila")
+    func hideWorkout() {
+        let model = NavigationModel()
+        model.showWorkout(true)
+        model.open(.exercise("press", from: "DIA1"))
+        model.showWorkout(false)
+        #expect(model.path(of: .routines).isEmpty)
+        model.open(.exercise("curl", from: nil))
+        model.showWorkout(false)
+        #expect(model.path(of: .routines) == [.exercise("curl", from: nil)])
+    }
 }

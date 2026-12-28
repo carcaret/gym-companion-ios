@@ -8,6 +8,7 @@ import ViewModels
 struct TrainingCalendarCard: View {
     @Environment(\.look) private var look
     let model: HistoryModel
+    let open: (LocalDate) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,7 +19,7 @@ struct TrainingCalendarCard: View {
             navigation
             // Sin animar: la fila de una `List` no anima bien su cambio de alto (2026-10-27).
             switch model.calendarSpan {
-            case .month: MonthCalendar(weeks: model.calendarWeeks, open: { model.open($0) })
+            case .month: MonthCalendar(weeks: model.calendarWeeks, open: open)
             case .year: YearCalendar(weeks: model.calendarWeeks, months: model.yearMonths, show: { model.showMonth($0) })
             }
             CalendarLegend(items: model.legend)
