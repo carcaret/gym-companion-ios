@@ -8,6 +8,8 @@ public enum AppRoute: Hashable, Sendable {
     case exercise(ExerciseID, from: RoutineID?)
     case allExercises
     case catalog
+    /// Una sesión del Historial, abierta desde la ficha de un ejercicio: se vuelve a la ficha.
+    case session(LocalDate)
     /// El resumen de un mes.
     case month(YearMonth)
 }

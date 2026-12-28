@@ -18,6 +18,8 @@ public final class SyncModel {
     public var isConflictPresented = false
     /// La hoja de los ajustes de sincronización (`SettingsModel`), que se abre desde el indicador.
     public var isSettingsPresented = false
+    /// Se está editando una sesión: su hoja tapa la raíz y enseña ella los avisos y el conflicto.
+    public var isSessionEditorPresented = false
 
     /// Lo que ofrece el menú del indicador, según el estado.
     public enum MenuAction: Hashable, Sendable {

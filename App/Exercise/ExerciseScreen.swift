@@ -4,8 +4,8 @@ import SwiftUI
 import ViewModels
 
 /// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, la gráfica de toda su historia en la
-/// medida elegida, su mejor marca y sus últimas sesiones, que se abren en el Historial. Solo pinta
-/// `ExerciseModel`.
+/// medida elegida, su mejor marca y sus últimas sesiones, que se abren encima (`AppRoute.session`). Solo
+/// pinta `ExerciseModel`.
 struct ExerciseScreen: View {
     @Environment(\.look) private var look
     @State private var model: ExerciseModel
@@ -88,7 +88,7 @@ struct ExerciseScreen: View {
                 .padding(.bottom, 4)
             ForEach(sessions) { session in
                 if session.id != sessions.first?.id { Rectangle().fill(Color(look.line)).frame(height: 1) }
-                Button { model.openSession(session.date) } label: { ExerciseSessionRow(session: session, day: model.day) }
+                NavigationLink(value: AppRoute.session(session.date)) { ExerciseSessionRow(session: session, day: model.day) }
                     .buttonStyle(DimmedButtonStyle())
                     .accessibilityLabel(session.spoken)
                     .accessibilityHint(ExerciseText.openSessionHint)

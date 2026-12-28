@@ -22,16 +22,6 @@ struct HistoryScreen: View {
                 // Su propia vista, que lee el modelo: construida aquí, el cambio le llegaba sin la
                 // animación y las tarjetas se abrían de golpe (vídeo del CI, 2026-10-27).
                 SessionDetail(model: model, sync: sync)
-                    .syncToolbar {
-                        Button(HistoryText.edit) { model.startEditing() }
-                            .accessibilityIdentifier(AccessibilityID.sessionEdit)
-                    }
-                    // Se lee en su cabecera, con el día; aquí, para VoiceOver.
-                    .navigationTitle(model.detailTitle)
-                    .toolbar(removing: .title)
-                    // Aquí también: abierto sin haber pasado por la lista (desde la ficha de un ejercicio), no
-                    // lo hereda de ella y salía el título grande encima.
-                    .navigationBarTitleDisplayMode(.inline)
                     .screenBackground()
             }
     }
