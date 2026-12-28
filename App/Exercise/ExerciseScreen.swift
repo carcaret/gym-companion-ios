@@ -3,9 +3,9 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, la gráfica de toda su historia en la
-/// medida elegida, su mejor marca y sus últimas sesiones, que se abren encima (`AppRoute.session`). Solo
-/// pinta `ExerciseModel`.
+/// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, las barras de las últimas sesiones
+/// o la gráfica de toda su historia en una medida, su mejor marca y sus últimas sesiones, que se abren
+/// encima (`AppRoute.session`). Solo pinta `ExerciseModel`.
 struct ExerciseScreen: View {
     @Environment(\.look) private var look
     @State private var model: ExerciseModel
@@ -23,7 +23,8 @@ struct ExerciseScreen: View {
                     ContentUnavailableView(ExerciseText.emptyTitle, systemImage: "chart.xyaxis.line",
                                            description: Text(ExerciseText.emptyMessage))
                 } else {
-                    evolution
+                    tabPicker
+                    tabContent.padding(.horizontal, 16)
                     VStack(alignment: .leading, spacing: 14) {
                         FigureTiles(figures: model.figures)
                         if let lookBack = model.lookBack {
@@ -45,36 +46,42 @@ struct ExerciseScreen: View {
             .frame(height: 110)
     }
 
-    // MARK: - La gráfica
+    // MARK: - Las barras y la gráfica
 
-    @ViewBuilder private var evolution: some View {
-        if let chart = model.chart, let label = model.chartLabel {
-            // Sin nada que elegir (un ejercicio sin peso), el único botón dice qué es la gráfica.
-            measurePicker(selected: chart.measure)
+    @ViewBuilder private var tabContent: some View {
+        if let recent = model.recent {
+            RecentCard(recent: recent, day: model.day) { model.selectBar($0) }
+        } else if let chart = model.chart, let label = model.chartLabel {
             ProgressChart(chart: chart, day: model.day, label: label, selected: model.selectedPoint) { model.tap(near: $0) }
                 .expiringBubble($model.selection)
                 // Al cambiar de medida, el punto elegido sigue y el bocadillo dura otra vez lo suyo.
                 .id(chart.measure)
                 .card()
-                .padding(.horizontal, 16)
         }
     }
 
-    private func measurePicker(selected: ExerciseMeasure) -> some View {
+    private var tabPicker: some View {
         // Con letra grande no caben a lo ancho.
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
-                ForEach(model.measures, id: \.self) { measure in
-                    Button { model.choose(measure) } label: { Text(ExerciseText.measure(measure)) }
-                        .buttonStyle(.dayPill(.small(isProminent: measure == selected), model.day))
-                        .accessibilityLabel(ExerciseText.spokenMeasure(measure))
-                        .accessibilityAddTraits(measure == selected ? .isSelected : [])
-                        .accessibilityIdentifier(AccessibilityID.exerciseMeasure(measure.rawValue))
+                ForEach(model.tabs, id: \.self) { tab in
+                    Button { model.choose(tab) } label: { Text(ExerciseText.tab(tab)) }
+                        .buttonStyle(.dayPill(.small(isProminent: tab == model.tab), model.day))
+                        .accessibilityLabel(ExerciseText.spokenTab(tab))
+                        .accessibilityAddTraits(tab == model.tab ? .isSelected : [])
+                        .accessibilityIdentifier(identifier(tab))
                 }
             }
             .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func identifier(_ tab: ExerciseTab) -> String {
+        switch tab {
+        case .recent: AccessibilityID.exerciseRecent
+        case .measure(let measure): AccessibilityID.exerciseMeasure(measure.rawValue)
+        }
     }
 
     // MARK: - Las sesiones

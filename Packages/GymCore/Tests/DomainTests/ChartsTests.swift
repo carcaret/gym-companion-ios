@@ -156,6 +156,15 @@ struct ExerciseEvolutionTests {
         #expect(evolution == [.totalReps: [ChartPoint(date: "2026-03-01", value: 18)]])
     }
 
+    @Test("con peso no se ofrecen las reps totales; sin él, son lo único")
+    func offered() {
+        let weighted = [entry("2026-03-01", chartLog(weight: 60, actual: [10, 9, 8]))].evolution(of: "press_banca")
+        #expect(ExerciseMeasure.offered(in: weighted) == [.weight, .e1RM])
+        let bodyweight = [entry("2026-03-01", chartLog(weight: 0, actual: [10, 8]))].evolution(of: "press_banca")
+        #expect(ExerciseMeasure.offered(in: bodyweight) == [.totalReps])
+        #expect(ExerciseMeasure.offered(in: [:]).isEmpty)
+    }
+
     @Test("sin sesiones no hay ninguna medida")
     func never() {
         #expect([entry("2026-03-01", chartLog("sentadilla"))].evolution(of: "press_banca").isEmpty)

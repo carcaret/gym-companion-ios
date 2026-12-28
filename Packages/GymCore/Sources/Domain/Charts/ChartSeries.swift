@@ -25,6 +25,12 @@ public enum ExerciseMeasure: String, Hashable, Sendable, CaseIterable {
     case totalReps
     /// El 1RM estimado.
     case e1RM
+
+    /// Las que se ofrecen de una historia (`evolution`), en su orden. Las reps totales, solo sin peso: con
+    /// él bajan justo al subirlo y parece que se empeora (decisión del usuario, 2026-12-28).
+    public static func offered(in evolution: [ExerciseMeasure: [ChartPoint]]) -> [ExerciseMeasure] {
+        allCases.filter { evolution[$0] != nil && ($0 != .totalReps || evolution[.weight] == nil) }
+    }
 }
 
 /// Las series de cada ejercicio (1RM estimado, peso y reps totales), solo las que tienen algún punto.

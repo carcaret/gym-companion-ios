@@ -6,6 +6,7 @@ extension ExerciseDemoScreen: DemoScreen {
         switch self {
         case .exercise: root.navigation.open(.exercise("press_banca", from: "DIA1"))
         case .former: root.navigation.open(.exercise("press_militar", from: nil))
+        case .short: root.navigation.open(.exercise("jalon_al_pecho", from: "DIA1"))
         case .single: root.navigation.open(.exercise("dominadas", from: "DIA2"))
         case .long:
             await root.addTwoYearsOfSquats()

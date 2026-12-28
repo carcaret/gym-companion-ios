@@ -4,8 +4,9 @@ import Observation
 import Presentation
 
 /// La ficha de un ejercicio, que se abre desde Entrenar, Progreso y Todos los ejercicios
-/// (`AppRoute.exercise`): la gráfica de toda su historia en la medida elegida, su mejor marca y sus
-/// últimas sesiones. Cuentan los entrenos terminados, sin los que se saltó.
+/// (`AppRoute.exercise`): las barras de las últimas sesiones o la gráfica de toda su historia en una
+/// medida (`ExerciseTab`), su mejor marca y sus últimas sesiones. Cuentan los entrenos terminados, sin los
+/// que se saltó. «Últimas», en `ExerciseModel+Recent.swift`.
 @MainActor
 @Observable
 public final class ExerciseModel {
@@ -38,11 +39,13 @@ public final class ExerciseModel {
     public let exercise: ExerciseID
     /// La rutina desde la que se abre, si se abre desde una.
     private let routine: RoutineID?
-    private var chosenMeasure = ExerciseMeasure.weight
+    private var chosenTab = ExerciseTab.recent
+    /// La sesión de «Últimas» que se ha tocado; `nil`, la del plan.
+    var chosenSession: LocalDate?
     /// La sesión del punto elegido. Es de la ficha y no de la gráfica: cambiar de medida la conserva.
     public var selection = TapSelection<LocalDate>()
     private let app: AppModel
-    private let clock: any Clock
+    let clock: any Clock
 
     public init(exercise: ExerciseID, from routine: RoutineID?, app: AppModel, clock: any Clock) {
         self.exercise = exercise
@@ -51,7 +54,7 @@ public final class ExerciseModel {
         self.clock = clock
     }
 
-    private var data: TrainingData { app.current }
+    var data: TrainingData { app.current }
 
     public var name: String { data.catalog.name(of: exercise) }
     public var group: MuscleGroup? { data.catalog[exercise]?.group }
@@ -59,22 +62,28 @@ public final class ExerciseModel {
     /// El color de la pantalla: el del día desde el que se abre; sin rutina, neutro.
     public var day: RoutineTint? { RoutineTint.of(exercise: exercise, from: routine, in: data.routines) }
 
-    // MARK: - La gráfica
+    // MARK: - Lo que se ve
 
-    /// Las que se pueden elegir: las que tienen algún punto (sin peso, solo las reps).
-    public var measures: [ExerciseMeasure] { available(in: data.history.evolution(of: exercise)) }
-
-    /// La elegida o, si no tiene puntos, la primera que los tenga.
-    public var measure: ExerciseMeasure? { shown(in: data.history.evolution(of: exercise)) }
-
-    public func choose(_ measure: ExerciseMeasure) {
-        chosenMeasure = measure
+    /// «Últimas», si alguna vez se han apuntado reps, y las medidas que se ofrecen.
+    public var tabs: [ExerciseTab] {
+        (recentSessions.isEmpty ? [] : [.recent]) + ExerciseMeasure.offered(in: data.history.evolution(of: exercise)).map(ExerciseTab.measure)
     }
 
-    /// `nil` si no hay nada que pintar.
+    /// La elegida o, si no tiene nada, la primera que lo tenga.
+    public var tab: ExerciseTab? {
+        let tabs = tabs
+        return tabs.contains(chosenTab) ? chosenTab : tabs.first
+    }
+
+    public func choose(_ tab: ExerciseTab) {
+        chosenTab = tab
+    }
+
+    // MARK: - La gráfica
+
+    /// La de la medida elegida; `nil` en «Últimas» y si no hay nada que pintar.
     public var chart: ExerciseChart? {
-        let evolution = data.history.evolution(of: exercise)
-        guard let measure = shown(in: evolution), let points = evolution[measure] else { return nil }
+        guard case .measure(let measure) = tab, let points = data.history.evolution(of: exercise)[measure] else { return nil }
         return ExerciseChart(measure: measure, points: points, today: clock.today())
     }
 
@@ -99,15 +108,6 @@ public final class ExerciseModel {
                              detail: ExerciseText.bubbleDetail(chart.measure, value: point.value, day: dayText(date)))
     }
 
-    private func available(in evolution: [ExerciseMeasure: [ChartPoint]]) -> [ExerciseMeasure] {
-        ExerciseMeasure.allCases.filter { evolution[$0] != nil }
-    }
-
-    private func shown(in evolution: [ExerciseMeasure: [ChartPoint]]) -> ExerciseMeasure? {
-        let available = available(in: evolution)
-        return available.contains(chosenMeasure) ? chosenMeasure : available.first
-    }
-
     // MARK: - La mejor marca y las sesiones
 
     /// El peso más alto y las mejores reps con ese peso; sin peso, solo las reps.
@@ -124,9 +124,11 @@ public final class ExerciseModel {
     }
 
     /// Cómo estaba hace 3 meses, si hay una sesión de entonces: cuando el avance se ralentiza, en unas
-    /// semanas parece parado (decisión del usuario, 2026-11-27).
+    /// semanas parece parado (decisión del usuario, 2026-11-27). Con las gráficas de toda la historia y no
+    /// en «Últimas», que habla de ahora (2026-12-28).
     public var lookBack: SessionRow? {
-        data.progress(of: exercise, anchor: clock.today()).lookBack.map { row($0, record: records[$0.date]) }
+        guard tab != .recent else { return nil }
+        return data.progress(of: exercise, anchor: clock.today()).lookBack.map { row($0, record: records[$0.date]) }
     }
 
     /// Nunca se ha hecho: la pantalla dice qué saldrá aquí.
@@ -143,5 +145,5 @@ public final class ExerciseModel {
                           spoken: ExerciseText.spokenSession(session.log, day: day, record: record))
     }
 
-    private func dayText(_ date: LocalDate) -> String { ExerciseText.day(date, today: clock.today()) }
+    func dayText(_ date: LocalDate) -> String { ExerciseText.day(date, today: clock.today()) }
 }

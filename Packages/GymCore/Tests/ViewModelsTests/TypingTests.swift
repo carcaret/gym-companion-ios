@@ -63,7 +63,7 @@ struct HistoryTypingTests {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
         history.model.type(.weight, text: "75", at: 0)
-        #expect(!history.model.cards[0].isDirty)
+        #expect(!history.model.editorCards[0].isDirty)
         await history.model.finishEditing()
         #expect(history.model.cards[0].subtitle.contains("75"))
     }
@@ -74,8 +74,8 @@ struct HistoryTypingTests {
         history.openFirstAndEdit()
         history.model.type(.weight, text: "75", at: 0)
         history.model.commitTyping()
-        #expect(history.model.cards[0].isDirty)
-        #expect(history.model.cards[0].weight == 75)
+        #expect(history.model.editorCards[0].isDirty)
+        #expect(history.model.editorCards[0].weight == 75)
     }
 
     // Con el modo «Editar» (2026-10-27) se descarta con «Cancelar» y «Descartar cambios».
@@ -83,7 +83,7 @@ struct HistoryTypingTests {
     func backDiscards() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        let original = history.model.cards[0].weight
+        let original = history.model.editorCards[0].weight
         history.model.type(.weight, text: "75", at: 0)
         history.model.requestClose()
         history.model.discardChanges()

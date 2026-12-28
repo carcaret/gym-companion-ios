@@ -220,7 +220,7 @@ struct StripScaleTests {
 
     @Test("una sola sesión llena la escala")
     func single() throws {
-        let strip = try #require(HistoryStrip.make(history: [], exercise: "press", current: done(30, 9, [9, 9, 9, 8]), anchor: day("2026-12-02")))
+        let strip = try #require(HistoryStrip.make(history: [], exercise: "press", current: done(30, 9, [9, 9, 9, 9]), anchor: day("2026-12-02")))
         let today = try #require(session(strip.bars.last))
         #expect(today.done == 1)
         #expect(today.opacity == 1)
@@ -232,6 +232,47 @@ struct StripScaleTests {
         let sessions = history([("2026-11-25", done(30, 9, [9, 9, 9, 9]))])
         let strip = try #require(HistoryStrip.make(history: sessions, exercise: "press", current: done(30, 9, [9, nil, nil, nil]), anchor: day("2026-12-02")))
         #expect(try #require(session(strip.bars.last)).done == 0)
+    }
+}
+
+// Propio de la app (decisión del usuario, 2026-12-28).
+@Suite("El punto del objetivo")
+struct StripTargetTests {
+    private func strip(_ sessions: [(String, ExerciseLog)], current: ExerciseLog) throws -> [StripSession] {
+        try #require(HistoryStrip.make(history: history(sessions), exercise: "press", current: current, anchor: day("2026-12-02"))).bars.compactMap(session)
+    }
+
+    @Test("solo con el peso de ahora, y los objetivos de los de antes no estiran la escala")
+    func currentWeightOnly() throws {
+        let bars = try strip([("2026-11-18", done(28, 12, [12, 12, 9, 8])), ("2026-11-25", done(30, 9, [9, 8, 7, 8]))],
+                             current: done(30, 9, [9, 9, 9, 8]))
+        #expect(bars.map { $0.target == nil } == [true, false, false])
+        #expect(bars[0].done == 1, "41 reps es lo más alto, no las 48 de su objetivo")
+    }
+
+    @Test("por encima de la barra, lo que faltó; apoyado en ella, cumplido")
+    func gap() throws {
+        // La escala va de 28 (36 − 8) a 36.
+        let bars = try strip([("2026-11-25", done(30, 9, [9, 9, 9, 9]))], current: done(30, 9, [9, 9, 9, 8]))
+        #expect(bars[0].target == StripTarget(level: 1, isMissed: false))
+        #expect(bars[0].done == 1)
+        #expect(bars[1].target == StripTarget(level: 1, isMissed: true))
+        #expect(bars[1].done == 7.0 / 8)
+    }
+
+    @Test("pasarse en una serie no compensa otra: el punto toca la barra, pero dice que falta")
+    func noCompensation() throws {
+        let bar = try #require(try strip([], current: done(30, 9, [12, 8, 9])).last)
+        #expect(bar.target == StripTarget(level: bar.done, isMissed: true))
+    }
+
+    @Test("las barras de la ficha: las seis últimas, sin ninguna de hoy")
+    func sessionBars() {
+        let sessions = (1...7).map { ExerciseSession(date: day("2026-11-0\($0)"), log: done(30, 9, [9, 9])) }
+        let bars = HistoryStrip.bars(of: sessions)
+        #expect(bars.map(\.dateLabel) == ["2/11", "3/11", "4/11", "5/11", "6/11", "7/11"])
+        #expect(bars.allSatisfy { !$0.isCurrent })
+        #expect(HistoryStrip.bars(of: Array(sessions.prefix(1))).map(\.isSelectable) == [false, false, false, false, false, true])
     }
 }
 

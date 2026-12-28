@@ -41,7 +41,7 @@ extension ExerciseLog {
     }
 
     /// Hecho de verdad: sin saltar y con alguna rep apuntada.
-    var isDone: Bool { !skipped && totalReps > 0 }
+    public var isDone: Bool { !skipped && totalReps > 0 }
 
     /// La métrica con la que se compara una sesión con otra: el 1RM estimado si hay peso; sin
     /// peso, el volumen (en reps). (`getPrimaryMetric` en la PWA.)

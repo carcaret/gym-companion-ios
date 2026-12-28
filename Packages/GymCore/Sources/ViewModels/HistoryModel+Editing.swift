@@ -5,6 +5,17 @@ import Presentation
 extension HistoryModel {
     public var isEditing: Bool { drafts != nil }
 
+    /// Las tarjetas de la hoja de editar: la copia de la sesión. Al cerrarla se quedan como estaban
+    /// mientras baja; si no, perdían los controles a la vista (2026-12-28).
+    public var editorCards: [ExerciseCard] {
+        guard let session, let drafts else { return closingCards }
+        return drafts.enumerated().map { index, log in
+            ExerciseCard(log: log, data: data, isOpen: openCards.contains(index), isEditable: true, anchor: session.date,
+                         focusedSeries: editing.focusedSeries(at: index), errors: editing.validationErrors[index] ?? [],
+                         showsRecords: false, isDirty: isChanged(index))
+        }
+    }
+
     /// Lo tecleado en un campo de la sesión abierta que aún no se ha aplicado (`TypedValue`).
     public var typed: TypedValue? { editing.typed }
 
@@ -117,6 +128,7 @@ extension HistoryModel {
     }
 
     func endEditing() {
+        closingCards = editorCards
         drafts = nil
         editBase = nil
         editing.reset()

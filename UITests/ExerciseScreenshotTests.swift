@@ -11,12 +11,23 @@ final class ExerciseScreenshotTests: XCTestCase {
     @MainActor
     func testMuchaHistoria() {
         let app = XCUIApplication.launchDemo(.longBubbles, arguments: [LaunchArgument.screen.rawValue, ExerciseDemoScreen.long.rawValue])
+        let weight = app.buttons[AccessibilityID.exerciseMeasure("weight")]
+        XCTAssertTrue(weight.appears(timeout: 20))
+        capture(app, "44-ficha-larga-ultimas")
+        weight.tap()
         let chart = app.descendants(matching: .any)[AccessibilityID.exerciseChart].firstMatch
         XCTAssertTrue(chart.appears(timeout: 20))
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture(app, "44-ficha-larga")
         app.swipeUp()
         capture(app, "44-ficha-larga-sesiones")
+    }
+
+    @MainActor
+    func testLeFaltanReps() {
+        let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.short)
+        XCTAssertTrue(app.staticTexts[AccessibilityID.exerciseRecentTitle].appears(timeout: 20))
+        capture(app, "43-ficha-le-faltan-reps")
     }
 
     @MainActor

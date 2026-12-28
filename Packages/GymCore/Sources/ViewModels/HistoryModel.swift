@@ -59,6 +59,8 @@ public final class HistoryModel {
     /// pulsar la ✓ ya no es así, la sesión cambió por otro lado y no se pisa.
     var editBase: [ExerciseLog]?
     var editing = LogEditing()
+    /// Las tarjetas de la hoja de editar tal como estaban al cerrarla (`editorCards`).
+    var closingCards: [ExerciseCard] = []
     /// La ✕ con cambios: «Descartar cambios» o «Seguir editando».
     public var isDiscardPromptPresented = false
     public private(set) var deletePrompt: DeletePrompt?
@@ -177,15 +179,13 @@ public final class HistoryModel {
 
     public var isIncomplete: Bool { session.map { !$0.completed } ?? false }
 
+    /// Las del detalle: lo guardado, siempre de solo lectura. Mientras se edita no cambian: la hoja
+    /// (`editorCards`) sube por encima, y se veía cómo se volvían editables debajo (2026-12-28).
     public var cards: [ExerciseCard] {
         guard let session else { return [] }
-        return session.logs.enumerated().map { index, stored in
-            let log = drafts.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? stored
-            return ExerciseCard(
-                log: log, data: data, isOpen: openCards.contains(index), isEditable: isEditing, anchor: session.date,
-                focusedSeries: editing.focusedSeries(at: index),
-                errors: editing.validationErrors[index] ?? [], showsRecords: false, isDirty: isChanged(index)
-            )
+        return session.logs.enumerated().map { index, log in
+            ExerciseCard(log: log, data: data, isOpen: openCards.contains(index), isEditable: false, anchor: session.date,
+                         focusedSeries: nil, errors: [], showsRecords: false)
         }
     }
 

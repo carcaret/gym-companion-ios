@@ -3,38 +3,13 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// Las casillas de las series, a lo ancho y todas iguales. Hasta seis en una fila; con más, o con letra
-/// grande, en varias.
+/// Las casillas de las series de una tarjeta.
 struct SeriesBoxes: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     let card: ExerciseCard
     let actions: ExerciseCardView.CardActions?
 
-    private static let spacing: CGFloat = 7
-
     var body: some View {
-        // Sin `LazyVGrid`: en una fila de `List`, la altura tiene que saberse de una vez.
-        VStack(spacing: Self.spacing) {
-            ForEach(rows, id: \.first) { row in
-                HStack(spacing: Self.spacing) {
-                    ForEach(row, id: \.self) { series in
-                        if card.cells.indices.contains(series) {
-                            SeriesBoxView(card: card, series: series, actions: actions)
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Las posiciones de cada fila; la última se completa con huecos, para que midan lo mismo.
-    private var rows: [[Int]] {
-        let widest = typeSize.isAccessibilitySize ? 3 : 6
-        let columns = min(widest, card.cells.count)
-        guard columns > 0 else { return [] }
-        return stride(from: 0, to: card.cells.count, by: columns).map { Array($0..<($0 + columns)) }
+        SeriesGrid(count: card.cells.count) { SeriesBoxView(card: card, series: $0, actions: actions) }
     }
 }
 
