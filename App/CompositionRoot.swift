@@ -23,6 +23,8 @@ struct CompositionRoot {
     let navigation: NavigationModel
     let today: TodayModel
     let rest: RestModel
+    /// La pantalla de bloqueo y la Dynamic Island (fuera de la demo).
+    let activity: WorkoutActivityModel?
     let history: HistoryModel
     let progress: ProgressModel
     /// El del mes que toca, para la tarjeta de Progreso.
@@ -65,6 +67,8 @@ struct CompositionRoot {
         navigation = NavigationModel()
         // Empezar el entreno abre el reloj para que lo mida (en la demo no: no hay reloj).
         today = TodayModel(app: model, clock: clock, watchLauncher: demo.isDemo ? nil : HealthKitWatchLauncher())
+        // En la demo no: el entreno de mentira se quedaría en la pantalla de bloqueo.
+        activity = demo.isDemo ? nil : WorkoutActivityModel(app: model, today: today, rest: rest, clock: clock, activity: LiveWorkoutActivity())
         // Borrar una sesión borra también su entreno de Fitness: lo busca el iPhone y lo borra el
         // reloj, que lo guardó (en la demo no: no toca Salud).
         history = HistoryModel(app: model, clock: clock, healthWorkouts: watchPublisher.map {

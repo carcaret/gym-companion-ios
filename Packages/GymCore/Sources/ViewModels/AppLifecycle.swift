@@ -10,12 +10,15 @@ public struct AppLifecycle {
     private let today: TodayModel
     /// Lo de Salud que se sube a GitHub; sin él (la demo), nada.
     private let health: HealthModel?
+    /// La pantalla de bloqueo y la Dynamic Island; sin ella (la demo), nada.
+    private let activity: WorkoutActivityModel?
 
-    public init(app: AppModel, sync: SyncModel, today: TodayModel, health: HealthModel? = nil) {
+    public init(app: AppModel, sync: SyncModel, today: TodayModel, health: HealthModel? = nil, activity: WorkoutActivityModel? = nil) {
         self.app = app
         self.sync = sync
         self.today = today
         self.health = health
+        self.activity = activity
     }
 
     /// Carga los datos, sincroniza y sube lo de Salud si ha cambiado.
@@ -26,12 +29,14 @@ public struct AppLifecycle {
     }
 
     /// Al volver a la app, lo que haría la PWA al recargar: subir lo pendiente o bajar lo que se
-    /// haya cambiado en GitHub. Y poner al día Entrenar y el reloj (puede ser otro día) y subir lo
-    /// de Salud si ha cambiado. Sin datos cargados, nada.
+    /// haya cambiado en GitHub. Y poner al día Entrenar y el reloj (puede ser otro día), crear la
+    /// actividad en vivo si iOS no dejó hacerlo en segundo plano o la quitó, y subir lo de Salud si ha
+    /// cambiado. Sin datos cargados, nada.
     public func becameActive() async {
         today.refreshDay()
         guard app.data != nil else { return }
         app.refreshWatch()
+        await activity?.refresh()
         await sync.synchronize()
         await health?.refresh()
     }
@@ -43,6 +48,8 @@ public struct AppLifecycle {
         await app.start()
         guard app.data != nil else { return }
         await today.finishFromWatch(on: day)
+        // Aquí y al empezar, antes de que iOS vuelva a dormir la app.
+        await activity?.refresh()
     }
 
     /// El reloj ha empezado un entreno: se empieza aquí también. Como al terminar, puede llegar con
@@ -51,6 +58,7 @@ public struct AppLifecycle {
         await app.start()
         guard app.data != nil else { return }
         await today.startFromWatch(request)
+        await activity?.refresh()
     }
 
     /// Al volver la red.

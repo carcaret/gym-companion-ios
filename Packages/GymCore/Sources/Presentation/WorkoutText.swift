@@ -11,6 +11,10 @@ public enum WorkoutText {
             .compactMap(\.self).joined(separator: " · ")
     }
 
+    // La pantalla de bloqueo
+    /// Debajo del día, con todos los ejercicios cerrados.
+    public static let inProgress = "Entreno en curso"
+
     // La tarjeta
     /// Más peso que nunca, o más reps con el peso más alto: una sola insignia (decisión del usuario,
     /// 2026-12-27; antes, «Volumen» y «e1RM»).
@@ -26,6 +30,8 @@ public enum WorkoutText {
     public static let restHint = "\(WatchText.duration(RestTimer.alertAfter)) entre series"
     public static let startRest = "Empezar"
     public static let stopRest = "Seguir"
+    /// En la pantalla de bloqueo, donde nada dice al lado que es el descanso.
+    public static let takeRest = "Descansar"
     /// "de 1:30", y al cumplirse, "A por la siguiente".
     public static func restDetail(_ state: RestTimer.State) -> String {
         switch state {

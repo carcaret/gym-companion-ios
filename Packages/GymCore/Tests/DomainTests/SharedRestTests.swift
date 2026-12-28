@@ -111,6 +111,18 @@ struct SharedRestTests {
         #expect(!watch.apply(RestChange(startedAt: future, changedAt: future), 0, from: noon))
     }
 
+    @Test("la hora en que empezó, mientras cuenta: la de aquí o la que llega")
+    func startedAt() {
+        #expect(phone.rest.startedAt(at: phone.base) == nil)
+        let change = phone.rest.start(elapsed: .seconds(30), at: phone.base, moment: noon)
+        #expect(phone.rest.startedAt(at: phone.base) == noon - .seconds(30))
+        watch.apply(change, 1, from: noon)
+        #expect(watch.rest.startedAt(at: watch.base + .seconds(1)) == noon - .seconds(30))
+        #expect(watch.rest.startedAt(at: watch.base + .seconds(120)) == nil, "A 2:30 vuelve solo a cero")
+        _ = phone.rest.stop(moment: noon + .seconds(2))
+        #expect(phone.rest.startedAt(at: phone.base + .seconds(2)) == nil)
+    }
+
     // MARK: - Relojes desfasados
 
     @Test("con la hora del otro 2 s por delante, empieza en cero, nunca en negativo")
@@ -118,6 +130,7 @@ struct SharedRestTests {
         let phone = Device(base: .zero, skew: .seconds(2))
         #expect(watch.apply(phone.tap(0, from: noon), 0, from: noon))
         #expect(watch.state(0) == .resting(.zero))
+        #expect(watch.rest.startedAt(at: watch.base) == noon)
         #expect(watch.state(10) == .resting(.seconds(10)))
     }
 

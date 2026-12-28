@@ -2,7 +2,7 @@ import Domain
 
 /// El color de una rutina: el de `--color-dia1..3` de la PWA, que pinta el filete de las tarjetas
 /// de rutina e historial, el título y la etiqueta del día. Los colores los pone la vista.
-public enum RoutineTint: Hashable, Sendable, CaseIterable {
+public enum RoutineTint: Codable, Hashable, Sendable, CaseIterable {
     case day1, day2, day3
 
     /// DIA1, DIA2 y DIA3 tienen el de su día, como en la PWA; otra rutina, el de su posición, de

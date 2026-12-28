@@ -41,6 +41,8 @@ targets:
         product: HealthAdapters
       # La app del reloj va dentro (Watch/); ios-signer la instala directamente en el reloj (#2).
       - target: GymCompanionWatch
+      # La actividad en vivo del entreno: pantalla de bloqueo y Dynamic Island (#142).
+      - target: GymCompanionWidgets
     info:
       path: App/Info.plist
       properties:
@@ -59,6 +61,7 @@ targets:
         UIUserInterfaceStyle: Dark   # siempre en oscuro, como la PWA
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
         # Salud (#17): el iPhone abre el reloj al empezar el entreno. Los entitlements van en
         # Entitlements/ y los firma el CI (ver build.yml).
         NSHealthShareUsageDescription: Gym lee tu peso, grasa, cintura, estatura, nutrición, actividad, sueño, pulso en reposo, variabilidad del pulso, sexo y fecha de nacimiento para guardarlos en tu repositorio de GitHub junto a tus entrenos, y busca los entrenos que guardó el reloj para borrarlos si borras su sesión del historial.
@@ -74,6 +77,41 @@ targets:
     scheme:
       testTargets: [GymCompanionUITests]
       gatherCoverageData: false
+  # La extensión de widgets (#142): solo la actividad en vivo del entreno. Comparte con la app sus piezas, el
+  # aspecto, la letra y los botones. Su identificador es fijo, como el de la app: gasta uno de los 10 por
+  # semana de la cuenta gratuita.
+  GymCompanionWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - App/Shared/LiveActivity
+      - App/Shared/DayPillButtonStyle.swift
+      - App/Shared/LaunchArgument.swift
+      - App/Shared/LookEnvironment.swift
+      - App/Shared/ScaledFont.swift
+      - App/Shared/Theme.swift
+      - App/Shared/TouchTarget.swift
+    dependencies:
+      - package: GymCore
+        product: Domain
+      - package: GymCore
+        product: Presentation
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Gym
+        CFBundleDevelopmentRegion: es
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.carcaret.gymcompanion.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
   GymCompanionUITests:
     type: bundle.ui-testing
     platform: iOS

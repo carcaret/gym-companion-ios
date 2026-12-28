@@ -8,12 +8,19 @@ public struct SharedRest: Hashable, Sendable {
     private var timer = RestTimer()
     /// El último cambio, de aquí o del otro.
     private var last: RestChange?
+    /// La hora de aquí en que empezó lo que cuenta `timer`.
+    private var startMoment: Moment?
 
     public init() {}
 
     public func state(at now: Duration) -> RestTimer.State { timer.state(at: now) }
 
     public func isRunning(at now: Duration) -> Bool { timer.isRunning(at: now) }
+
+    /// La hora en que empezó, para quien pinta el tiempo por su cuenta (la pantalla de bloqueo); `nil` a cero.
+    public func startedAt(at now: Duration) -> Moment? {
+        isRunning(at: now) ? startMoment : nil
+    }
 
     /// Lo que falta para vibrar; `nil` a cero o ya cumplido.
     public func timeToAlert(at now: Duration) -> Duration? {
@@ -29,7 +36,8 @@ public struct SharedRest: Hashable, Sendable {
     /// Empieza, cuente o no. Con `elapsed`, como si se hubiera empezado hace ese rato.
     public mutating func start(elapsed: Duration = .zero, at now: Duration, moment: Moment) -> RestChange {
         timer.start(at: now - elapsed)
-        return record(startedAt: moment - elapsed, at: moment)
+        startMoment = moment - elapsed
+        return record(startedAt: startMoment, at: moment)
     }
 
     public mutating func stop(moment: Moment) -> RestChange {
@@ -46,6 +54,7 @@ public struct SharedRest: Hashable, Sendable {
         if let startedAt = change.startedAt {
             // Con la hora del otro algo por delante, acaba de empezar: nunca un tiempo negativo.
             timer.start(at: now - max(.zero, moment - startedAt))
+            startMoment = min(moment, startedAt)
         } else {
             timer.stop()
         }

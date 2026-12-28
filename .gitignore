@@ -8,6 +8,7 @@ Payload/
 # Los genera XcodeGen desde project.yml.
 App/Info.plist
 Watch/Info.plist
+Widgets/Info.plist
 # Lo local de Claude Code.
 .claude/
 # Los volcados de memoria de un test que falla.

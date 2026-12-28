@@ -347,16 +347,23 @@ jobs:
 
       # Salud (#17): plumesign activa en cada App ID las capacidades que lleva su binario (#3), y se
       # compila sin firmar. Se firma ad hoc con los entitlements, de dentro afuera: primero el
-      # reloj, que va dentro de la app del iPhone. Si alguno no los lleva, falla.
+      # reloj y la extensión de widgets (que no lleva ninguno), que van dentro de la app del iPhone. Si
+      # alguno no los lleva, o falta la extensión o no es de widgets, falla.
       - name: Firmar ad hoc con los entitlements
         run: |
           app=build/Build/Products/Release-iphoneos/GymCompanion.app
           watch="$app/Watch/GymCompanionWatch.app"
+          widgets="$app/PlugIns/GymCompanionWidgets.appex"
           codesign --force --sign - --entitlements Entitlements/GymCompanionWatch.entitlements "$watch"
+          codesign --force --sign - "$widgets"
           codesign --force --sign - --entitlements Entitlements/GymCompanion.entitlements "$app"
           for bundle in "$watch" "$app"; do
             codesign -d --entitlements - --xml "$bundle" | grep -q com.apple.developer.healthkit
           done
+          codesign --verify "$widgets"
+          point=$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$widgets/Info.plist")
+          test "$point" = com.apple.widgetkit-extension
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$app/Info.plist")" = true
 
       - name: Empaquetar .ipa
         run: |

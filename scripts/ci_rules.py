@@ -44,7 +44,7 @@ def jobs_for_file(path):
     if any(path == shared or path.startswith(shared + "/") for shared in SHARED_WITH_WATCH):
         return EVERYTHING
     folder = path.split("/")[0] if "/" in path else ""
-    if folder in ("App", "UITests"):
+    if folder in ("App", "UITests", "Widgets"):
         return frozenset({APP, RELEASE})
     if folder in ("Watch", "WatchUITests"):
         return frozenset({WATCH, RELEASE})

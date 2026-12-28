@@ -27,6 +27,8 @@ enum LaunchArgument: String {
     case look = "-aspecto"
     /// Con `demo`, la pantalla de muestra de las piezas del rediseño en vez de la app.
     case components = "-piezas"
+    /// Con `demo`, la pantalla de muestra de la actividad en vivo en vez de la app.
+    case liveActivity = "-actividad"
     /// Con `demo`, la pantalla que va detrás, sin recorrer la app hasta ella. Los nombres los pone cada
     /// pantalla en su fichero de `Shared/Screens`.
     case screen = "-pantalla"

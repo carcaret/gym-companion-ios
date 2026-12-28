@@ -30,6 +30,9 @@ public final class RestModel {
 
     public var state: RestTimer.State { rest.state(at: now()) }
 
+    /// La hora en que empezó, para la pantalla de bloqueo, que cuenta sola; `nil` a cero.
+    var startedAt: Moment? { rest.startedAt(at: now()) }
+
     /// Lo que lleva del descanso, 0…1: lleno al cumplirse.
     public var progress: Double {
         switch state {
