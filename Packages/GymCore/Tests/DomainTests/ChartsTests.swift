@@ -78,7 +78,7 @@ struct ChartDatasetsTests {
 
     @Test("devuelve e1rmDatasets y weightDatasets (sin datasets de volumen)")
     func shape() {
-        // El tipo solo tiene esas dos listas: lo garantiza el compilador.
+        // El tipo no tiene volumen: lo garantiza el compilador. La ficha añade las reps totales (#138).
         let result = series([entry("2024-03-01", chartLog(weight: 60, actual: [10, 10, 10]))])
         #expect(result.e1RM.count == 1)
         #expect(result.weight.count == 1)
@@ -171,6 +171,46 @@ struct ChartDatasetsTests {
         let previousE1RM = (80 * (1 + 8.0 / 30) * 10).rounded() / 10
         #expect(result.e1RM[0].points[1] == ChartPoint(date: "2024-03-08", value: previousE1RM, isCarriedForward: true))
         #expect(result.weight[0].points[1] == ChartPoint(date: "2024-03-08", value: 80, isCarriedForward: true))
+    }
+}
+
+/// La gráfica de la ficha de un ejercicio (#138).
+@Suite("Evolución de un ejercicio")
+struct ExerciseEvolutionTests {
+    @Test("las tres medidas, desde la primera sesión hasta la última")
+    func measures() {
+        let evolution = [
+            entry("2026-03-08", chartLog(weight: 60, actual: [10, 9, 8])), entry("2023-03-01", chartLog(weight: 50, actual: [10, 10, 10])),
+        ].evolution(of: "press_banca")
+        #expect(evolution[.weight] == [ChartPoint(date: "2023-03-01", value: 50), ChartPoint(date: "2026-03-08", value: 60)])
+        #expect(evolution[.totalReps]?.map(\.value) == [30, 27])
+        #expect(evolution[.e1RM]?.map(\.value) == [66.7, 80])
+    }
+
+    @Test("lo saltado no entra, ni siquiera repitiendo el valor de antes")
+    func skipped() {
+        let evolution = [entry("2026-03-01", chartLog()), entry("2026-03-08", skippedLog())].evolution(of: "press_banca")
+        for measure in ExerciseMeasure.allCases {
+            #expect(evolution[measure]?.map(\.date) == ["2026-03-01"])
+        }
+    }
+
+    @Test("el entreno en curso no entra hasta que se termina")
+    func active() {
+        let evolution = [entry("2026-03-01", chartLog()), makeSession("2026-03-08", completed: false, logs: [chartLog(weight: 70)])]
+            .evolution(of: "press_banca")
+        #expect(evolution[.weight]?.map(\.value) == [60])
+    }
+
+    @Test("sin peso solo hay reps")
+    func bodyweight() {
+        let evolution = [entry("2026-03-01", chartLog(weight: 0, actual: [10, 8]))].evolution(of: "press_banca")
+        #expect(evolution == [.totalReps: [ChartPoint(date: "2026-03-01", value: 18)]])
+    }
+
+    @Test("sin sesiones no hay ninguna medida")
+    func never() {
+        #expect([entry("2026-03-01", chartLog("sentadilla"))].evolution(of: "press_banca").isEmpty)
     }
 }
 

@@ -3,8 +3,9 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La ficha de un ejercicio (`AppRoute.exercise`). Provisional (#133): la cabecera y las gráficas de
-/// toda su historia; el resto es de #138. Solo pinta `ExerciseModel`.
+/// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, la gráfica de toda su historia en la
+/// medida elegida, su mejor marca y sus últimas sesiones, que se abren en el Historial. Solo pinta
+/// `ExerciseModel`.
 struct ExerciseScreen: View {
     @Environment(\.look) private var look
     @State private var model: ExerciseModel
@@ -16,23 +17,24 @@ struct ExerciseScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 DayHeader(model.name, subtitle: model.groupName, day: model.day, size: .medium, trailing: { figure })
-                VStack(spacing: 12) {
-                    ForEach(model.charts, id: \.label) { chart in
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(chart.axisTitle)
-                                .scaledFont(16, .semibold)
-                                .foregroundStyle(Color(look.text))
-                                .accessibilityAddTraits(.isHeader)
-                            ProgressChart(chart: chart)
+                if model.isEmpty {
+                    ContentUnavailableView(ExerciseText.emptyTitle, systemImage: "chart.xyaxis.line",
+                                           description: Text(ExerciseText.emptyMessage))
+                } else {
+                    evolution
+                    VStack(alignment: .leading, spacing: 14) {
+                        ExerciseFigures(figures: model.figures)
+                        if let lookBack = model.lookBack {
+                            section(ExerciseText.lookBackTitle, [lookBack])
                         }
-                        .card()
+                        section(ExerciseText.recentSessions, model.sessions)
                     }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
             }
+            .padding(.bottom, 16)
         }
         .dayHeaderNavigation(model.name)
     }
@@ -41,5 +43,59 @@ struct ExerciseScreen: View {
     private var figure: some View {
         BodyFigure(side: BodyMap.side(for: model.group), levels: model.group.map { [$0: 1] } ?? [:], day: model.day, label: model.groupName)
             .frame(height: 110)
+    }
+
+    // MARK: - La gráfica
+
+    @ViewBuilder private var evolution: some View {
+        if let chart = model.chart, let label = model.chartLabel {
+            // Sin nada que elegir (un ejercicio sin peso), el único botón dice qué es la gráfica.
+            measurePicker(selected: chart.measure)
+            ProgressChart(chart: chart, day: model.day, label: label, selected: model.selectedPoint) { model.tap(near: $0) }
+                .expiringBubble($model.selection)
+                // Al cambiar de medida, el punto elegido sigue y el bocadillo dura otra vez lo suyo.
+                .id(chart.measure)
+                .card()
+                .padding(.horizontal, 16)
+        }
+    }
+
+    private func measurePicker(selected: ExerciseMeasure) -> some View {
+        // Con letra grande no caben a lo ancho.
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(model.measures, id: \.self) { measure in
+                    Button { model.choose(measure) } label: { Text(ExerciseText.measure(measure)) }
+                        .buttonStyle(.dayPill(.small(isProminent: measure == selected), model.day))
+                        .accessibilityLabel(ExerciseText.spokenMeasure(measure))
+                        .accessibilityAddTraits(measure == selected ? .isSelected : [])
+                        .accessibilityIdentifier(AccessibilityID.exerciseMeasure(measure.rawValue))
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    // MARK: - Las sesiones
+
+    private func section(_ title: String, _ sessions: [ExerciseModel.SessionRow]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .scaledFont(20, .bold)
+                .foregroundStyle(Color(look.text))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 4)
+            ForEach(sessions) { session in
+                if session.id != sessions.first?.id { Rectangle().fill(Color(look.line)).frame(height: 1) }
+                Button { model.openSession(session.date) } label: { ExerciseSessionRow(session: session, day: model.day) }
+                    .buttonStyle(DimmedButtonStyle())
+                    .accessibilityLabel(session.spoken)
+                    .accessibilityHint(ExerciseText.openSessionHint)
+                    .accessibilityIdentifier(AccessibilityID.exerciseSession(session.date.iso))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
 }

@@ -1,0 +1,47 @@
+import XCTest
+
+/// Las capturas de la ficha de un ejercicio (#138). La de tres meses y la de uno antiguo, con los dos
+/// aspectos, están también en `ScreensScreenshotTests`.
+final class ExerciseScreenshotTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// Dos años en una sola gráfica, con el bocadillo de un punto y, debajo, las sesiones.
+    @MainActor
+    func testMuchaHistoria() {
+        let app = XCUIApplication.launchDemo(.longBubbles, arguments: [LaunchArgument.screen.rawValue, ExerciseDemoScreen.long.rawValue])
+        let chart = app.descendants(matching: .any)[AccessibilityID.exerciseChart].firstMatch
+        XCTAssertTrue(chart.appears(timeout: 20))
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        capture(app, "44-ficha-larga")
+        app.swipeUp()
+        capture(app, "44-ficha-larga-sesiones")
+    }
+
+    @MainActor
+    func testUnaSesion() {
+        let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.single)
+        XCTAssertTrue(app.header("Dominadas").appears(timeout: 20))
+        capture(app, "45-ficha-una-sesion")
+    }
+
+    @MainActor
+    func testSinSesiones() {
+        let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.never)
+        XCTAssertTrue(app.staticTexts["Aún no lo has hecho"].appears(timeout: 20))
+        capture(app, "46-ficha-sin-sesiones")
+    }
+
+    @MainActor
+    func testLetraGrande() {
+        let app = XCUIApplication.launchDemo(arguments: [
+            LaunchArgument.screen.rawValue, ExerciseDemoScreen.exercise.rawValue,
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM",
+        ])
+        XCTAssertTrue(app.header("Press Banca").appears(timeout: 20))
+        capture(app, "47-ficha-letra-grande")
+        app.swipeUp()
+        capture(app, "47-ficha-letra-grande-sesiones")
+    }
+}

@@ -25,7 +25,7 @@ Packages/GymCore/            paquete Swift, un módulo por capa (las dependencia
                              política de la PWA, WatchRelay, que envía al reloj lo que cambia, y HealthExport, que
                              sube lo de Salud al salud.json. Depende de Domain
   Sources/ViewModels/        estado de cada pantalla (@Observable, @MainActor): AppModel (datos y aviso único),
-                             SyncModel, NavigationModel, TodayModel, HistoryModel, ChartsModel, ProgressModel,
+                             SyncModel, NavigationModel, TodayModel, HistoryModel, ExerciseModel (la ficha de un ejercicio), ProgressModel,
                              CatalogModel, SettingsModel, HealthModel (lo de Salud en los ajustes), ExerciseCard (tarjeta compartida), ReorderModel (ordenar una lista manteniendo pulsado), WatchModel (la
                              pantalla del reloj) y AppLifecycle (arrancar, volver, segundo plano). Depende de Application, Presentation y Domain; las vistas
                              SwiftUI de App/ y Watch/ solo los pintan

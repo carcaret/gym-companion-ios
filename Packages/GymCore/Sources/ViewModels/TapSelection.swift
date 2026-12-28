@@ -1,5 +1,5 @@
-/// La barra o el punto de una gráfica cuyo valor se ve en el bocadillo («Últimas sesiones» y las
-/// gráficas de Gráficas), que se elige con un toque y se va solo a los pocos segundos.
+/// La barra o el punto de una gráfica cuyo valor se ve en el bocadillo («Últimas sesiones» y la
+/// de la ficha de un ejercicio), que se elige con un toque y se va solo a los pocos segundos.
 ///
 /// Un toque en otra barra cambia el bocadillo directamente, sin cerrar primero el que se ve
 /// (decisión del usuario, 2026-10-28); en la que ya se ve, o donde no hay nada que enseñar, lo
