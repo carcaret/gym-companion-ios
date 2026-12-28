@@ -12,7 +12,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testDeslizarAMediasNoCierraElDetalleDelHistorial() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 10))
         first.tap()
@@ -47,7 +47,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testCambiarDePestanaConservaLaPantalla() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
@@ -65,7 +65,7 @@ final class NavigationTests: XCTestCase {
     @MainActor
     func testTocarOtraVezLaPestanaVuelveALaEntrada() {
         let app = XCUIApplication.launchDemo()
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let first = app.firstHistorySession
         XCTAssertTrue(first.appears(timeout: 20))
         first.tap()
@@ -118,7 +118,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons[AccessibilityID.startWorkout].appears(timeout: 20))
         assertSyncIndicator(app, "en Entrenar, sobre su cabecera")
 
-        app.tabBars.buttons["Historial"].tap()
+        app.openHistory()
         let session = app.firstHistorySession
         XCTAssertTrue(session.appears(timeout: 10))
         session.tap()

@@ -86,4 +86,17 @@ struct HistoryRedesignTextTests {
         #expect(HistoryText.workouts(1, inYear: 2026) == "1 entreno en 2026")
         #expect(HistoryText.workoutsLabel(98, inYear: 2026) == "entrenos en 2026")
     }
+
+    @Test("lo que dice VoiceOver de un día y de un mes del calendario")
+    func calendar() {
+        #expect(HistoryText.trainedDay("2026-12-14", routine: "Día 1") == "14 de diciembre, Día 1")
+        #expect(HistoryText.month(YearMonth(of: "2026-12-01"), workouts: 10) == "Diciembre, 10 entrenos")
+        #expect(HistoryText.month(YearMonth(of: "2026-08-01"), workouts: 1) == "Agosto, 1 entreno")
+    }
+
+    @Test("la fecha de una sesión y, hasta un mes, cuánto hace")
+    func detailSubtitle() {
+        #expect(HistoryText.detailSubtitle("2026-12-14", today: "2026-12-17") == "lun, 14 dic 2026 · Hace 3 días")
+        #expect(HistoryText.detailSubtitle("2026-06-20", today: "2026-12-17") == "sáb, 20 jun 2026")
+    }
 }
