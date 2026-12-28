@@ -17,6 +17,8 @@ enum AccessibilityID {
     // Rutinas y entreno
     static let startWorkout = "start-workout"
     static let finishWorkout = "finish-workout"
+    /// «Ver ficha», en la tarjeta abierta.
+    static let openExercise = "open-exercise"
     static let addExercise = "add-exercise"
     static let createExercise = "create-exercise"
     static let createFromSearch = "create-from-search"

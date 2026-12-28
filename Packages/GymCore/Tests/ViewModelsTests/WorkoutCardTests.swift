@@ -41,6 +41,12 @@ struct WorkoutCardTests {
         #expect(today.model.activeCards[0].selected == .weight)
     }
 
+    @Test("«Ver ficha» lleva a la de su ejercicio, con el color de la rutina que se entrena")
+    func exerciseRoute() async {
+        let today = await started(data())
+        #expect(today.model.activeCards.map(\.route) == [.exercise("remo", from: "DIA2"), .exercise("curl", from: "DIA2")])
+    }
+
     @Test("el − / + actúa sobre lo elegido")
     func step() async {
         let today = await started(data())

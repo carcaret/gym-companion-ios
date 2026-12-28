@@ -14,6 +14,8 @@ struct ExerciseCardView: View {
     var actions: CardActions?
     /// Lo que VoiceOver ofrece en la cabecera (ordenar sin arrastrar).
     var headerActions: [HeaderAction] = []
+    /// «Ver ficha». `nil` donde no se puede empujar nada (la hoja que edita una sesión).
+    var openExercise: (() -> Void)?
 
     struct CardActions {
         let adjust: (LogParameter, Int) -> Void
@@ -66,6 +68,25 @@ struct ExerciseCardView: View {
             if let strip = card.strip {
                 HistoryStripView(strip: strip, day: card.day).padding(.top, 4)
             }
+            if let openExercise {
+                exerciseLink(openExercise)
+            }
         }
+    }
+
+    /// Un botón y no un `NavigationLink`: en una fila de `List` (el entreno), un enlace hace suya toda la
+    /// fila y le pone otra flecha.
+    private func exerciseLink(_ open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            HStack(spacing: 4) {
+                Text(ExerciseText.open).scaledFont(15, .semibold)
+                Image(systemName: "chevron.right").scaledFont(12, .semibold).accessibilityHidden(true)
+            }
+            .foregroundStyle(Color(look.color(card.day)))
+            .frame(maxWidth: .infinity, minHeight: TouchTarget.minimum, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(DimmedButtonStyle())
+        .accessibilityIdentifier(AccessibilityID.openExercise)
     }
 }

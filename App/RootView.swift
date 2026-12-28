@@ -40,6 +40,8 @@ struct RootView: View {
         }
         // Para la nube de cada pantalla (`syncToolbar`).
         .environment(root.sync)
+        // Para abrir una ficha desde una tarjeta (`ExerciseCardView`).
+        .environment(navigation)
         .environment(\.bubbleDuration, root.bubbleDuration)
         // Sin `.tint`: el azul de la app es el color de acento (`AccentColor`) y el sistema lo pone
         // donde toca. En iOS 26 la barra va en monocromo (la ✕, la flecha de volver, «Editar») y la
