@@ -69,7 +69,7 @@ Falta lo que necesita el iPhone o el NAS:
 - [ ] En el iPhone: arrastrar por la gráfica y por las barras las recorre sin volver atrás, y la pantalla
       se sigue desplazando al empezar el gesto encima de ellas.
 - [ ] Entrenando con el reloj y el iPhone bloqueado: la pantalla de bloqueo enseña el ejercicio del reloj
-      y cambia al pasar a otro con la corona. En el reloj, el aro del descanso no toca el pulso ni la hora.
+      y cambia al pasar a otro con la corona. En el reloj, el aro del descanso se corta sin tocar el pulso ni la hora.
 
 ### #12 Progreso
 
