@@ -24,12 +24,12 @@ extension WorkoutDemoScreen: DemoScreen {
     }
 
     /// El Jalón, que en la demo tiene cuatro series, con alguna más.
-    private func openPulldown(extraSeries: Int = 0, in root: CompositionRoot) async {
+    @MainActor private func openPulldown(extraSeries: Int = 0, in root: CompositionRoot) async {
         root.today.toggleCard("jalon_al_pecho")
         for _ in 0..<extraSeries { await root.today.duplicateSeries(3, at: 2) }
     }
 
-    private func renamePulldown(_ name: String, in root: CompositionRoot) async {
+    @MainActor private func renamePulldown(_ name: String, in root: CompositionRoot) async {
         guard var data = root.model.data else { return }
         try? data.catalog.update("jalon_al_pecho", name: name, group: .espalda, secondaryGroups: [.biceps])
         await root.model.update(data)
