@@ -29,8 +29,8 @@ final class HistoryCalendarTests: XCTestCase {
         let day = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.calendarDayPrefix)).firstMatch
         XCTAssertTrue(day.appears(timeout: 5))
         XCTAssertNotNil(day.label.range(of: #"^\d+ de [a-z]+, Día \d$"#, options: .regularExpression), day.label)
-        XCTAssertGreaterThanOrEqual(day.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(day.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(day.frame.width, minimumTouchTarget)
+        XCTAssertGreaterThanOrEqual(day.frame.height, minimumTouchTarget)
         day.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 10), "Tocar un día abre su sesión")
         app.swipeBack()
@@ -48,8 +48,8 @@ final class HistoryCalendarTests: XCTestCase {
         let months = (1...12).map { app.buttons[AccessibilityID.calendarMonth($0)] }
         XCTAssertTrue(months[0].appears(timeout: 10))
         guard let month = months.first(where: \.isEnabled) else { return XCTFail("Ningún mes se puede tocar") }
-        XCTAssertGreaterThanOrEqual(month.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(month.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(month.frame.width, minimumTouchTarget)
+        XCTAssertGreaterThanOrEqual(month.frame.height, minimumTouchTarget)
         month.tap()
         expectTitle(app, not: year)
         XCTAssertTrue(title.label.hasSuffix(" de \(year)"), title.label)
