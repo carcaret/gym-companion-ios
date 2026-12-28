@@ -3,9 +3,10 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La pestaña Historial: las cifras, el calendario, la lista de sesiones y el detalle de una. Solo pinta
-/// `HistoryModel`.
+/// La pestaña Historial: las cifras, el calendario y la lista de sesiones, que se abren empujadas
+/// (`AppRoute.session`). Solo pinta `HistoryModel`.
 struct HistoryScreen: View {
+    @Environment(NavigationModel.self) private var navigation
     @Bindable var model: HistoryModel
     let sync: SyncModel
     /// Mes o Año, para volver a lo mismo al abrir la app, como la pestaña (`RootView`).
@@ -16,14 +17,6 @@ struct HistoryScreen: View {
             .navigationTitle(HistoryText.title)
             .onAppear { model.restoreCalendarSpan(savedSpan) }
             .onChange(of: model.calendarSpan) { _, span in savedSpan = span.rawValue }
-            // El detalle entra empujado, como en cualquier app de iOS: se vuelve también con el
-            // botón de la barra o deslizando desde el borde.
-            .navigationDestination(isPresented: Binding(presentedWhile: { model.selectedDate != nil }, onDismiss: { model.back() })) {
-                // Su propia vista, que lee el modelo: construida aquí, el cambio le llegaba sin la
-                // animación y las tarjetas se abrían de golpe (vídeo del CI, 2026-10-27).
-                SessionDetail(model: model, sync: sync)
-                    .screenBackground()
-            }
     }
 
     @ViewBuilder
@@ -37,7 +30,7 @@ struct HistoryScreen: View {
             // su día y su mes (decisión del usuario, 2026-10-28).
             List {
                 FigureTiles(figures: [model.weekStreak, model.yearWorkouts]).cardRow()
-                TrainingCalendarCard(model: model).cardRow()
+                TrainingCalendarCard(model: model, open: { navigation.open(.session($0)) }).cardRow()
                 ForEach(model.sections) { section in
                     MonthHeader(section: section)
                     ForEach(section.rows) { row in
@@ -57,7 +50,7 @@ struct HistoryScreen: View {
     }
 
     private func session(_ row: HistoryModel.Row, isFirst: Bool) -> some View {
-        Button { model.open(row.date) } label: { HistoryRowView(row: row, hasDivider: !isFirst) }
+        Button { navigation.open(.session(row.date)) } label: { HistoryRowView(row: row, hasDivider: !isFirst) }
             .buttonStyle(.card)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

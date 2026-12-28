@@ -281,11 +281,11 @@ struct HistoryListTests {
         #expect(history.model.detailSubtitle == "lun, 8 ene 2024")
     }
 
-    @Test("tocar otra vez la pestaña enseña la lista")
+    @Test("cerrar el detalle enseña la lista")
     func appear() async {
         let history = await HistoryHarness.make()
         history.model.open(history.model.rows[0].date)
-        history.model.reselect()
+        history.model.back()
         #expect(history.model.selectedDate == nil)
     }
 }
@@ -407,7 +407,7 @@ struct HistoryIncompleteTests {
         let history = await make()
         history.model.open(Self.incompleteDate)
         await history.model.completeWorkout()
-        history.model.reselect()
+        history.model.back()
         #expect(history.model.rows.allSatisfy { !$0.isIncomplete })
     }
 
@@ -631,11 +631,11 @@ struct HistoryEditingTests {
         #expect(history.model.selectedDate != nil, "Descartar cierra la hoja y deja el detalle")
     }
 
-    @Test("tocar otra vez la pestaña vuelve a la lista y no deja nada a medias")
+    @Test("cerrar el detalle no deja nada a medias")
     func reselectClean() async {
         let history = await HistoryHarness.make()
         history.openFirstAndEdit()
-        history.model.reselect()
+        history.model.back()
         #expect(history.model.selectedDate == nil)
         #expect(!history.model.isEditing)
     }

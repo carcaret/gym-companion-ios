@@ -3,12 +3,11 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La pestaña Entrenar: lo que toca hoy (o el día que se elija) y, empujado encima, el entreno en curso.
-/// Solo pinta `TodayModel`.
+/// La pestaña Entrenar: lo que toca hoy (o el día que se elija). El entreno en curso va empujado encima
+/// (`AppRoute.workout`). Solo pinta `TodayModel`.
 struct TodayScreen: View {
     @Environment(\.look) private var look
     @Bindable var model: TodayModel
-    let rest: RestModel
 
     var body: some View {
         ScrollView {
@@ -34,15 +33,6 @@ struct TodayScreen: View {
             }
         }
         .dayHeaderNavigation(TodayText.tab)
-        // El entreno entra empujado: se vuelve con la flecha de la barra o deslizando desde el borde,
-        // como en cualquier app de iOS. Volver no lo termina: se sigue desde aquí.
-        .navigationDestination(isPresented: Binding(presentedWhile: { model.isWorkoutPresented }, onDismiss: { model.leaveWorkout() })) {
-            // Su propia vista, que lee el modelo: construida aquí, el cambio le llegaba sin la
-            // animación y las tarjetas se abrían de golpe (vídeo del CI, 2026-10-27).
-            WorkoutPushedScreen(model: model, rest: rest)
-                .syncToolbar()
-                .screenBackground()
-        }
     }
 
     private func header(_ day: TodayModel.Day) -> some View {
@@ -109,8 +99,9 @@ struct TodayScreen: View {
     }
 }
 
-/// El entreno en curso, empujado sobre Entrenar.
-private struct WorkoutPushedScreen: View {
+/// El entreno en curso, empujado sobre Entrenar: se vuelve con la flecha de la barra o deslizando desde
+/// el borde, como en cualquier app de iOS. Volver no lo termina: se sigue desde Entrenar.
+struct WorkoutPushedScreen: View {
     let model: TodayModel
     let rest: RestModel
 

@@ -89,7 +89,7 @@ struct CompositionRoot {
         ExerciseModel(exercise: exercise, from: routine, app: model, clock: clock)
     }
 
-    /// Una sesión abierta fuera del Historial: con su propio modelo, no toca la que haya abierta allí.
+    /// Una sesión abierta: un modelo por pantalla empujada.
     func session(_ date: LocalDate) -> HistoryModel {
         let session = HistoryModel(app: model, clock: clock)
         session.open(date)

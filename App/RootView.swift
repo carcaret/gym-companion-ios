@@ -59,7 +59,7 @@ struct RootView: View {
         // Por `select`, que distingue tocar otra pestaña de volver a tocar la activa.
         TabView(selection: Binding(get: { navigation.selectedTab }, set: { navigation.select($0) })) {
             Tab(TodayText.tab, systemImage: "dumbbell", value: AppTab.routines) {
-                stack(.routines) { TodayScreen(model: root.today, rest: root.rest) }
+                stack(.routines) { TodayScreen(model: root.today) }
             }
             Tab(HistoryText.title, systemImage: "clock", value: AppTab.history) {
                 stack(.history) { HistoryScreen(model: root.history, sync: root.sync) }
@@ -78,10 +78,13 @@ struct RootView: View {
             guard let tab = reselection?.tab else { return }
             switch tab {
             case .routines: root.today.reselect()
-            case .history: root.history.reselect()
-            case .progress: break  // no lleva nada propio que cerrar
+            case .history, .progress: break  // no llevan nada propio que cerrar
             }
         }
+        // El entreno es de `TodayModel` (se empieza y se termina también desde el reloj) y su sitio en la
+        // pila, de `NavigationModel`: lo que cambia en uno pasa al otro.
+        .onChange(of: root.today.isWorkoutPresented, initial: true) { _, isPresented in navigation.showWorkout(isPresented) }
+        .onChange(of: navigation.isWorkoutOpen) { _, isOpen in if !isOpen { root.today.leaveWorkout() } }
     }
 
     private func stack(_ tab: AppTab, @ViewBuilder _ content: () -> some View) -> some View {
@@ -101,6 +104,7 @@ struct RootView: View {
     /// ella, con «Editar» al lado.
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
         switch route {
+        case .workout: WorkoutPushedScreen(model: root.today, rest: root.rest).syncToolbar()
         case .session(let date): SessionScreen(model: root.session(date), sync: root.sync)
         case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine)).syncToolbar()
         case .allExercises: AllExercisesScreen(model: root.allExercises()).syncToolbar()
