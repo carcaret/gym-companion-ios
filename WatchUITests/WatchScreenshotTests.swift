@@ -47,6 +47,7 @@ final class WatchScreenshotTests: XCTestCase {
         let rest = app.buttons[AccessibilityID.watchRest]
         rest.tap()
         XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityID.watchWorkoutTime].firstMatch.exists, "no se ve el tiempo del entreno")
         capture(app, "72-reloj-descanso")
         rest.tap()
         XCTAssertTrue(app.staticTexts["toca para descansar"].appears(timeout: 5))

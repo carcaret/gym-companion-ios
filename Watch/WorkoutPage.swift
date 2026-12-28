@@ -4,7 +4,8 @@ import ViewModels
 
 /// La página del entreno. Durante la serie: arriba, el pulso, en la fila de la hora que pone watchOS;
 /// el tiempo, que se toca (o el doble toque) para descansar; debajo, el ejercicio, que se toca para
-/// ver todos. Descansando, la pantalla entera es el descanso y un toque en cualquier sitio lo termina.
+/// ver todos. Descansando, la pantalla entera es el descanso, con el tiempo del entreno pequeño en el sitio
+/// del pulso, y un toque en cualquier sitio lo termina.
 /// Con la muñeca bajada, lo mismo atenuado.
 ///
 /// Los ejercicios son las páginas de un `ScrollView`, que la corona (o el dedo) pasa sola. Es el mismo
@@ -43,11 +44,11 @@ struct WorkoutPage: View {
     private func page(_ time: WatchModel.Time, clockRowHeight: CGFloat) -> some View {
         let isResting = time.restPhase != .idle
         return VStack(alignment: .leading, spacing: 0) {
-            heartRate
-                .frame(height: clockRowHeight)
-                .padding(.bottom, -Self.clockRowOverlap)
-                .opacity(isResting ? 0 : 1)
-                .accessibilityHidden(isResting)
+            Group {
+                if isResting { workoutTime(time) } else { heartRate }
+            }
+            .frame(height: clockRowHeight)
+            .padding(.bottom, -Self.clockRowOverlap)
             Button {
                 model.tapRest()
             } label: {
@@ -144,6 +145,24 @@ struct WorkoutPage: View {
         .padding(.leading, 12)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(AccessibilityID.watchHeartRate)
+    }
+
+    /// El tiempo del entreno mientras se descansa. Con el cronómetro delante y en el color del día, para no
+    /// confundirlo con la hora, que está enfrente.
+    private func workoutTime(_ time: WatchModel.Time) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: "stopwatch")
+            Text(time.elapsed)
+        }
+        .font(.footnote.monospacedDigit())
+        .foregroundStyle(Color(look.color(model.workoutTint)))
+        .opacity(isLuminanceReduced ? Theme.wristDownOpacity : 1)
+        // Como el pulso, lejos de la esquina redonda.
+        .padding(.leading, 12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WatchText.workoutTime)
+        .accessibilityValue(time.elapsed)
+        .accessibilityIdentifier(AccessibilityID.watchWorkoutTime)
     }
 
     /// El ejercicio a la vista es el del modelo: si un entreno nuevo vuelve al primero, o se deja de

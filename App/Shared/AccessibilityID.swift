@@ -6,6 +6,7 @@ enum AccessibilityID {
     static let watchStart = "watch-start"
     static let watchRest = "watch-rest"
     static let watchHeartRate = "watch-heart-rate"
+    static let watchWorkoutTime = "watch-workout-time"
     static let watchExercises = "watch-exercises"
     static let watchFinish = "watch-finish"
     static let watchDone = "watch-done"

@@ -28,6 +28,8 @@ public enum WatchText {
     public static let savedToHealth = "Guardado en Salud"
     public static let done = "Listo"
     public static let duration = "Tiempo"
+    /// Lo que dice VoiceOver delante del tiempo pequeño del descanso.
+    public static let workoutTime = "Tiempo del entreno"
     public static let activeEnergy = "Kcal activas"
     public static let totalEnergy = "Kcal totales"
     public static let averageHeartRate = "Pulso medio"
