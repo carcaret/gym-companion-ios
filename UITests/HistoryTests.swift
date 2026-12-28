@@ -143,6 +143,23 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual((after.value as? String)?.split(separator: " ").first, edited?.split(separator: " ").first)
     }
 
+    /// «Ver ficha» la empuja encima de la sesión, y se vuelve a ella. En la hoja de editar no está.
+    @MainActor
+    func testVerLaFichaYVolverALaSesion() {
+        let app = openFirstSessionCard()
+        let link = app.buttons[AccessibilityID.openExercise].firstMatch
+        app.reveal(link)
+        link.tap()
+        XCTAssertTrue(app.header("Press Banca").appears(timeout: 10), "Se abre la ficha")
+        app.swipeBack()
+        XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 10), "Se vuelve a la sesión")
+
+        app.buttons[AccessibilityID.sessionEdit].tap()
+        XCTAssertTrue(app.buttons[AccessibilityID.parameter(.weight, .plus)].firstMatch.appears(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(identifier: AccessibilityID.openExercise).allElementsBoundByIndex.contains(where: \.isHittable),
+                       "En la hoja de editar no hay enlace")
+    }
+
     /// Abre la primera sesión del Historial y la tarjeta de press banca.
     @MainActor
     private func openFirstSessionCard() -> XCUIApplication {

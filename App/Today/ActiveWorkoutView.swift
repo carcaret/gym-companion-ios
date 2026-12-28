@@ -15,6 +15,7 @@ struct ActiveWorkoutView: View {
     }
 
     @Environment(\.look) private var look
+    @Environment(NavigationModel.self) private var navigation
     @Bindable var model: TodayModel
     let rest: RestModel
     @State private var reorder = ReorderModel<ExerciseID>()
@@ -78,7 +79,7 @@ struct ActiveWorkoutView: View {
         return List {
             ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                 ExerciseCardView(card: card, toggle: { model.toggleCard(card.exerciseID) }, actions: actions(index),
-                                 headerActions: headerActions(index))
+                                 headerActions: headerActions(index), openExercise: { navigation.open(card.route) })
                     .reorderable(card.exerciseID, among: exercises, rowHeight: compactHeight, in: reorder) { source, offset in
                         await model.moveCard(from: source, toOffset: offset)
                     }

@@ -89,11 +89,13 @@ private struct SessionHeader: View {
 
 /// Las tarjetas de la sesión: de solo lectura en el detalle, editables en la hoja.
 struct SessionCards: View {
+    @Environment(NavigationModel.self) private var navigation
     @Bindable var model: HistoryModel
 
     var body: some View {
         ForEach(Array(model.cards.enumerated()), id: \.offset) { index, card in
-            ExerciseCardView(card: card, toggle: { model.toggleCard(index) }, actions: card.isEditable ? actions(index) : nil)
+            ExerciseCardView(card: card, toggle: { model.toggleCard(index) }, actions: card.isEditable ? actions(index) : nil,
+                             openExercise: card.isEditable ? nil : { navigation.open(card.route) })
         }
     }
 
