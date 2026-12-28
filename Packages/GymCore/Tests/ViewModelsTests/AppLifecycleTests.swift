@@ -35,6 +35,20 @@ struct AppLifecycleTests {
         #expect(await harness.remote.fetches == 0)
     }
 
+    @Test("al volver a la app otro día, Entrenar vuelve al que toca")
+    func activeOnAnotherDay() async {
+        let base = await AppHarness.start(local: PWATestDB.data)
+        let clock = SettableClock(SyncFixtures.today)
+        let today = TodayModel(app: base.app, clock: clock)
+        let lifecycle = AppLifecycle(app: base.app, sync: base.sync, today: today)
+        today.select("DIA1")
+        await lifecycle.becameActive()
+        #expect(today.day?.id == "DIA1", "El mismo día, se queda el que se miraba")
+        clock.day = SyncFixtures.today.adding(days: 1)
+        await lifecycle.becameActive()
+        #expect(today.day?.id == "DIA3")
+    }
+
     @Test("el entreno terminado en el reloj, con la app sin arrancar: carga los datos y lo termina")
     func finishedOnWatchBeforeLaunch() async {
         let harness = SyncHarness(local: SyncFixtures.activeWorkout(actual: [10, 10, 8]), remote: SyncFixtures.base)

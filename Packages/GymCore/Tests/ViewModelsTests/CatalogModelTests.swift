@@ -143,7 +143,8 @@ struct CatalogTests {
         #expect(catalog.rows.contains { $0.name == "Press Banca Plano" })
         #expect(await catalog.harness.savedLocally?.catalog["press_banca"]?.name == "Press Banca Plano")
         let today = TodayModel(app: catalog.app, clock: FixedClock(SyncFixtures.today))
-        #expect(today.routineRows.contains { $0.subtitle.contains("Press Banca Plano") })
+        today.select("DIA1")
+        #expect(today.day?.exercises.contains { $0.name == "Press Banca Plano" } == true)
     }
 
     @Test("cambiar el grupo mueve el ejercicio de sección")

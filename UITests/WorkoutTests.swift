@@ -130,7 +130,7 @@ final class WorkoutTests: XCTestCase {
     }
 
     /// «Finalizar entreno» pregunta antes (decisión del usuario, 2026-10-31): tocar fuera del globo
-    /// sigue con el entreno y «Finalizar» vuelve a las rutinas, sin pantalla de entreno terminado.
+    /// sigue con el entreno y «Finalizar» vuelve a Entrenar, sin pantalla de entreno terminado.
     @MainActor
     func testFinalizarPreguntaAntes() {
         let app = startWorkout()
