@@ -41,7 +41,7 @@ final class ExerciseScreenshotTests: XCTestCase {
         ])
         XCTAssertTrue(app.header("Press Banca").appears(timeout: 20))
         capture(app, "47-ficha-letra-grande")
-        app.swipeUp()
+        app.reveal(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.exerciseSessionPrefix)).element(boundBy: 1))
         capture(app, "47-ficha-letra-grande-sesiones")
     }
 }
