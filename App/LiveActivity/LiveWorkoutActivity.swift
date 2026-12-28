@@ -22,11 +22,11 @@ final class LiveWorkoutActivity: WorkoutActivity {
         var isShown = false
         for activity in Activity<WorkoutActivityAttributes>.activities {
             if let glance, !isShown, Self.isVisible(activity), activity.attributes.date == glance.date.iso {
-                await activity.update(Self.content(glance))
+                await Self.update(activity.id, glance)
                 last = activity
                 isShown = true
             } else {
-                await activity.end(nil, dismissalPolicy: .immediate)
+                await Self.end(activity.id)
             }
         }
         guard let glance else {
@@ -34,6 +34,21 @@ final class LiveWorkoutActivity: WorkoutActivity {
             return
         }
         if !isShown, !wasDismissed(date: glance.date.iso) { create(glance) }
+    }
+
+    // `Activity` no es `Sendable` y sus `update` y `end` van fuera del actor principal: la de `show` no se
+    // les puede pasar (no compila en Swift 6), así que aquí se busca otra vez por su identificador.
+
+    private nonisolated static func update(_ id: String, _ glance: WorkoutGlance) async {
+        for activity in Activity<WorkoutActivityAttributes>.activities where activity.id == id {
+            await activity.update(content(glance))
+        }
+    }
+
+    private nonisolated static func end(_ id: String) async {
+        for activity in Activity<WorkoutActivityAttributes>.activities where activity.id == id {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
     }
 
     /// Si el usuario la ha quitado deslizando: no se le vuelve a poner durante ese entreno. La que quita iOS a
@@ -54,7 +69,7 @@ final class LiveWorkoutActivity: WorkoutActivity {
 
     /// Al cumplirse `restEnds`, iOS vuelve a pintarla sin que la app haga nada, y la extensión lo ve en
     /// `isStale`: el descanso se va a los 2:30 aunque la app esté dormida.
-    private static func content(_ glance: WorkoutGlance) -> ActivityContent<WorkoutActivityContent> {
+    private nonisolated static func content(_ glance: WorkoutGlance) -> ActivityContent<WorkoutActivityContent> {
         let content = WorkoutActivityContent(glance)
         return ActivityContent(state: content, staleDate: content.restEnds)
     }
