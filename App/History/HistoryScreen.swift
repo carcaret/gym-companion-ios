@@ -29,6 +29,9 @@ struct HistoryScreen: View {
                     // Se lee en su cabecera, con el día; aquí, para VoiceOver.
                     .navigationTitle(model.detailTitle)
                     .toolbar(removing: .title)
+                    // Aquí también: abierto sin haber pasado por la lista (desde la ficha de un ejercicio), no
+                    // lo hereda de ella y salía el título grande encima.
+                    .navigationBarTitleDisplayMode(.inline)
                     .screenBackground()
             }
     }
