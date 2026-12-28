@@ -3,8 +3,24 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// El detalle de una sesión, empujado sobre la lista: de solo lectura. «Editar» abre la sesión en
-/// una hoja (`SessionEditor`), como un contacto o un evento del Calendario (2026-10-27): la hoja
+/// Una sesión abierta fuera del Historial (`AppRoute.session`), con su propio modelo.
+struct SessionScreen: View {
+    @State private var model: HistoryModel
+    let sync: SyncModel
+
+    /// El modelo es de esta pantalla: se queda el primero, aunque la pila la vuelva a construir.
+    init(model: HistoryModel, sync: SyncModel) {
+        _model = State(initialValue: model)
+        self.sync = sync
+    }
+
+    var body: some View {
+        SessionDetail(model: model, sync: sync)
+    }
+}
+
+/// El detalle de una sesión, empujado sobre la lista o sobre la ficha de un ejercicio: de solo lectura.
+/// «Editar» abre la sesión en una hoja (`SessionEditor`), como un contacto o un evento del Calendario (2026-10-27): la hoja
 /// tapa las pestañas y la flecha, así que nada saca la sesión a medias y se pierde sin preguntar.
 struct SessionDetail: View {
     @Bindable var model: HistoryModel
@@ -32,6 +48,17 @@ struct SessionDetail: View {
                 // Lo que cuelga de la raíz queda debajo de la hoja: avisos y conflicto, aquí.
                 .syncPresentation(sync)
         }
+        .onChange(of: model.isEditing) { _, isEditing in sync.isSessionEditorPresented = isEditing }
+        .syncToolbar {
+            Button(HistoryText.edit) { model.startEditing() }
+                .accessibilityIdentifier(AccessibilityID.sessionEdit)
+        }
+        // Se lee en su cabecera, con el día; aquí, para VoiceOver.
+        .navigationTitle(model.detailTitle)
+        .toolbar(removing: .title)
+        // Aquí también: abierto sin haber pasado por la lista, no lo hereda de ella y salía el título
+        // grande encima.
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

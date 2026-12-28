@@ -7,7 +7,7 @@ public enum ExerciseText {
     public static let emptyTitle = "Aún no lo has hecho"
     public static let emptyMessage = "Cuando lo entrenes, aquí verás cómo avanza."
     /// Lo que hace tocar una sesión, para VoiceOver.
-    public static let openSessionHint = "Abre la sesión en el Historial"
+    public static let openSessionHint = "Abre la sesión"
     /// Los ejes de la gráfica.
     public static let dateAxis = "Fecha"
 

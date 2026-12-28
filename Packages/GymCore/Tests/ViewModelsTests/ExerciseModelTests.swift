@@ -8,10 +8,9 @@ import ViewModels
 @MainActor
 @Suite("Ficha de un ejercicio")
 struct ExerciseModelTests {
-    private func model(_ exercise: ExerciseID, from routine: RoutineID? = nil, _ data: TrainingData = PWATestDB.data,
-                       openSession: @escaping @MainActor (LocalDate) -> Void = { _ in }) async -> ExerciseModel {
+    private func model(_ exercise: ExerciseID, from routine: RoutineID? = nil, _ data: TrainingData = PWATestDB.data) async -> ExerciseModel {
         let base = await AppHarness.start(local: data)
-        return ExerciseModel(exercise: exercise, from: routine, app: base.app, clock: base.clock, openSession: openSession)
+        return ExerciseModel(exercise: exercise, from: routine, app: base.app, clock: base.clock)
     }
 
     @Test("el nombre y el grupo del ejercicio")
@@ -171,12 +170,5 @@ struct ExerciseModelTests {
         #expect(model.figures.isEmpty)
         #expect(model.sessions.isEmpty)
         #expect(model.lookBack == nil)
-    }
-
-    @Test("tocar una sesión la abre en el Historial")
-    func session() async {
-        var opened: [LocalDate] = []
-        await model("press_banca", openSession: { opened.append($0) }).openSession(SyncFixtures.day("2024-01-08"))
-        #expect(opened == [SyncFixtures.day("2024-01-08")])
     }
 }

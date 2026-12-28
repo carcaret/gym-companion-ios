@@ -1,7 +1,7 @@
 import XCTest
 
 /// La ficha de un ejercicio (#138): la gráfica se toca, cambiar de medida conserva el punto y una sesión se
-/// abre en el Historial.
+/// abre encima.
 final class ExerciseTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -25,14 +25,16 @@ final class ExerciseTests: XCTestCase {
     }
 
     @MainActor
-    func testTocarUnaSesionLaAbreEnElHistorial() {
+    func testDeUnaSesionSeVuelveALaFicha() {
         let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.exercise)
         let session = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.exerciseSessionPrefix)).firstMatch
         XCTAssertTrue(session.appears(timeout: 20))
         app.swipeUp()
         session.tap()
         XCTAssertTrue(app.buttons[AccessibilityID.sessionEdit].appears(timeout: 10), "Se abre el detalle de la sesión")
-        XCTAssertTrue(app.tabBars.buttons["Historial"].isSelected)
+        XCTAssertTrue(app.tabBars.buttons["Entrenar"].isSelected, "No cambia de pestaña")
+        app.swipeBack()
+        XCTAssertTrue(app.header("Press Banca").appears(timeout: 10), "Se vuelve a la ficha")
     }
 
     @MainActor

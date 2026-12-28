@@ -33,7 +33,7 @@ struct RootView: View {
             Text(DataErrorText.saveMessage)
         }
         .syncPresentation(root.sync,
-                          isActive: !root.sync.isSettingsPresented && !root.history.isEditing)
+                          isActive: !root.sync.isSettingsPresented && !root.sync.isSessionEditorPresented)
         .sheet(isPresented: Bindable(root.sync).isSettingsPresented) {
             NavigationStack { SettingsScreen(model: root.settings) }
                 .syncPresentation(root.sync)
@@ -90,18 +90,20 @@ struct RootView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .screenBackground()
                 .navigationDestination(for: AppRoute.self) { route in
-                    destination(route).screenBackground().syncToolbar()
+                    destination(route).screenBackground()
                 }
         }
     }
 
-    /// Las pantallas compartidas, iguales en todas las pestañas. La nube la pone quien las empuja.
+    /// Las pantallas compartidas, iguales en todas las pestañas, con la nube. La de una sesión la trae
+    /// ella, con «Editar» al lado.
     @ViewBuilder private func destination(_ route: AppRoute) -> some View {
         switch route {
-        case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine))
-        case .allExercises: AllExercisesScreen(model: root.allExercises())
-        case .catalog: CatalogScreen(model: root.catalog)
-        case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month))
+        case .session(let date): SessionScreen(model: root.session(date), sync: root.sync)
+        case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine)).syncToolbar()
+        case .allExercises: AllExercisesScreen(model: root.allExercises()).syncToolbar()
+        case .catalog: CatalogScreen(model: root.catalog).syncToolbar()
+        case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month)).syncToolbar()
         }
     }
 }

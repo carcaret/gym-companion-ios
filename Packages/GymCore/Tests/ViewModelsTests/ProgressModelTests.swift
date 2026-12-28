@@ -44,7 +44,7 @@ private struct ProgressHarness {
 
     /// La ficha que abre una fila.
     func exercise(of row: ProgressModel.ExerciseRow) -> ExerciseModel {
-        ExerciseModel(exercise: row.exerciseID, from: nil, app: app, clock: FixedClock(SyncFixtures.today), openSession: { _ in })
+        ExerciseModel(exercise: row.exerciseID, from: nil, app: app, clock: FixedClock(SyncFixtures.today))
     }
 
     static func make(_ data: TrainingData = statsData()) async -> ProgressHarness {

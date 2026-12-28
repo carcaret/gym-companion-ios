@@ -84,13 +84,16 @@ struct CompositionRoot {
         settings = SettingsModel(sync: sync, repository: repository, version: appVersion, health: health)
     }
 
-    /// La ficha de un ejercicio: un modelo por pantalla empujada. Tocar una de sus sesiones la abre en
-    /// el Historial.
+    /// La ficha de un ejercicio: un modelo por pantalla empujada.
     func exercise(_ exercise: ExerciseID, from routine: RoutineID?) -> ExerciseModel {
-        ExerciseModel(exercise: exercise, from: routine, app: model, clock: clock) { [history, navigation] date in
-            history.open(date)
-            navigation.show(.history)
-        }
+        ExerciseModel(exercise: exercise, from: routine, app: model, clock: clock)
+    }
+
+    /// Una sesión abierta fuera del Historial: con su propio modelo, no toca la que haya abierta allí.
+    func session(_ date: LocalDate) -> HistoryModel {
+        let session = HistoryModel(app: model, clock: clock)
+        session.open(date)
+        return session
     }
 
     /// Todos los ejercicios: un modelo por pantalla empujada, que empieza sin filtro.
