@@ -1,7 +1,7 @@
 import Presentation
 import SwiftUI
 
-/// Récord en el ejercicio: más peso que nunca, o más reps con el peso más alto.
+/// Récord en el ejercicio, entrenando (ya hecho, `RecordTrophy`): más peso que nunca, o más reps con el peso más alto.
 struct RecordBadge: View {
     @Environment(\.look) private var look
 

@@ -3,7 +3,7 @@ import SwiftUI
 import ViewModels
 
 /// La cabecera de la tarjeta de un ejercicio, que cerrada es toda la fila: la miniatura, el nombre, si es
-/// récord y `peso · reps`.
+/// récord (entrenando, la insignia; en el Historial, el trofeo) y `peso · reps`.
 struct ExerciseCardHeader: View {
     @Environment(\.look) private var look
     let card: ExerciseCard
@@ -22,9 +22,13 @@ struct ExerciseCardHeader: View {
                 summary
                     .scaledFont(14)
                     .lineLimit(isCompact ? 1 : 2)
-                if card.hasRecord, !isCompact { RecordBadge() }
+                if card.hasRecord, card.isEditable, !isCompact { RecordBadge() }
             }
             .multilineTextAlignment(.leading)
+            if card.hasRecord, !card.isEditable {
+                Spacer(minLength: 0)
+                RecordTrophy(day: card.day)
+            }
         }
     }
 
