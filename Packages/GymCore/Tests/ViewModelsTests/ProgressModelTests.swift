@@ -148,19 +148,6 @@ struct StatsTests {
         let model = await ProgressHarness.make().model
         #expect(model.referenceBand == 10...20)
         #expect(model.scale > Double(model.referenceBand.upperBound))
-        #expect(ProgressText.referenceBand(model.referenceBand) == "10–20 por semana")
-    }
-
-    @Test("tocar un grupo despliega y pliega sus ejercicios")
-    func toggleGroup() async {
-        let model = await ProgressHarness.make().model
-        let group = model.groups[0]
-        #expect(!group.isOpen)
-        model.toggleGroup(group.name)
-        #expect(model.groups[0].isOpen)
-        #expect(!model.groups[0].exercises.isEmpty)
-        model.toggleGroup(group.name)
-        #expect(!model.groups[0].isOpen)
     }
 }
 
@@ -180,14 +167,15 @@ struct ProgressModelTests {
         #expect(empty.scale == 25)
     }
 
-    @Test("los grupos dicen sus series por semana, y las de cada ejercicio con sus sesiones")
-    func groupDetail() async throws {
+    @Test("los grupos dicen sus series por semana y abren su pantalla")
+    func groupRow() async throws {
         let model = await ProgressHarness.make().model
         let back = try #require(model.groups.first { $0.name == "Espalda" })
         #expect(back.directPerWeek == 22.0 / 8)
         #expect(back.perWeek == "2,8")
-        #expect(back.exercises.first?.name == "Jalon al Pecho")
-        #expect(back.exercises.first?.value == "16 · 4")
+        #expect(back.spoken == "Espalda, 2,8 series por semana")
+        #expect(back.isBelowReference)
+        #expect(back.route == .group(.espalda))
     }
 
     // Las últimas sesiones y «hace 3 meses» las enseña la ficha (#138): aquí, los datos y sus textos.
@@ -253,13 +241,6 @@ struct ProgressModelTests {
         data.routines = []
         #expect(await ProgressHarness.make(data).model.trainedCount == 3)
     }
-
-    @Test("las series indirectas van con un decimal como mucho")
-    func indirect() {
-        #expect(ProgressText.indirectSets(2.5) == "2,5")
-        #expect(ProgressText.indirectSets(3) == "3")
-        #expect(ProgressText.indirectSets(1.25) == "1,3")
-    }
 }
 
 // Propio de la app (repaso de la HIG, 2026-10-28): sin nada que comparar, Progreso dice cuál es el
@@ -320,6 +301,7 @@ struct ProgressBodyTests {
         let model = await ProgressHarness.make(Self.data).model
         #expect(model.bodyDescription == "Más trabajo: espalda, 11 series por semana. Menos: tríceps, 5")
         #expect(model.groups.map(\.perWeek) == ["11", "5", "2"])
+        #expect(model.groups.map(\.isBelowReference) == [false, true, true])
     }
 
     @Test("los ejercicios sin grupo siguen en las barras, con su aviso; sin ninguno, no hay aviso")

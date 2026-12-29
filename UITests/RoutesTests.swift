@@ -41,6 +41,11 @@ final class RoutesTests: XCTestCase {
         app.swipeBack()
         XCTAssertTrue(entry(app).appears(timeout: 10), "Deslizar vuelve a \(button)")
 
+        app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.group, tab: tab)
+        checkRoute(app, app.header("Femoral y glúteo"), button: button)
+        app.swipeBack()
+        XCTAssertTrue(entry(app).appears(timeout: 10), "Deslizar vuelve a \(button)")
+
         app = XCUIApplication.launchDemo(screen: MonthDemoScreen.month, tab: tab)
         checkRoute(app, app.staticTexts["Resumen del mes"], button: button)
         app.swipeBack()

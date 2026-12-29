@@ -121,16 +121,20 @@ struct ProgressScreenTextTests {
 
 @Suite("Textos de las filas de Progreso")
 struct ProgressRowTextTests {
-    @Test("series y sesiones de un ejercicio del grupo")
-    func setsAndSessions() {
-        #expect(ProgressText.setsAndSessions(sets: 12, sessions: 4) == "12 · 4")
-    }
-
-    @Test("las series por semana de un grupo, con un decimal como mucho")
+    @Test("las series por semana, con un decimal como mucho")
     func perWeek() {
         #expect(ProgressText.perWeek(12.75) == "12,8")
         #expect(ProgressText.perWeek(11) == "11")
-        #expect(ProgressText.referenceBand(10...20) == "10–20 por semana")
+        #expect(ProgressText.perWeek(2.5) == "2,5")
+        #expect(ProgressText.perWeek(1.25) == "1,3")
+        #expect(ProgressText.setsPerWeek(12.56) == "12,6 series por semana")
+        #expect(ProgressText.setsPerWeek(1) == "1 serie por semana")
+    }
+
+    @Test("una semana de un grupo, para VoiceOver")
+    func spokenWeek() {
+        #expect(ProgressText.spokenWeek(WeekSets(start: "2026-12-23", sets: 13.5)) == "Semana del 23 de diciembre, 13,5 series")
+        #expect(ProgressText.spokenWeek(WeekSets(start: "2026-12-23", sets: 1)) == "Semana del 23 de diciembre, 1 serie")
     }
 
     @Test("el peso de la fila no repite el de la frase")

@@ -17,6 +17,27 @@ final class ProgressTests: XCTestCase {
         XCTAssertTrue(body.label.contains(" por semana. Menos: "), body.label)
     }
 
+    /// Un grupo abre su pantalla, y sus ejercicios, su ficha; se vuelve paso a paso.
+    @MainActor
+    func testUnGrupoAbreSuPantallaYSusEjerciciosSuFicha() {
+        let app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.progress)
+        XCTAssertTrue(app.images[AccessibilityID.progressBody].appears(timeout: 20))
+        let group = app.buttons[AccessibilityID.statsGroup("Pecho")]
+        app.reveal(group)
+        XCTAssertTrue(group.label.hasSuffix("por semana"), group.label)
+        group.tap()
+        XCTAssertTrue(app.header("Pecho").appears(timeout: 10))
+        let exercise = app.buttons[AccessibilityID.groupExercise("press_banca")]
+        app.reveal(exercise)
+        XCTAssertGreaterThanOrEqual(exercise.frame.height, minimumTouchTarget)
+        exercise.tap()
+        XCTAssertTrue(app.header("Press Banca").appears(timeout: 10))
+        app.swipeBack()
+        XCTAssertTrue(app.header("Pecho").appears(timeout: 10), "Deslizar cierra solo la ficha")
+        app.swipeBack()
+        XCTAssertTrue(group.appears(timeout: 10), "Deslizar vuelve a Progreso")
+    }
+
     @MainActor
     func testFiltrosYBuscador() {
         let app = XCUIApplication.launchDemo(screen: ProgressDemoScreen.allExercises)

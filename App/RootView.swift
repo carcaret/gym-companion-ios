@@ -109,6 +109,7 @@ struct RootView: View {
         case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine)).syncToolbar()
         case .allExercises: AllExercisesScreen(model: root.allExercises()).syncToolbar()
         case .catalog: CatalogScreen(model: root.catalog).syncToolbar()
+        case .group(let group): GroupScreen(model: root.group(group)).syncToolbar()
         case .month(let month): MonthSummaryScreen(model: root.monthSummary(of: month)).syncToolbar()
         }
     }

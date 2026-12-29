@@ -1,6 +1,6 @@
 import XCTest
 
-/// Las capturas de Progreso (#137): la pantalla, sus ejercicios, cada filtro de Todos los ejercicios, el
+/// Las capturas de Progreso (#137): la pantalla, un grupo, sus ejercicios, cada filtro de Todos los ejercicios, el
 /// catálogo y la letra grande.
 final class ProgressScreenshotTests: XCTestCase {
     override func setUp() {
@@ -43,7 +43,7 @@ final class ProgressScreenshotTests: XCTestCase {
         capture(app, "80-letra-grande-50-catalogo")
     }
 
-    /// La entrada, un grupo abierto y, más abajo, los ejercicios desplegados.
+    /// La entrada, un grupo en su pantalla y, de vuelta y más abajo, los ejercicios desplegados.
     @MainActor
     private func captureProgress(_ app: XCUIApplication, _ prefix: String) {
         XCTAssertTrue(app.images[AccessibilityID.progressBody].appears(timeout: 20))
@@ -51,8 +51,9 @@ final class ProgressScreenshotTests: XCTestCase {
         let group = app.buttons[AccessibilityID.statsGroup("Pecho")]
         app.reveal(group)
         group.tap()
-        XCTAssertEqual(group.value as? String, "Desplegado")
+        XCTAssertTrue(app.header("Pecho").appears(timeout: 10))
         capture(app, "\(prefix)43-progreso-grupo")
+        app.swipeBack()
         let expand = app.buttons[AccessibilityID.statsExercises]
         app.reveal(expand)
         expand.tap()

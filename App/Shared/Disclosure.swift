@@ -1,7 +1,7 @@
 import Presentation
 import SwiftUI
 
-/// Lo que se abre y se cierra (tarjetas de ejercicio, filas de Progreso): se toca toda la cabecera,
+/// Lo que se abre y se cierra (tarjetas de ejercicio): se toca toda la cabecera,
 /// la flecha de iOS gira hacia abajo al abrir, el contenido entra deslizándose y VoiceOver dice si
 /// está desplegado (antes decía «seleccionado»). No es `DisclosureGroup`: dentro de una fila de
 /// `List` (el entreno en curso) la cabecera y el contenido se pintaban uno encima de otro (captura
@@ -9,11 +9,8 @@ import SwiftUI
 struct CardDisclosure<Label: View, Content: View>: View {
     @Environment(\.disclosureAnimates) private var animates
     let isExpanded: Bool
-    var chevronSize: CGFloat = 13
     /// Para los tests: va en el botón de la cabecera.
     var identifier: String?
-    /// El margen de la cabecera, dentro de su zona de toque (en Progreso, el de la fila).
-    var headerPadding = EdgeInsets()
     var headerActions: [HeaderAction] = []
     let toggle: () -> Void
     @ViewBuilder let label: Label
@@ -21,8 +18,7 @@ struct CardDisclosure<Label: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DisclosureHeader(isExpanded: isExpanded, chevronSize: chevronSize, identifier: identifier, padding: headerPadding,
-                             actions: headerActions, toggle: toggle) {
+            DisclosureHeader(isExpanded: isExpanded, identifier: identifier, actions: headerActions, toggle: toggle) {
                 label
             }
             if isExpanded {
@@ -57,7 +53,6 @@ struct HeaderAction: Identifiable {
 struct DisclosureHeader<Label: View>: View {
     @Environment(\.look) private var look
     let isExpanded: Bool
-    var chevronSize: CGFloat = 13
     var identifier: String?
     /// Dentro del botón: la fila entera se toca, no solo el texto.
     var padding = EdgeInsets()
@@ -82,7 +77,7 @@ struct DisclosureHeader<Label: View>: View {
                 label
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .scaledFont(chevronSize, .semibold)
+                    .scaledFont(13, .semibold)
                     // Solo el giro: con `.animation(_:value:)` también se animaba su posición, y en
                     // la `List` la flecha se quedaba a medio camino, lejos de la cabecera.
                     .animation(animates || reduceMotion ? nil : .snappy) { $0.rotationEffect(.degrees(isExpanded ? 90 : 0)) }

@@ -105,6 +105,11 @@ struct CompositionRoot {
         AllExercisesModel(app: model)
     }
 
+    /// Un grupo muscular abierto desde Progreso.
+    func group(_ group: MuscleGroup?) -> GroupModel {
+        GroupModel(group: group, app: model, clock: clock)
+    }
+
     /// El resumen de un mes concreto.
     func monthSummary(of month: YearMonth) -> MonthSummaryModel {
         MonthSummaryModel(month: month, app: model, clock: clock)
