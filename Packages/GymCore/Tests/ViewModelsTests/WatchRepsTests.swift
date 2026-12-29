@@ -173,7 +173,7 @@ struct WatchRepsTests {
 @Suite("Las reps cambiadas en el reloj llegan al iPhone")
 struct TodayRepsFromWatchTests {
     private func lifecycle(_ today: TodayHarness) -> AppLifecycle {
-        AppLifecycle(app: today.app, sync: SyncModel(repository: today.harness.repository, app: today.app), today: today.model)
+        AppLifecycle(app: today.app, sync: SyncModel(repository: today.harness.repository(), app: today.app), today: today.model)
     }
 
     private func change(_ today: TodayHarness, _ reps: [Int: Int], at milliseconds: Int64 = 1_000) -> RepsChange {
