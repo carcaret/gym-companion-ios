@@ -22,7 +22,7 @@
 # - En master no se repiten los tests de lo que ya pasó en su PR con el mismo árbol ni se espera a
 #   recompilar: se publica la .ipa de la PR. Solo se pide un Mac, sin tests, si a las cachés que usan las PR
 #   les toca renovarse.
-# Los jobs que se quedan sin máquina los repite rerun.yml; los de `app`, desde el tercer intento, en un Mac Intel.
+# Los jobs que se quedan sin máquina los repite rerun.yml; desde el tercer intento, en un Mac Intel.
 name: build
 
 on:
@@ -214,9 +214,11 @@ jobs:
     # falta más de 5 máquinas a la vez.
     needs: changes
     if: needs.changes.outputs.watch == 'true'
-    runs-on: macos-26
-    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
-    timeout-minutes: 30
+    # Tras dos intentos sin máquina, un Mac Intel, como los de `app`; sin tests (en master, para renovar la
+    # caché, que es de ARM), no.
+    runs-on: ${{ github.run_attempt > 2 && needs.changes.outputs.tests == 'true' && 'macos-26-intel' || 'macos-26' }}
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min en ARM.
+    timeout-minutes: ${{ github.run_attempt > 2 && 75 || 30 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -227,11 +229,13 @@ jobs:
       - name: Fechas de los ficheros   # ver el job app
         run: scripts/restore-mtimes.sh
       - uses: actions/cache@v4
+        if: runner.arch == 'ARM64'
         with:
           path: build
           key: watch-debug-${{ github.sha }}
           restore-keys: watch-debug-
       - uses: actions/cache@v4
+        if: runner.arch == 'ARM64'
         with:
           path: Packages/GymCore/.build
           key: core-macos-${{ github.sha }}
@@ -318,7 +322,8 @@ jobs:
     # compila en Release). En master, solo si no vale la .ipa de la PR o si toca renovar la caché.
     needs: changes
     if: needs.changes.outputs.release == 'true'
-    runs-on: macos-26
+    # Tras dos intentos sin máquina, un Mac Intel, como los de `app`: la app sale igual, para el iPhone.
+    runs-on: ${{ github.run_attempt > 2 && 'macos-26-intel' || 'macos-26' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -327,6 +332,7 @@ jobs:
       - name: Fechas de los ficheros   # ver el job app
         run: scripts/restore-mtimes.sh
       - uses: actions/cache@v4
+        if: runner.arch == 'ARM64'
         with:
           path: build
           key: app-release-${{ github.sha }}
