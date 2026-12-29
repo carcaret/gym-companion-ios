@@ -15,7 +15,7 @@ struct StripChart: View {
     let height: CGFloat
     let selected: Int?
     /// El dedo en la sesión de esa columna; `nil`, en un hueco o fuera.
-    let touch: (ChartTouch<Int>) -> Void
+    let touch: (Int?) -> Void
 
     /// Los huecos y las que quedan bajo el suelo de la escala.
     private static let minimumBarHeight: CGFloat = 3
@@ -82,14 +82,7 @@ struct StripChart: View {
     private var keys: [String] { bars.indices.map(Self.key) }
 
     private func dateLabel(_ index: Int) -> some View {
-        let isMarked = selected == index
-        return Text(bars[index].dateLabel)
-            .scaledFont(11, isMarked ? .semibold : .regular)
-            .foregroundStyle(Color(isMarked ? look.background : look.secondaryText))
-            .fixedSize()  // con letra grande, entera aunque roce la de al lado
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(isMarked ? Color(look.text) : .clear, in: .capsule)
+        MarkedDate(text: bars[index].dateLabel, isMarked: selected == index)
     }
 
     /// El peso encima de la primera sesión y de cada una donde cambia, y una línea fina entre la

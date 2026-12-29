@@ -277,6 +277,12 @@ class RerunTests(unittest.TestCase):
         self.assertTrue(self.rerun(lost("watch"), attempt=3))
         self.assertFalse(self.rerun(lost("watch"), attempt=4))
 
+    def test_a_intel_a_la_tercera_y_antes_del_tope(self):
+        workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        thresholds = {int(number) for number in re.findall(r"github\.run_attempt > (\d+)", workflow)}
+        self.assertEqual(thresholds, {2})  # la máquina y su tiempo máximo, a la vez
+        self.assertLess(max(thresholds), rules.MAX_ATTEMPTS)
+
     def test_un_commit_que_ya_no_es_el_ultimo_no(self):
         self.assertFalse(self.rerun(lost("watch"), is_current=False))
 

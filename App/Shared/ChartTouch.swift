@@ -1,20 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// Lo que hace el dedo en una gráfica. `Value` es el punto o la barra que tiene debajo; `nil`, ninguno.
-enum ChartTouch<Value> {
-    case tap(Value?)
-    case drag(Value?)
-    /// Se levanta el dedo después de arrastrar.
-    case end
-}
-
 extension View {
-    /// Tocar y arrastrar en una gráfica (decisión del usuario, 2026-12-28). Arrastrar de lado recorre los
-    /// puntos; hacia arriba o abajo, desplaza la pantalla como siempre.
-    func onChartTouch<Value>(value: @escaping (CGPoint) -> Value?, perform: @escaping (ChartTouch<Value>) -> Void) -> some View {
-        onTapGesture { perform(.tap(value($0))) }
-            .gesture(SidewaysPan(onChange: { perform(.drag(value($0))) }, onEnd: { perform(.end) }))
+    /// Tocar y arrastrar en una gráfica (decisión del usuario, 2026-12-28): `perform` recibe el punto o la barra
+    /// que hay debajo del dedo (`nil`, ninguno). Arrastrar de lado los recorre; hacia arriba o abajo, desplaza la
+    /// pantalla como siempre.
+    func onChartTouch<Value>(value: @escaping (CGPoint) -> Value?, perform: @escaping (Value?) -> Void) -> some View {
+        onTapGesture { perform(value($0)) }
+            .gesture(SidewaysPan { perform(value($0)) })
     }
 }
 
@@ -23,7 +16,6 @@ extension View {
 /// este, que falla en cuanto el dedo no va de lado.
 private struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onChange: (CGPoint) -> Void
-    let onEnd: () -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
@@ -35,11 +27,8 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        switch pan.state {
-        case .began, .changed: onChange(context.converter.localLocation)
-        case .ended, .cancelled, .failed: onEnd()
-        default: break
-        }
+        guard [.began, .changed].contains(pan.state) else { return }
+        onChange(context.converter.localLocation)
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {

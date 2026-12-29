@@ -726,7 +726,7 @@ private func recentHistory() -> TrainingData {
 @MainActor
 private func recentBars(_ data: TrainingData) async throws -> [StripBar] {
     let base = await AppHarness.start(local: data)
-    return try #require(ExerciseModel(exercise: "press_banca", from: nil, app: base.app, clock: base.clock).recent).bars
+    return try #require(ExerciseModel(exercise: "press_banca", from: nil, app: base.app, clock: base.clock).strip).bars
 }
 
 // tests/e2e/history-strip.spec.js

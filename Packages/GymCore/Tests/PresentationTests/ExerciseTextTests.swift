@@ -69,14 +69,19 @@ struct ExerciseTextTests {
         #expect(ExerciseText.day("2025-09-06", today: "2026-12-28") == "6 sept 2025")
     }
 
-    @Test("el bocadillo de un punto dice su sesión y, si no está ya en ella, el valor de la medida")
-    func bubble() {
-        // Los kilos, con coma decimal y la unidad, como en el resto de la app (2026-10-27). La sesión
-        // entera y no solo el valor, desde la ficha (#138).
-        #expect(LogText.summary(log) == "52,5 kg · 10·10·8")
-        #expect(ExerciseText.bubbleDetail(.weight, value: 52.5, day: "21 dic") == "21 dic")
-        #expect(ExerciseText.bubbleDetail(.totalReps, value: 28, day: "21 dic") == "21 dic · 28 reps")
-        #expect(ExerciseText.bubbleDetail(.e1RM, value: 70.2, day: "21 dic") == "21 dic · e1RM: 70,2 kg")
+    @Test("el valor de una sesión en la medida que se mira; el peso ya está al lado")
+    func result() {
+        // Los kilos, con coma decimal y la unidad, como en el resto de la app (2026-10-27). En la tarjeta y no
+        // en un bocadillo (decisión del usuario, 2026-12-29).
+        #expect(ExerciseText.result(.weight, value: 52.5) == nil)
+        #expect(ExerciseText.result(.totalReps, value: 28) == "28 reps")
+        #expect(ExerciseText.result(.e1RM, value: 70.2) == "e1RM 70,2 kg")
+    }
+
+    @Test("la fecha resaltada, con el año si no es el de hoy")
+    func markedDay() {
+        #expect(ExerciseText.markedDay("2026-09-06", today: "2026-12-28") == "6/9")
+        #expect(ExerciseText.markedDay("2025-09-06", today: "2026-12-28") == "6/9/25")
     }
 
     @Test("la gráfica en una frase, de principio a fin")
@@ -96,16 +101,10 @@ struct ExerciseTextTests {
         let half = ExerciseLog(exerciseID: "press", series: 2, targetReps: 10, actualReps: [10], weight: 50)
         #expect(ExerciseText.spokenSession(half, day: "21 dic", record: .reps) == "21 dic, 50 kg, 10 repeticiones, récord de repeticiones")
     }
-
-    @Test("la mejor marca; sin peso, solo las reps")
-    func best() {
-        #expect(ExerciseText.bestRepsLabel(log) == "reps con ese peso (10·10·8)")
-        #expect(ExerciseText.bestRepsLabel(bodyweight) == "reps en tu mejor sesión (10·8)")
-    }
 }
 
-@Suite("Textos de «Últimas» en la ficha")
-struct RecentTabTextTests {
+@Suite("Textos de la sesión que se mira en la ficha")
+struct ShownSessionTextTests {
     @Test("lo que falta en el plan, y en pasado en otra sesión")
     func missing() {
         #expect([0, 1, 3, nil].map { ExerciseText.plan(repsToTarget: $0) }
@@ -119,9 +118,8 @@ struct RecentTabTextTests {
         #expect([9, 10, 8, 6, nil].map { ExerciseText.seriesResult($0, target: 9) } == ["cumple", "cumple", "falta 1", "faltan 3", ""])
     }
 
-    @Test("el peso, si lo hay, y el objetivo")
-    func load() {
-        #expect(ExerciseText.load(ExerciseLog(exerciseID: "press", series: 1, targetReps: 9, actualReps: [9], weight: 32)) == "32 kg · objetivo 9")
-        #expect(ExerciseText.load(ExerciseLog(exerciseID: "press", series: 1, targetReps: 9, actualReps: [9], weight: 0)) == "objetivo 9")
+    @Test("el día y el objetivo, para VoiceOver")
+    func spokenDetail() {
+        #expect(ExerciseText.spokenDetail(day: "10 oct", target: 9) == "10 oct, objetivo 9")
     }
 }
