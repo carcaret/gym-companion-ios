@@ -28,7 +28,7 @@ struct ReadyView: View {
                     Label(WatchText.start, systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .dayProminent(ready.tint)
+                .pillButton(look.primaryButton(ready.tint, in: .content))
                 .disabled(ready.isStarting)
                 .accessibilityIdentifier(AccessibilityID.watchStart)
                 .centeredInRow()

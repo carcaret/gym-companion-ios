@@ -28,6 +28,10 @@ struct WatchRootView: View {
                     .tag(WatchModel.Tab.music)
             }
             .tabViewStyle(.page)
+            .accessibilityHidden(model.isFinishPromptPresented)
+            .overlay {
+                if model.isFinishPromptPresented { FinishPrompt(model: model) }
+            }
         case .summary(let summary):
             SummaryView(summary: summary) {
                 model.dismissSummary()

@@ -31,7 +31,7 @@ public final class WatchModel {
     /// La lista con todos los ejercicios del entreno.
     public private(set) var isExerciseListPresented = false
     public var tab: Tab = .workout
-    /// La alerta de «Terminar».
+    /// La pregunta de «Terminar».
     public private(set) var isFinishPromptPresented = false
     /// La rutina elegida en la lista, la de la pantalla de «Empezar».
     public private(set) var chosenRoutine: RoutineID?
@@ -391,7 +391,7 @@ public final class WatchModel {
         isFinishPromptPresented = true
     }
 
-    /// «Terminar» en la alerta: termina aquí y pide al iPhone que lo termine allí, sin preguntar
+    /// «Terminar» en la pregunta: termina aquí y pide al iPhone que lo termine allí, sin preguntar
     /// (decisión del usuario, 2026-10-31). El descanso acaba en los dos, aunque en el iPhone falte algo y
     /// el entreno siga abierto.
     public func confirmFinish() async {

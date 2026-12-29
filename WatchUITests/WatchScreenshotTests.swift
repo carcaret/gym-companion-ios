@@ -66,13 +66,16 @@ final class WatchScreenshotTests: XCTestCase {
         capture(app, "74-reloj-controles")
 
         // Pregunta antes de terminar (decisión del usuario, 2026-10-31).
-        // Los botones de una alerta no llevan identificador (SwiftUI no les pasa los modificadores):
-        // el de confirmar es el «Terminar» que no es el de la página.
         finish.tap()
         XCTAssertTrue(app.staticTexts["¿Terminar el entreno?"].appears(timeout: 5), "Tiene que preguntar antes de terminar")
-        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Terminar' AND identifier != %@", AccessibilityID.watchFinish)).firstMatch
-        XCTAssertTrue(confirm.appears(timeout: 5), "La alerta no tiene el botón «Terminar»")
+        let confirm = app.buttons[AccessibilityID.watchConfirmFinish], keep = app.buttons[AccessibilityID.watchKeepTraining]
+        assertCentered(confirm, in: app)
+        XCTAssertLessThanOrEqual(keep.frame.maxY, screen.maxY, "«Seguir» no cabe: \(keep.frame), pantalla \(screen)")
         capture(app, "75-reloj-terminar")
+        keep.tap()
+        XCTAssertTrue(finish.appears(timeout: 5), "«Seguir» tiene que volver a la página")
+        finish.tap()
+        XCTAssertTrue(confirm.appears(timeout: 5))
         confirm.tap()
         // El resumen entero se toca para cerrarlo; sin desplazar, con los récords.
         let done = app.buttons[AccessibilityID.watchDone]

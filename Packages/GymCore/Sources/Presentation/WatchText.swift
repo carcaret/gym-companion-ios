@@ -19,9 +19,9 @@ public enum WatchText {
     public static let activeEnergy = "kcal activas"
     public static let totalEnergy = "totales"
     public static let finish = "Terminar"
-    /// La alerta que confirma «Terminar» (decisión del usuario, 2026-10-31).
+    /// La pregunta que confirma «Terminar» (decisión del usuario, 2026-10-31).
     public static let finishTitle = "¿Terminar el entreno?"
-    /// En esa alerta, no terminar.
+    /// En esa pregunta, no terminar.
     public static let keepTraining = "Seguir"
     public static let finished = "Entreno terminado"
     /// Lo que dice VoiceOver que hace tocar el resumen.
