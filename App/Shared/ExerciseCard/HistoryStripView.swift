@@ -4,8 +4,8 @@ import ViewModels
 
 /// La tira "Últimas sesiones" de la tarjeta de un ejercicio: seis columnas (`StripChart`), la de hoy la
 /// última, y en la cabecera lo que falta hoy (decisión del usuario, 2026-12-03). Un toque en una barra
-/// enseña su detalle (el tooltip de la PWA) en un bocadillo encima, como las gráficas de Salud, y apaga
-/// las demás; se va solo a los pocos segundos, con otro toque en la misma o donde no hay sesión, y un
+/// enseña su detalle (el tooltip de la PWA) en un bocadillo encima, como las gráficas de Salud, y resalta
+/// su fecha; se va solo a los pocos segundos, con otro toque en la misma o donde no hay sesión, y un
 /// toque en otra barra lo cambia directamente (`TapSelection`; decisiones del usuario, 2026-10-27 y
 /// 2026-10-28). Arrastrando de lado se recorren (`onChartTouch`).
 struct HistoryStripView: View {
