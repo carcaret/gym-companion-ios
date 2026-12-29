@@ -39,7 +39,7 @@ public enum MonthSummaryText {
 
     /// "Press Banca, de 57,5 a 60 kilos": la fila entera, para VoiceOver.
     public static func spokenIncrease(_ increase: WeightIncrease, name: String) -> String {
-        "\(name), de \(LogText.kilograms(increase.from)) a \(LogText.kilograms(increase.to)) \(increase.to == 1 ? "kilo" : "kilos")"
+        "\(name), de \(LogText.kilograms(increase.from)) a \(LogText.spokenWeight(increase.to))"
     }
 
     // MARK: - Cifras

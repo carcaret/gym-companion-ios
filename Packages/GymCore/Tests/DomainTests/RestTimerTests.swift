@@ -28,6 +28,13 @@ struct RestTimerTests {
         #expect(timer.state(at: .seconds(749)) == .overdue(.seconds(149)))
     }
 
+    @Test("lo cumplido va de 0 a 1 y no pasa de ahí")
+    func progress() {
+        #expect(RestTimer.State.idle.progress == 0)
+        #expect(RestTimer.State.resting(.seconds(45)).progress == 0.5)
+        #expect(RestTimer.State.overdue(.seconds(120)).progress == 1)
+    }
+
     @Test("a 2:30 vuelve solo a cero")
     func resets() {
         var timer = RestTimer()

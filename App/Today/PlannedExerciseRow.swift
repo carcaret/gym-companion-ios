@@ -16,7 +16,7 @@ struct PlannedExerciseRow: View {
                 Text(exercise.name)
                     .scaledFont(16, .semibold)
                     .foregroundStyle(Color(look.text))
-                numbers
+                WeightAndReps(weight: exercise.weight, reps: exercise.reps, day: day)
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -30,20 +30,5 @@ struct PlannedExerciseRow: View {
         .padding(.vertical, 9)
         .frame(minHeight: 62)
         .contentShape(.rect)
-    }
-
-    /// "60 kg · 10·10·8", con el peso en el color del día.
-    private var numbers: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            if let weight = exercise.weight {
-                Text(weight)
-                    .scaledNumber(14, .semibold)
-                    .foregroundStyle(Color(look.color(day)))
-                    .fixedSize()
-                Text(verbatim: "·").scaledNumber(14, .regular)
-            }
-            Text(exercise.reps).scaledNumber(14, .regular)
-        }
-        .foregroundStyle(Color(look.secondaryText))
     }
 }

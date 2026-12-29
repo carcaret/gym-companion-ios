@@ -18,7 +18,7 @@ public enum CatalogText {
     public static let editorTitle = "Editar ejercicio"
     public static let nameLabel = "Nombre"
     public static let groupLabel = "Grupo principal"
-    public static let noGroup = "Sin grupo"
+    public static let noGroup = GroupText.name(nil)
     public static let secondaryLabel = "Contribuye también a"
     public static let secondaryHint = "Cada serie cuenta como media serie para estos grupos en la barra de indirecto."
 

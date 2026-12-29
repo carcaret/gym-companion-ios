@@ -123,13 +123,12 @@ public final class TrainingCalendarModel {
     public var weeks: [[DayCell?]] {
         let today = clock.today()
         let routines = data.routines
-        let routineIDs = routines.map(\.id)
         return calendar.weeks.map { week in
             week.map { day in
                 day.map { day in
                     DayCell(date: day.date, number: String(day.date.day), isToday: day.date == today,
-                            trainedLabel: day.routineID.map { HistoryText.trainedDay(day.date, routine: RoutineText.shortName(routines.name(of: $0))) },
-                            tint: day.routineID.flatMap { RoutineTint.of($0, in: routineIDs) })
+                            trainedLabel: day.routineID.map { HistoryText.trainedDay(day.date, routine: routines.shortName(of: $0)) },
+                            tint: day.routineID.flatMap(routines.tint))
                 }
             }
         }
@@ -150,8 +149,8 @@ public final class TrainingCalendarModel {
 
     /// Las rutinas de ahora: las que ya no existen salen en gris y no van aquí.
     public var legend: [LegendItem] {
-        let routineIDs = data.routines.map(\.id)
-        return data.routines.map { LegendItem(id: $0.id, name: RoutineText.shortName($0.name), tint: RoutineTint.of($0.id, in: routineIDs)) }
+        let routines = data.routines
+        return routines.map { LegendItem(id: $0.id, name: RoutineText.shortName($0.name), tint: routines.tint(of: $0.id)) }
     }
 
     // MARK: - Pasar de mes o de año

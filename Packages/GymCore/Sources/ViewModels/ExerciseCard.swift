@@ -93,7 +93,7 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
         group = exercise?.group
         note = exercise?.note
         let routine = data.history.session(on: anchor)?.routineID
-        day = routine.flatMap { RoutineTint.of($0, in: data.routines.map(\.id)) }
+        day = routine.flatMap(data.routines.tint)
         route = .exercise(log.exerciseID, from: routine)
         isSkipped = log.skipped
         isOneOff = log.oneOff

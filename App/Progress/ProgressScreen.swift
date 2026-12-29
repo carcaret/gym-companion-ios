@@ -50,7 +50,7 @@ struct ProgressScreen: View {
                 GroupBarRow(group: group, scale: scale, band: model.referenceBand) { model.toggleGroup(group.name) }
             }
         } header: {
-            header(ProgressText.groupsTitle)
+            SectionTitle(title: ProgressText.groupsTitle)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 ViewThatFits(in: .horizontal) {
@@ -118,7 +118,7 @@ struct ProgressScreen: View {
                 ExerciseProgressRow(row: row)
             }
         } header: {
-            header(ProgressText.exercisesTitle)
+            SectionTitle(title: ProgressText.exercisesTitle)
         }
     }
 
@@ -141,11 +141,5 @@ struct ProgressScreen: View {
             .buttonStyle(DimmedButtonStyle())
             .accessibilityIdentifier(AccessibilityID.allExercises)
         }
-    }
-
-    /// La cabecera de una sección. VoiceOver salta de una a otra con el rotor de encabezados.
-    private func header(_ title: String) -> some View {
-        Text(title).scaledFont(20, .bold).foregroundStyle(Color(look.text))
-            .accessibilityAddTraits(.isHeader)
     }
 }

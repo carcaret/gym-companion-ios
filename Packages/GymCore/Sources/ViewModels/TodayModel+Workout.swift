@@ -28,8 +28,8 @@ extension TodayModel {
     /// «Día 1», su color, cuántos ejercicios y si ya hay un récord. `nil` sin entreno en curso.
     public var workoutHeader: WorkoutHeader? {
         guard let session = activeSession else { return nil }
-        return WorkoutHeader(title: RoutineText.shortName(data.routines.name(of: session.routineID)),
-                             day: RoutineTint.of(session.routineID, in: data.routines.map(\.id)),
+        return WorkoutHeader(title: data.routines.shortName(of: session.routineID),
+                             day: data.routines.tint(of: session.routineID),
                              exercises: session.logs.count, hasRecord: hasRecord)
     }
 

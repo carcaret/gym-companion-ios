@@ -82,16 +82,15 @@ public final class HistoryModel {
 
     public var rows: [Row] {
         let data = data
-        let routines = data.routines.map(\.id)
         // Los de todas, de una pasada: pedirlos en cada fila recorrería el historial entero cada vez.
         let records = Dictionary(grouping: data.history.exerciseRecords(), by: \.date).mapValues(\.count)
         return data.history.sortedNewestFirst().map { session in
-            Row(date: session.date, routine: RoutineText.shortName(data.routines.name(of: session.routineID)),
+            Row(date: session.date, routine: data.routines.shortName(of: session.routineID),
                 day: String(session.date.day), dateLabel: DateText.dayOfMonth(session.date),
                 summary: HistoryText.shortSummary(session.logs.map { data.catalog.name(of: $0.exerciseID) }),
                 records: HistoryText.records(records[session.date] ?? 0),
                 isIncomplete: !session.completed,
-                tint: RoutineTint.of(session.routineID, in: routines))
+                tint: data.routines.tint(of: session.routineID))
         }
     }
 
@@ -162,7 +161,7 @@ public final class HistoryModel {
 
     public var detailTitle: String {
         guard let session else { return HistoryText.title }
-        return RoutineText.shortName(data.routines.name(of: session.routineID))
+        return data.routines.shortName(of: session.routineID)
     }
 
     /// La sesión abierta como en su fila, para la cabecera: el círculo del día y los récords.

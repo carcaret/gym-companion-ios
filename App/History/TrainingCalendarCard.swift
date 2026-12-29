@@ -33,10 +33,7 @@ struct TrainingCalendarCard: View {
     }
 
     private func spanButton(_ span: TrainingCalendarModel.Span, _ title: String) -> some View {
-        let isSelected = model.span == span
-        return Button(title) { model.span = span }
-            .buttonStyle(.dayPill(.small(isProminent: isSelected), nil))
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        ChoicePill(title: title, isSelected: model.span == span, day: nil) { model.span = span }
             .accessibilityIdentifier(AccessibilityID.calendarSpan(span.rawValue))
     }
 

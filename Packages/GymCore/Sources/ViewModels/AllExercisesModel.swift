@@ -68,9 +68,8 @@ public final class AllExercisesModel {
 
     /// Uno por rutina y, al final, los antiguos.
     public var filters: [FilterOption] {
-        let ids = data.routines.map(\.id)
         let routines = data.routines.map { routine in
-            option(.routine(routine.id), title: RoutineText.shortName(routine.name), day: RoutineTint.of(routine.id, in: ids))
+            option(.routine(routine.id), title: RoutineText.shortName(routine.name), day: data.routines.tint(of: routine.id))
         }
         return routines + [option(.former, title: ProgressText.former, day: nil)]
     }

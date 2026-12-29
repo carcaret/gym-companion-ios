@@ -76,15 +76,9 @@ struct MonthSummaryScreen: View {
 
     private func increases(_ page: MonthSummaryModel.Page) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(MonthSummaryText.increasesTitle).scaledFont(20, .bold).foregroundStyle(Color(look.text))
-                Text(page.increasesCount).scaledFont(14).foregroundStyle(Color(look.secondaryText))
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 4)
+            SectionTitle(title: MonthSummaryText.increasesTitle, detail: page.increasesCount).padding(.bottom, 4)
             ForEach(page.increases) { row in
-                if row.id != page.increases.first?.id { Rectangle().fill(Color(look.line)).frame(height: 1) }
+                if row.id != page.increases.first?.id { RowLine() }
                 increaseRow(row)
             }
         }

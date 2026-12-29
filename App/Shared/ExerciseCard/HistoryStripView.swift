@@ -21,7 +21,7 @@ struct HistoryStripView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(ProgressText.recentSessions).sectionLabelStyle()
+                Text(ExerciseText.recentSessions).sectionLabelStyle()
                 Spacer()
                 if let status = strip.status {
                     Text(status.text)

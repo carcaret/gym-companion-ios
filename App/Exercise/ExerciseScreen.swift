@@ -74,20 +74,13 @@ struct ExerciseScreen: View {
     }
 
     private var tabPicker: some View {
-        // Con letra grande no caben a lo ancho.
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(model.tabs, id: \.self) { tab in
-                    Button { model.choose(tab) } label: { Text(ExerciseText.tab(tab)) }
-                        .buttonStyle(.dayPill(.small(isProminent: tab == model.tab), model.day))
-                        .accessibilityLabel(ExerciseText.spokenTab(tab))
-                        .accessibilityAddTraits(tab == model.tab ? .isSelected : [])
-                        .accessibilityIdentifier(identifier(tab))
-                }
+        PillRow(inset: 16) {
+            ForEach(model.tabs, id: \.self) { tab in
+                ChoicePill(title: ExerciseText.tab(tab), isSelected: tab == model.tab, day: model.day) { model.choose(tab) }
+                    .accessibilityLabel(ExerciseText.spokenTab(tab))
+                    .accessibilityIdentifier(identifier(tab))
             }
-            .padding(.horizontal, 16)
         }
-        .scrollIndicators(.hidden)
     }
 
     private func identifier(_ tab: ExerciseTab) -> String {
@@ -101,13 +94,9 @@ struct ExerciseScreen: View {
 
     private func section(_ title: String, _ sessions: [ExerciseModel.SessionRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .scaledFont(20, .bold)
-                .foregroundStyle(Color(look.text))
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 4)
+            SectionTitle(title: title).padding(.bottom, 4)
             ForEach(sessions) { session in
-                if session.id != sessions.first?.id { Rectangle().fill(Color(look.line)).frame(height: 1) }
+                if session.id != sessions.first?.id { RowLine() }
                 NavigationLink(value: AppRoute.session(session.date)) { ExerciseSessionRow(session: session, day: model.day) }
                     .buttonStyle(DimmedButtonStyle())
                     .accessibilityLabel(session.spoken)

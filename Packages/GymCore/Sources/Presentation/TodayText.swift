@@ -34,11 +34,11 @@ public enum TodayText {
     /// repeticiones". Dice lo mismo que la etiqueta, y lo que se ve como «—».
     public static func spokenExercise(_ name: String, log: ExerciseLog, repsToTarget: Int?) -> String {
         var parts = [name]
-        if log.weight > 0 { parts.append(log.weight == 1 ? "1 kilo" : "\(LogText.kilograms(log.weight)) kilos") }
+        if log.weight > 0 { parts.append(LogText.spokenWeight(log.weight)) }
         if log.seriesReps.contains(where: { $0 != nil }) {
-            parts += log.seriesReps.map { $0.map(String.init) ?? "sin completar" }
+            parts += log.seriesReps.map(LogText.spokenReps)
         } else {
-            parts.append("\(Plural.series(log.series)) sin completar")
+            parts.append("\(Plural.series(log.series)) \(LogText.incomplete)")
         }
         switch repsToTarget {
         case nil: break

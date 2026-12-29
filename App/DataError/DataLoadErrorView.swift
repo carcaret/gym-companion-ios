@@ -25,14 +25,7 @@ struct DataLoadErrorView: View {
             if sync.offersDownload {
                 Button(SettingsText.download, role: .destructive) { isDownloadConfirmationPresented = true }
                     .accessibilityIdentifier(AccessibilityID.dataDownload)
-                    // Colgado del botón: en iOS 26 el diálogo sale como globo que apunta a su vista.
-                    .confirmationDialog(SyncText.downloadTitle, isPresented: $isDownloadConfirmationPresented,
-                                        titleVisibility: .visible) {
-                        Button(SyncText.downloadConfirm, role: .destructive) { run { await sync.download() } }
-                        Button(FormText.cancel, role: .cancel) {}
-                    } message: {
-                        Text(SyncText.downloadWarning)
-                    }
+                    .downloadDialog(isPresented: $isDownloadConfirmationPresented) { run { await sync.download() } }
             }
             if isWorking { ProgressView() }
         }

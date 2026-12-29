@@ -14,9 +14,21 @@ public enum LogText {
 
     /// "60 kilos, 10, 10, 8": lo mismo que `summary`, para VoiceOver.
     public static func spoken(_ log: ExerciseLog) -> String {
-        let weight = log.weight > 0 ? [log.weight == 1 ? "1 kilo" : "\(kilograms(log.weight)) kilos"] : []
-        return (weight + log.seriesReps.map { $0.map(String.init) ?? "sin completar" }).joined(separator: ", ")
+        let weight = log.weight > 0 ? [spokenWeight(log.weight)] : []
+        return (weight + log.seriesReps.map(spokenReps)).joined(separator: ", ")
     }
+
+    /// "1 kilo", "52,5 kilos": un peso, para VoiceOver.
+    public static func spokenWeight(_ weight: Double) -> String {
+        weight == 1 ? "1 kilo" : "\(kilograms(weight)) kilos"
+    }
+
+    /// "10", o "sin completar": las reps de una serie, para VoiceOver.
+    public static func spokenReps(_ reps: Int?) -> String {
+        reps.map(String.init) ?? incomplete
+    }
+
+    static let incomplete = "sin completar"
 
     /// La serie sin rellenar.
     public static let emptyRep = "—"

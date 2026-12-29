@@ -38,10 +38,7 @@ public final class TodayModel {
     /// Cuándo empezó el entreno, en el tiempo de `uptime` (`elapsed`).
     var workoutStart: Duration?
     /// Un tiempo que solo avanza, como el del descanso (`RestModel`).
-    var uptime: @MainActor () -> Duration = {
-        let start = ContinuousClock.now
-        return { start.duration(to: .now) }
-    }()
+    var uptime = Uptime.sinceNow()
 
     /// El último día en que se ha mirado la pantalla (`refreshDay`).
     private var shownDate: LocalDate
@@ -102,7 +99,7 @@ public final class TodayModel {
         guard app.data != nil, let id = shownRoutine, let routine = data.routines.routine(id) else { return nil }
         let planned = data.plannedExercises(of: id, on: today)
         let logs = planned.map(plannedLog)
-        return Day(id: id, name: RoutineText.shortName(routine.name), tint: RoutineTint.of(id, in: data.routines.map(\.id)),
+        return Day(id: id, name: RoutineText.shortName(routine.name), tint: data.routines.tint(of: id),
                    overline: id == data.dueRoutine(on: today) ? TodayText.dueToday : data.history.lastWorkout(of: id).map { TodayText.lastDone($0.date) },
                    contents: TodayText.contents(exercises: logs.count, series: logs.reduce(0) { $0 + $1.series }),
                    pendingNote: planned == routine.exerciseIDs || activeSession?.routineID == id ? nil : pendingNote(of: id),

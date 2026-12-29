@@ -64,14 +64,7 @@ struct SettingsScreen: View {
                     }
                 }
                 .disabled(!model.canDownload)
-                // Colgado del botón: en iOS 26 el diálogo sale como globo que apunta a su vista.
-                .confirmationDialog(SyncText.downloadTitle, isPresented: $model.isDownloadConfirmationPresented,
-                                    titleVisibility: .visible) {
-                    Button(SyncText.downloadConfirm, role: .destructive) { Task { await model.confirmDownload() } }
-                    Button(FormText.cancel, role: .cancel) {}
-                } message: {
-                    Text(SyncText.downloadWarning)
-                }
+                .downloadDialog(isPresented: $model.isDownloadConfirmationPresented) { Task { await model.confirmDownload() } }
             } header: {
                 Text(SettingsText.advancedSection)
             } footer: {
