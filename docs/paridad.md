@@ -26,6 +26,10 @@ Cambios aprobados por el usuario el 2026-12-27 (rediseño, #135): el récord tie
 controles que ya no están (el objetivo a mano, el número de series y los chips de reps), y los de
 las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada test.
 
+Cambios aprobados por el usuario el 2026-12-29: las barras de las últimas sesiones salen de la tarjeta y
+quedan solo en la ficha del ejercicio. Los tests de sus columnas, alturas y textos pasan a ella; dejan de
+aplicar los cinco que hablaban de la sesión de hoy, de las saltadas y del límite de 6 semanas.
+
 | Test de la PWA | Test nativo | Notas |
 |---|---|---|
 | `bar-colors.test.js` › computeRepShortfall › todas las series clavan el objetivo → 0 | `MetricsTests.swift` |  |
@@ -60,7 +64,7 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › mismo peso pero objetivo cumplido → grupo azul (el peso no fuerza verde) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `bar-colors.test.js` › computeBarColor — mismo peso y objetivo NO cumplido → VERDE, relativo al grupo verde › peso 0 en ambos (corporal) → cuenta como mismo peso → verde | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `bar-colors.test.js` › computeBarColor — azul vs verde son distinguibles › cumplido es azulado (B alto), no cumplido es verdoso (G domina) | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
-| `builders.test.js` › buildHistoryStripHtml con saltados › pinta la sesión saltada como columna fantasma en su sitio | `HistoryStripTests.swift` |  |
+| `builders.test.js` › buildHistoryStripHtml con saltados › pinta la sesión saltada como columna fantasma en su sitio | — | Las barras de las últimas sesiones ya no están en la tarjeta del entreno ni del Historial, solo en la ficha del ejercicio, que no lleva la sesión en curso ni las saltadas y no tiene límite de semanas: decisión del usuario, 2026-12-29. |
 | `builders.test.js` › buildHistoryStripHtml con saltados › el delta "% vs última" ignora la sesión saltada y usa la real previa | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › computeSessionDelta › de peso corporal a lastrado → sube por la carga, aunque haya menos reps | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
 | `builders.test.js` › computeSessionDelta › de lastrado a peso corporal → baja por la carga | — | La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03. |
@@ -537,8 +541,8 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `workout.test.js` › consumePendingSwap › 4 — ejercicio ya no está en la rutina destino → no sustituye, clearNow true | `WorkoutTests.swift` |  |
 | `workout.test.js` › consumePendingSwap › 5 — reaplicar dos veces seguidas sin borrar el pendiente da la misma sustitución (reinicio mismo día) | `WorkoutTests.swift` |  |
 | `e2e/bar-colors.spec.js` › Colores de barras del history strip › sesión cumplida → barra AZUL (B > G); sesión por debajo → barra VERDE (G > B) | `HistoryModelTests.swift` |  |
-| `e2e/bar-colors.spec.js` › Colores de barras del history strip › barra activa con reps en objetivo (precarga [12,11,10]) → AZUL | `HistoryModelTests.swift` |  |
-| `e2e/bar-colors.spec.js` › Colores de barras del history strip › bajar una rep por debajo del objetivo recolorea la barra activa a VERDE en vivo | `HistoryModelTests.swift` |  |
+| `e2e/bar-colors.spec.js` › Colores de barras del history strip › barra activa con reps en objetivo (precarga [12,11,10]) → AZUL | — | Ídem: las barras, solo en la ficha (2026-12-29). |
+| `e2e/bar-colors.spec.js` › Colores de barras del history strip › bajar una rep por debajo del objetivo recolorea la barra activa a VERDE en vivo | — | Ídem: las barras, solo en la ficha (2026-12-29). |
 | `e2e/bar-colors.spec.js` › Colores de reps reales (celdas) › reps en objetivo → AZUL (.done); reps por debajo → VERDE (.filled) | `HistoryModelTests.swift` |  |
 | `e2e/bar-tooltip-position.spec.js` › Posición del tooltip de barras (no se recorta en los bordes) › tap en barra del extremo IZQUIERDO → tooltip dentro del viewport | — | Posición CSS del tooltip flotante de la PWA. En la app el detalle va en una línea debajo de la tira, dentro de la tarjeta: no puede salirse. |
 | `e2e/bar-tooltip-position.spec.js` › Posición del tooltip de barras (no se recorta en los bordes) › tap en barra del extremo DERECHO → tooltip dentro del viewport | — | Ídem. |
@@ -627,13 +631,13 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/history-incomplete.spec.js` › Historial — entrenos incompletos › badge "Incompleto" aparece debajo del título, no incrustado en él | `HistoryModelTests.swift` |  |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › renderiza 6 columnas semanales en el card del ejercicio | `HistoryModelTests.swift` |  |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › W-5/W-4/W-3 quedan vacías (no hay sesión) y W-2/W-1 con datos | `HistoryModelTests.swift` |  |
-| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › sesiones fuera de la ventana de 6 semanas no ocupan bucket W-5 | `HistoryModelTests.swift` |  |
+| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › sesiones fuera de la ventana de 6 semanas no ocupan bucket W-5 | — | Ídem: las barras, solo en la ficha (2026-12-29). |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › tooltip en 2 líneas: "e1RM Xkg\\n<peso>kg · <reps>" | `HistoryModelTests.swift` |  |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › barra más alta corresponde a la sesión con mayor e1RM | `HistoryModelTests.swift` |  |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › barras vacías no tienen atributo data-tooltip | `HistoryModelTests.swift` |  |
-| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › tap en barra con datos añade clase tooltip-active; tap fuera la quita | — | Qué barra enseña su detalle es estado de la vista SwiftUI (`HistoryStripView`), no de los datos; el contenido del detalle lo prueba «tooltip en 2 líneas». |
+| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › tap en barra con datos añade clase tooltip-active; tap fuera la quita | — | Qué barra enseña su detalle es estado de la vista SwiftUI (`RecentCard`), no de los datos; el contenido del detalle lo prueba «tooltip en 2 líneas». |
 | `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › tap en otra barra mueve la clase tooltip-active (solo una a la vez) | — | Ídem: estado de la vista, que guarda una sola barra elegida. |
-| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › el bucket W0 muestra la fecha de hoy durante entreno activo (precarga rellena actuals) | `HistoryModelTests.swift` |  |
+| `e2e/history-strip.spec.js` › History strip (franja de últimas sesiones) › el bucket W0 muestra la fecha de hoy durante entreno activo (precarga rellena actuals) | — | Ídem: las barras, solo en la ficha (2026-12-29). |
 | `e2e/login.spec.js` › Arranque directo (sin login) › la app arranca directamente sin pantalla de login | `SettingsModelTests.swift` |  |
 | `e2e/login.spec.js` › Arranque directo (sin login) › sin datos locales → arranca con datos por defecto (db.json) | `SettingsModelTests.swift` |  |
 | `e2e/login.spec.js` › Arranque directo (sin login) › la vista inicial es Rutinas | `SettingsModelTests.swift` |  |
@@ -858,4 +862,4 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 647 portados, 182 no aplican, 0 sin portar, de 829.
+**Total:** 642 portados, 187 no aplican, 0 sin portar, de 829.

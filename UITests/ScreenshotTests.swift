@@ -27,8 +27,7 @@ final class ScreenshotTests: XCTestCase {
     /// terminado. Los tres días, en `TodayScreenshotTests`.
     @MainActor
     func testHoy() {
-        // El bocadillo de la tira, 10 s: con la máquina cargada, a los 3 s ya no salía en la captura.
-        let app = XCUIApplication.launchDemo(.longBubbles)
+        let app = XCUIApplication.launchDemo()
         app.tabBars.buttons["Entrenar"].tap()
         XCTAssertTrue(app.buttons[AccessibilityID.routine("DIA1")].appears(timeout: 10))
         capture(app, "10-hoy-entrenar")
@@ -41,12 +40,6 @@ final class ScreenshotTests: XCTestCase {
 
         app.buttons[AccessibilityID.card("press_banca")].firstMatch.tap()
         capture(app, "13-hoy-tarjeta")
-
-        // Un toque en la penúltima barra de «Últimas sesiones»: su bocadillo.
-        let bars = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.stripBarPrefix))
-        XCTAssertTrue(bars.firstMatch.appears(timeout: 10))
-        bars.element(boundBy: bars.count - 2).tap()
-        capture(app, "15-hoy-tira-bocadillo")
 
         app.buttons[AccessibilityID.finishWorkout].tap()
         let confirmFinish = app.buttons["Finalizar"].firstMatch
