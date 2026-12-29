@@ -22,7 +22,7 @@
 # - En master no se repiten los tests de lo que ya pasó en su PR con el mismo árbol ni se espera a
 #   recompilar: se publica la .ipa de la PR. Solo se pide un Mac, sin tests, si a las cachés que usan las PR
 #   les toca renovarse.
-# Los jobs que se quedan sin máquina los repite rerun.yml.
+# Los jobs que se quedan sin máquina los repite rerun.yml; los de `app`, desde el tercer intento, en un Mac Intel.
 name: build
 
 on:
@@ -112,10 +112,12 @@ jobs:
     name: app (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: macos-26
-    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 25 min. La corta
-    # puede llevar más clases que una parte.
-    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 45 }}
+    # Tras dos intentos sin máquina, un Mac Intel, que no tiene cola pero tarda el doble (decisión del usuario,
+    # 2026-12-29). `cache` no: su compilación es para los ARM.
+    runs-on: ${{ github.run_attempt > 2 && matrix.part != 'cache' && 'macos-26-intel' || 'macos-26' }}
+    # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 25 min (50 en Intel).
+    # La corta puede llevar más clases que una parte.
+    timeout-minutes: ${{ github.run_attempt > 2 && 100 || matrix.part == 'corto' && 60 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -142,10 +144,11 @@ jobs:
 
       # Compilación incremental: la carpeta de compilación de Xcode de la última ejecución, con
       # cada fichero en la fecha de su commit para que solo se recompile lo que cambia. Las
-      # ejecuciones de master guardan la caché que usan las PR.
+      # ejecuciones de master guardan la caché que usan las PR. Es de ARM: en Intel se compila de cero.
       - name: Fechas de los ficheros
         run: scripts/restore-mtimes.sh
       - uses: actions/cache@v4
+        if: runner.arch == 'ARM64'
         with:
           path: build
           key: app-debug-${{ github.sha }}

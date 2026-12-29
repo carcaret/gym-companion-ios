@@ -26,9 +26,10 @@ runs:
   using: composite
   steps:
     # El simulador recién migrado (copiado antes de instalar la app), para los runs siguientes.
+    # Solo de ARM: ver simulator-start.
     - name: ¿Simulador para la caché?
       id: simsave
-      if: env.SIM_CACHED == '0'
+      if: env.SIM_CACHED == '0' && runner.arch == 'ARM64'
       shell: bash
       run: test -f ~/sim-cache/udid && echo "save=1" >> "$GITHUB_OUTPUT" || true
     - uses: actions/cache/save@v4
