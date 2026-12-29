@@ -20,13 +20,13 @@ struct SettingsScreen: View {
             Section(SettingsText.githubSection) {
                 LabeledContent(SettingsText.status, value: model.statusText)
                 field(SettingsText.repository, .repository) {
-                    TextField(SettingsText.repository, text: $model.repository, prompt: Text(SettingsText.repositoryPlaceholder))
+                    TextField(SettingsText.repository, text: $model.form.repository, prompt: Text(SettingsText.repositoryPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsRepository)
                 }
                 field(SettingsText.token, .token) {
                     // Sin `textContentType(.password)`: no es una contraseña, y iOS ofrecía
                     // guardarla en Contraseñas (2026-10-27).
-                    SecureField(SettingsText.token, text: $model.token, prompt: Text(SettingsText.tokenPlaceholder))
+                    SecureField(SettingsText.token, text: $model.form.token, prompt: Text(SettingsText.tokenPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsToken)
                 }
                 // Por qué no se guardó (la conexión falló), debajo de los campos.
@@ -48,11 +48,11 @@ struct SettingsScreen: View {
             }
             Section {
                 field(SettingsText.branch, .branch) {
-                    TextField(SettingsText.branch, text: $model.branch, prompt: Text(SettingsText.branchPlaceholder))
+                    TextField(SettingsText.branch, text: $model.form.branch, prompt: Text(SettingsText.branchPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsBranch)
                 }
                 field(SettingsText.path, .path) {
-                    TextField(SettingsText.path, text: $model.path, prompt: Text(SettingsText.pathPlaceholder))
+                    TextField(SettingsText.path, text: $model.form.path, prompt: Text(SettingsText.pathPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsPath)
                 }
                 Button(role: .destructive) { model.requestDownload() } label: {

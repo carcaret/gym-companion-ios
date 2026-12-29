@@ -7,7 +7,7 @@ import ViewModels
 /// Es su propia vista para que pasar de mes no vuelva a montar la lista de sesiones.
 struct TrainingCalendarCard: View {
     @Environment(\.look) private var look
-    let model: HistoryModel
+    let model: TrainingCalendarModel
     let open: (LocalDate) -> Void
 
     var body: some View {
@@ -18,9 +18,9 @@ struct TrainingCalendarCard: View {
             }
             navigation
             // Sin animar: la fila de una `List` no anima bien su cambio de alto (2026-10-27).
-            switch model.calendarSpan {
-            case .month: MonthCalendar(weeks: model.calendarWeeks, open: open)
-            case .year: YearCalendar(weeks: model.calendarWeeks, months: model.yearMonths, show: { model.showMonth($0) })
+            switch model.span {
+            case .month: MonthCalendar(weeks: model.weeks, open: open)
+            case .year: YearCalendar(weeks: model.weeks, months: model.yearMonths, show: { model.showMonth($0) })
             }
             CalendarLegend(items: model.legend)
         }
@@ -32,9 +32,9 @@ struct TrainingCalendarCard: View {
         .gesture(SwipeGesture(direction: .right) { model.showPrevious() })
     }
 
-    private func spanButton(_ span: HistoryModel.CalendarSpan, _ title: String) -> some View {
-        let isSelected = model.calendarSpan == span
-        return Button(title) { model.calendarSpan = span }
+    private func spanButton(_ span: TrainingCalendarModel.Span, _ title: String) -> some View {
+        let isSelected = model.span == span
+        return Button(title) { model.span = span }
             .buttonStyle(.dayPill(.small(isProminent: isSelected), nil))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityIdentifier(AccessibilityID.calendarSpan(span.rawValue))
@@ -42,13 +42,13 @@ struct TrainingCalendarCard: View {
 
     private var navigation: some View {
         HStack(spacing: 0) {
-            Text(model.calendarTitle)
+            Text(model.title)
                 .scaledFont(17, .semibold)
                 .foregroundStyle(Color(look.text))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 4)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityValue(model.calendarWorkouts)
+                .accessibilityValue(model.workouts)
                 .accessibilityIdentifier(AccessibilityID.calendarTitle)
             StepArrow(symbol: "chevron.left", label: isYear ? HistoryText.previousYear : HistoryText.previousMonth,
                       isEnabled: model.canShowPrevious) { model.showPrevious() }
@@ -59,7 +59,7 @@ struct TrainingCalendarCard: View {
         }
     }
 
-    private var isYear: Bool { model.calendarSpan == .year }
+    private var isYear: Bool { model.span == .year }
 }
 
 private enum CalendarMetrics {
@@ -71,7 +71,7 @@ private enum CalendarMetrics {
 /// solo recorre esos.
 private struct MonthCalendar: View {
     @Environment(\.look) private var look
-    let weeks: [[HistoryModel.DayCell?]]
+    let weeks: [[TrainingCalendarModel.DayCell?]]
     let open: (LocalDate) -> Void
 
     var body: some View {
@@ -98,7 +98,7 @@ private struct MonthCalendar: View {
     }
 
     @ViewBuilder
-    private func cell(_ day: HistoryModel.DayCell?) -> some View {
+    private func cell(_ day: TrainingCalendarModel.DayCell?) -> some View {
         if let day {
             if let label = day.trainedLabel {
                 Button { open(day.date) } label: {
@@ -122,7 +122,7 @@ private struct MonthCalendar: View {
 /// El número de un día en su círculo. Hoy, con un anillo, esté entrenado o no.
 private struct CalendarDayView: View {
     @Environment(\.look) private var look
-    let day: HistoryModel.DayCell
+    let day: TrainingCalendarModel.DayCell
 
     var body: some View {
         let tones = look.trainedDay(day.tint)
@@ -148,8 +148,8 @@ private struct CalendarDayView: View {
 /// que se tocan para pasar a ellos y es lo que lee VoiceOver.
 private struct YearCalendar: View {
     @Environment(\.look) private var look
-    let weeks: [[HistoryModel.DayCell?]]
-    let months: [HistoryModel.MonthCell]
+    let weeks: [[TrainingCalendarModel.DayCell?]]
+    let months: [TrainingCalendarModel.MonthCell]
     let show: (YearMonth) -> Void
 
     private static let columns = Array(repeating: GridItem(.flexible(minimum: TouchTarget.minimum), spacing: 0), count: 6)
@@ -179,11 +179,11 @@ private struct YearCalendar: View {
         .accessibilityHidden(true)
     }
 
-    private func color(of day: HistoryModel.DayCell) -> Color {
+    private func color(of day: TrainingCalendarModel.DayCell) -> Color {
         day.isTrained ? Color(look.trainedDay(day.tint).background) : Color(look.untrainedDay)
     }
 
-    private func button(_ month: HistoryModel.MonthCell) -> some View {
+    private func button(_ month: TrainingCalendarModel.MonthCell) -> some View {
         Button { show(month.month) } label: {
             VStack(spacing: 0) {
                 Text(month.title).scaledFont(13).foregroundStyle(Color(look.secondaryText))
@@ -205,7 +205,7 @@ private struct YearCalendar: View {
 /// a VoiceOver.
 private struct CalendarLegend: View {
     @Environment(\.look) private var look
-    let items: [HistoryModel.LegendItem]
+    let items: [TrainingCalendarModel.LegendItem]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {

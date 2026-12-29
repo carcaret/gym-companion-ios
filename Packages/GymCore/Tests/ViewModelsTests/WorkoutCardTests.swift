@@ -146,8 +146,8 @@ struct WorkoutCardTests {
         #expect(withErrors(today) == [marked])
         await today.model.reorder(from: 0, to: 2)
         #expect(withErrors(today) == [marked])
-        today.model.openSwapPicker(at: 0)
-        await today.model.choose("sentadilla")
+        today.model.picker.openToSwap(at: 0)
+        await today.model.picker.choose("sentadilla")
         #expect(withErrors(today).isEmpty)
     }
 

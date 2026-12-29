@@ -193,8 +193,8 @@ struct PickerSectionsTests {
     @Test("cambiar: el grupo del ejercicio primero y luego los demás, con el que se sustituye de subtítulo")
     func swapSections() async throws {
         let today = await harness()
-        today.model.openSwapPicker(at: 1)
-        let picker = try #require(today.model.picker)
+        today.model.picker.openToSwap(at: 1)
+        let picker = try #require(today.model.picker.content)
         #expect(picker.subtitle == "En lugar de Curl Bíceps")
         #expect(picker.sections.map(\.title) == ["Bíceps", "Otros grupos"])
         #expect(picker.sections.map { $0.rows.map(\.id) } == [["curl_martillo"], ["sentadilla"]])
@@ -203,17 +203,17 @@ struct PickerSectionsTests {
     @Test("la segunda línea da las rutinas donde está y, fuera de su sección, el grupo")
     func details() async throws {
         let today = await harness()
-        today.model.openSwapPicker(at: 1)
-        let rows = try #require(today.model.picker?.sections.flatMap { $0.rows })
+        today.model.picker.openToSwap(at: 1)
+        let rows = try #require(today.model.picker.content?.sections.flatMap { $0.rows })
         #expect(rows.map(\.detail) == [nil, "Piernas · En Full Body - Día 2, Full Body - Día 3"])
     }
 
     @Test("buscar quita las secciones que se quedan vacías")
     func searchDropsEmptySections() async throws {
         let today = await harness()
-        today.model.openSwapPicker(at: 1)
-        today.model.pickerQuery = "sent"
-        #expect(today.model.picker?.sections.map(\.title) == ["Otros grupos"])
+        today.model.picker.openToSwap(at: 1)
+        today.model.picker.query = "sent"
+        #expect(today.model.picker.content?.sections.map(\.title) == ["Otros grupos"])
     }
 
     @Test("cambiar un ejercicio sin grupo: una sola sección, sin título")
@@ -222,8 +222,8 @@ struct PickerSectionsTests {
         data.catalog = Catalog(data.catalog.all.map { $0.id == "curl_biceps" ? Exercise(id: $0.id, name: $0.name) : $0 })
         let today = await TodayHarness.make(data)
         await today.start()
-        today.model.openSwapPicker(at: 1)
-        let picker = try #require(today.model.picker)
+        today.model.picker.openToSwap(at: 1)
+        let picker = try #require(today.model.picker.content)
         #expect(picker.sections.map(\.title) == [nil])
         #expect(picker.exercises.map(\.id) == ["sentadilla"])
     }
@@ -231,8 +231,8 @@ struct PickerSectionsTests {
     @Test("añadir: una sola sección, sin título ni subtítulo, con el grupo en cada fila")
     func addSection() async throws {
         let today = await harness()
-        today.model.openAddPicker()
-        let picker = try #require(today.model.picker)
+        today.model.picker.openToAdd()
+        let picker = try #require(today.model.picker.content)
         #expect(picker.subtitle == nil)
         #expect(picker.sections.map(\.title) == [nil])
         #expect(picker.sections.flatMap { $0.rows }.map(\.detail) == ["Bíceps", "Piernas · En Full Body - Día 2, Full Body - Día 3"])
@@ -248,9 +248,9 @@ struct WorkoutOpenStateTests {
         let today = await TodayHarness.make()
         await today.start()
         today.model.toggleCard("curl_biceps")
-        today.model.openSwapPicker(at: 1)
-        #expect(today.model.picker?.title == "Cambiar ejercicio")
-        await today.model.choose("sentadilla")
+        today.model.picker.openToSwap(at: 1)
+        #expect(today.model.picker.content?.title == "Cambiar ejercicio")
+        await today.model.picker.choose("sentadilla")
         let cards = today.model.activeCards
         #expect(cards[1].title == "Sentadilla")
         #expect(cards.map(\.isOpen) == [false, true, false])
@@ -274,9 +274,9 @@ struct WorkoutOpenStateTests {
         let today = await TodayHarness.make()
         await today.start()
         today.model.toggleCard("press_banca")
-        today.model.openAddPicker()
-        #expect(today.model.picker?.title.contains("Añadir") == true)
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.content?.title.contains("Añadir") == true)
+        await today.model.picker.choose("sentadilla")
         #expect(today.model.activeCards.map(\.isOpen) == [true, false, false, false])
     }
 
@@ -475,8 +475,8 @@ struct WorkoutReorderTests {
     func swapAfterReorder() async throws {
         let today = await TodayHarness.started()
         await today.model.reorder(from: 0, to: 2)
-        today.model.openSwapPicker(at: 0)
-        await today.model.choose("sentadilla")
+        today.model.picker.openToSwap(at: 0)
+        await today.model.picker.choose("sentadilla")
         // Sin aviso: la tarjeta ya se ve cambiada (quitado con la aprobación del usuario, 2026-10-26).
         #expect(today.app.notice == nil)
         let logs = try #require(await today.savedToday?.logs)
@@ -488,8 +488,8 @@ struct WorkoutReorderTests {
     @Test("escenario reportado: añadir ejercicio mid-workout, moverlo y editarlo modifica el ejercicio correcto")
     func addMoveEdit() async throws {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        await today.model.picker.choose("sentadilla")
         // Sin aviso: la tarjeta nueva ya se ve (quitado con la aprobación del usuario, 2026-10-26).
         #expect(today.app.notice == nil)
         let logs = try #require(await today.savedToday?.logs)
@@ -529,9 +529,9 @@ struct WorkoutReorderTests {
     func addedIsDraggable() async throws {
         let today = await TodayHarness.started()
         let before = today.model.activeCards.count
-        today.model.openAddPicker()
-        let first = try #require(today.model.picker?.exercises.first)
-        await today.model.choose(first.id)
+        today.model.picker.openToAdd()
+        let first = try #require(today.model.picker.content?.exercises.first)
+        await today.model.picker.choose(first.id)
         #expect(today.model.activeCards.count == before + 1)
         #expect(today.model.canReorder)
     }
@@ -626,10 +626,10 @@ struct TodayViewContentTests {
     @Test("crear un ejercicio pide un nombre que no esté vacío")
     func canCreateExercise() async {
         let today = await TodayHarness.make()
-        today.model.createName = "   "
-        #expect(!today.model.canCreateExercise)
-        today.model.createName = "Press Arnold"
-        #expect(today.model.canCreateExercise)
+        today.model.picker.createName = "   "
+        #expect(!today.model.picker.canCreateExercise)
+        today.model.picker.createName = "Press Arnold"
+        #expect(today.model.picker.canCreateExercise)
     }
 
     @Test("la tarjeta da el peso con su texto y su error")

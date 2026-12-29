@@ -43,8 +43,8 @@ struct ActiveWorkoutView: View {
         .dayHeaderNavigation((current ?? last)?.header.title ?? "")
         // Mientras se entrena no se mira la nube; vuelve al salir.
         .hidesSyncIndicator()
-        .sheet(isPresented: Binding(presentedWhile: { model.picker != nil }, onDismiss: { model.closePicker() })) {
-            ExercisePickerSheet(model: model)
+        .sheet(isPresented: Binding(presentedWhile: { model.picker.content != nil }, onDismiss: { model.picker.close() })) {
+            ExercisePickerSheet(model: model.picker)
         }
         .alert(model.reciprocalOffer?.title ?? "", isPresented: Binding(presentedWhile: { model.reciprocalOffer != nil }, onDismiss: { model.declineReciprocal() }), presenting: model.reciprocalOffer) { offer in
             Button(TodayText.reciprocalDecline, role: .cancel) { model.declineReciprocal() }
@@ -93,8 +93,8 @@ struct ActiveWorkoutView: View {
                     // A la derecha, solo las opciones: deslizar del todo no ejecuta ninguna. Sin otro
                     // ejercicio en el catálogo, cambiar no se ofrece.
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                        if model.canSwap {
-                            Button(TodayText.swapLabel, systemImage: "arrow.left.arrow.right") { model.openSwapPicker(at: index) }
+                        if model.picker.canSwap {
+                            Button(TodayText.swapLabel, systemImage: "arrow.left.arrow.right") { model.picker.openToSwap(at: index) }
                                 .tint(Theme.actionBlue)
                         }
                         Button(card.skipLabel, systemImage: card.isSkipped ? "arrow.uturn.backward" : "forward.end") {
@@ -111,7 +111,7 @@ struct ActiveWorkoutView: View {
                         Text(prompt.message)
                     }
             }
-            Button { model.openAddPicker() } label: {
+            Button { model.picker.openToAdd() } label: {
                 Text(TodayText.addExercise)
                     .scaledFont(17, .semibold)
                     .foregroundStyle(Color(look.color(content.header.day)))

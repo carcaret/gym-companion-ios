@@ -1,11 +1,15 @@
+import Application
 import Domain
+import Observation
 import Presentation
 
 /// El calendario del Historial (#136): el mes o el año entero, con cada día entrenado del color de su
 /// rutina, y las dos cifras de encima. Se mueve entre el primer entreno y hoy.
-extension HistoryModel {
+@MainActor
+@Observable
+public final class TrainingCalendarModel {
     /// Lo que enseña el calendario.
-    public enum CalendarSpan: String, CaseIterable, Sendable {
+    public enum Span: String, CaseIterable, Sendable {
         case month, year
     }
 
@@ -41,6 +45,21 @@ extension HistoryModel {
         public let tint: RoutineTint?
     }
 
+    /// Mes o año, si se ha elegido (`span`).
+    private var chosenSpan: Span?
+    /// El mes al que se ha pasado; `nil`, el de hoy.
+    private var chosenMonth: YearMonth?
+
+    private let app: AppModel
+    private let clock: any Clock
+
+    init(app: AppModel, clock: any Clock) {
+        self.app = app
+        self.clock = clock
+    }
+
+    private var data: TrainingData { app.current }
+
     // MARK: - Cifras
 
     public var weekStreak: Figure {
@@ -57,51 +76,51 @@ extension HistoryModel {
 
     // MARK: - Mes o año
 
-    public var calendarSpan: CalendarSpan {
+    public var span: Span {
         get { chosenSpan ?? .month }
         set { chosenSpan = newValue }
     }
 
     /// Lo elegido la última vez (`SceneStorage`), al abrir la app: no cambia lo que ya se haya elegido
     /// en esta.
-    public func restoreCalendarSpan(_ rawValue: String?) {
-        guard chosenSpan == nil, let span = rawValue.flatMap(CalendarSpan.init(rawValue:)) else { return }
+    public func restoreSpan(_ rawValue: String?) {
+        guard chosenSpan == nil, let span = rawValue.flatMap(Span.init(rawValue:)) else { return }
         chosenSpan = span
     }
 
     // MARK: - Lo que se mira
 
-    private var calendarMonths: ClosedRange<YearMonth> { data.history.calendarMonths(today: clock.today()) }
+    private var availableMonths: ClosedRange<YearMonth> { data.history.calendarMonths(today: clock.today()) }
 
     /// El mes que se mira; en el año, uno de los suyos. Si al borrar ya no hay calendario tan atrás, el
     /// más cercano.
-    var calendarMonth: YearMonth {
-        let months = calendarMonths
+    private var shownMonth: YearMonth {
+        let months = availableMonths
         return (chosenMonth ?? months.upperBound).clamped(to: months)
     }
 
     /// "Diciembre de 2026" o "2026".
-    public var calendarTitle: String {
-        switch calendarSpan {
-        case .month: DateText.monthYear(calendarMonth.firstDay)
-        case .year: "\(calendarMonth.year)"
+    public var title: String {
+        switch span {
+        case .month: DateText.monthYear(shownMonth.firstDay)
+        case .year: "\(shownMonth.year)"
         }
     }
 
     /// "10 entrenos": los del mes o el año que se mira.
-    public var calendarWorkouts: String {
+    public var workouts: String {
         HistoryText.workouts(calendar.days.count { $0.routineID != nil })
     }
 
     private var calendar: TrainingCalendar {
-        switch calendarSpan {
-        case .month: data.history.calendar(of: calendarMonth)
-        case .year: data.history.calendar(ofYear: calendarMonth.year)
+        switch span {
+        case .month: data.history.calendar(of: shownMonth)
+        case .year: data.history.calendar(ofYear: shownMonth.year)
         }
     }
 
     /// Las semanas de lo que se mira, de lunes a domingo; `nil`, los huecos de fuera.
-    public var calendarWeeks: [[DayCell?]] {
+    public var weeks: [[DayCell?]] {
         let today = clock.today()
         let routines = data.routines
         let routineIDs = routines.map(\.id)
@@ -118,8 +137,8 @@ extension HistoryModel {
 
     /// Los doce meses del año que se mira.
     public var yearMonths: [MonthCell] {
-        let year = calendarMonth.year
-        let available = calendarMonths
+        let year = shownMonth.year
+        let available = availableMonths
         let trained = data.history.calendar(ofYear: year).days.filter { $0.routineID != nil }
         let counts = Dictionary(grouping: trained, by: { YearMonth(of: $0.date) }).mapValues(\.count)
         return (1...12).compactMap { YearMonth(year: year, month: $0) }.map { month in
@@ -137,35 +156,35 @@ extension HistoryModel {
 
     // MARK: - Pasar de mes o de año
 
-    public var canShowPrevious: Bool { calendarMonth(step: -1) != nil }
-    public var canShowNext: Bool { calendarMonth(step: 1) != nil }
+    public var canShowPrevious: Bool { month(step: -1) != nil }
+    public var canShowNext: Bool { month(step: 1) != nil }
 
     public func showPrevious() { move(step: -1) }
     public func showNext() { move(step: 1) }
 
     /// Tocar un mes en el año: se pasa a él.
     public func showMonth(_ month: YearMonth) {
-        guard calendarMonths.contains(month) else { return }
+        guard availableMonths.contains(month) else { return }
         chosenMonth = month
-        calendarSpan = .month
+        span = .month
     }
 
     private func move(step: Int) {
-        guard let month = calendarMonth(step: step) else { return }
+        guard let month = month(step: step) else { return }
         chosenMonth = month
     }
 
     /// El mes que se miraría un paso (mes o año) más allá; `nil` si no hay nada.
-    private func calendarMonth(step: Int) -> YearMonth? {
-        let months = calendarMonths
-        switch calendarSpan {
+    private func month(step: Int) -> YearMonth? {
+        let months = availableMonths
+        switch span {
         case .month:
-            let month = calendarMonth.adding(months: step)
+            let month = shownMonth.adding(months: step)
             return months.contains(month) ? month : nil
         case .year:
             // El primero y el último pueden no tener ese mes: el más cercano de ese año.
-            let month = calendarMonth.adding(months: 12 * step).clamped(to: months)
-            return month.year == calendarMonth.year ? nil : month
+            let month = shownMonth.adding(months: 12 * step).clamped(to: months)
+            return month.year == shownMonth.year ? nil : month
         }
     }
 }

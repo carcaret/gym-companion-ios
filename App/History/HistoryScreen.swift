@@ -15,8 +15,8 @@ struct HistoryScreen: View {
     var body: some View {
         list
             .navigationTitle(HistoryText.title)
-            .onAppear { model.restoreCalendarSpan(savedSpan) }
-            .onChange(of: model.calendarSpan) { _, span in savedSpan = span.rawValue }
+            .onAppear { model.calendar.restoreSpan(savedSpan) }
+            .onChange(of: model.calendar.span) { _, span in savedSpan = span.rawValue }
     }
 
     @ViewBuilder
@@ -29,8 +29,8 @@ struct HistoryScreen: View {
             // dos franjas arriba. Se va al desplazar, como en Mail o Ajustes; cada sesión ya dice
             // su día y su mes (decisión del usuario, 2026-10-28).
             List {
-                FigureTiles(figures: [model.weekStreak, model.yearWorkouts]).cardRow()
-                TrainingCalendarCard(model: model, open: { navigation.open(.session($0)) }).cardRow()
+                FigureTiles(figures: [model.calendar.weekStreak, model.calendar.yearWorkouts]).cardRow()
+                TrainingCalendarCard(model: model.calendar, open: { navigation.open(.session($0)) }).cardRow()
                 ForEach(model.sections) { section in
                     MonthHeader(section: section)
                     ForEach(section.rows) { row in

@@ -7,19 +7,19 @@ import ViewModels
 /// el grupo del ejercicio y otra para el resto. Arriba, fijo, si es solo hoy o siempre; abajo, crear
 /// uno nuevo.
 struct ExercisePickerSheet: View {
-    @Bindable var model: TodayModel
+    @Bindable var model: ExercisePickerModel
 
     var body: some View {
         NavigationStack {
             List {
-                if let picker = model.picker {
-                    if let kept = picker.keptSwap {
+                if let content = model.content {
+                    if let kept = content.keptSwap {
                         Section(TodayText.keepSwapSection) {
                             Button(kept.label) { Task { await model.choose(kept.exercise) } }
                                 .accessibilityIdentifier(AccessibilityID.keepSwap)
                         }
                     }
-                    ForEach(picker.sections, id: \.title) { section in
+                    ForEach(content.sections, id: \.title) { section in
                         Section {
                             ForEach(section.rows) { row in
                                 Button { Task { await model.choose(row.id) } } label: {
@@ -38,21 +38,21 @@ struct ExercisePickerSheet: View {
                     }
                     // Con algo buscado que no existe, se crea de un toque; sin búsqueda, en su pantalla
                     // (repaso de la HIG, 2026-10-28: antes, una alerta con un campo).
-                    if let label = picker.searchCreateLabel {
+                    if let label = content.searchCreateLabel {
                         Button(label) { Task { await model.createFromSearch() } }
                             .accessibilityIdentifier(AccessibilityID.createFromSearch)
-                    } else if picker.offersNewExercise {
+                    } else if content.offersNewExercise {
                         Button(TodayText.createExercise) { model.openCreate() }
                             .accessibilityIdentifier(AccessibilityID.createExercise)
                     }
                 }
             }
             // «Solo hoy» y «Siempre» ordenan distinto: las filas se recolocan, la hoja no se mueve.
-            .animation(.default, value: model.pickerScope)
+            .animation(.default, value: model.scope)
             // Fuera de la lista: elegido antes de tocar un ejercicio, tiene que verse siempre.
             .safeAreaBar(edge: .top) {
-                if model.picker?.offersScope == true {
-                    Picker(TodayText.scopeLabel, selection: $model.pickerScope) {
+                if model.content?.offersScope == true {
+                    Picker(TodayText.scopeLabel, selection: $model.scope) {
                         ForEach(ExerciseScope.allCases, id: \.self) { Text(TodayText.scope($0)) }
                     }
                     .pickerStyle(.segmented)
@@ -60,15 +60,15 @@ struct ExercisePickerSheet: View {
                     .padding(.vertical, 8)
                 }
             }
-            .searchable(text: $model.pickerQuery, prompt: FormText.searchExercise)
+            .searchable(text: $model.query, prompt: FormText.searchExercise)
             .screenBackground()
             .keyboardDismissal()
-            .navigationTitle(model.picker?.title ?? "")
-            .navigationSubtitle(model.picker?.subtitle ?? "")
+            .navigationTitle(model.content?.title ?? "")
+            .navigationSubtitle(model.content?.subtitle ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Solo para elegir: la ✕ de iOS 26, sin ✓.
-                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { model.closePicker() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { model.close() } }
             }
             .navigationDestination(isPresented: $model.isCreatePresented) { CreateExerciseForm(model: model) }
         }
@@ -81,7 +81,7 @@ struct ExercisePickerSheet: View {
 /// Crear un ejercicio nuevo sin nada buscado, empujado en el selector: el nombre y el grupo, como el
 /// editor del catálogo. Se vuelve con la flecha; la ✓ lo crea y lo pone en el entreno.
 struct CreateExerciseForm: View {
-    @Bindable var model: TodayModel
+    @Bindable var model: ExercisePickerModel
     @FocusState private var nameFocused: Bool
 
     var body: some View {

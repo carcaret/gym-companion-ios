@@ -49,7 +49,7 @@ struct SyncUITests {
     func tokenSaved() async throws {
         let harness = SyncHarness(configured: false)
         let (_, sync) = await models(harness)
-        await sync.configure(repository: "user/repo", branch: "", path: "", token: "ghp_cleartext999")
+        await sync.configure(SyncForm(repository: "user/repo", branch: "", path: "", token: "ghp_cleartext999"))
         #expect(await harness.credentials.token == "ghp_cleartext999")
         #expect(await harness.settings.settings.location == SyncLocation(repository: "user/repo", branch: "master", path: "db.json"))
     }
@@ -60,7 +60,7 @@ struct SyncUITests {
     func testConnection() async {
         let harness = SyncHarness(remote: TrainingData(catalog: Catalog([Exercise(id: "sentadilla", name: "Sentadilla")])))
         let (app, sync) = await models(harness)
-        #expect(await sync.testConnection(repository: "u/r", branch: "main", path: "db.json", token: "ghp_test") == SyncText.connected)
+        #expect(await sync.testConnection(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "ghp_test")) == SyncText.connected)
         #expect(sync.notice == nil)
         #expect(app.data == F.base)
         #expect(await harness.savedLocally == F.base)
@@ -279,8 +279,8 @@ struct SyncModelTests {
     func configureRequiresFields() async {
         let harness = SyncHarness(configured: false)
         let (_, sync) = await models(harness)
-        await sync.configure(repository: "  ", branch: "main", path: "db.json", token: "ghp")
-        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: " ")
+        await sync.configure(SyncForm(repository: "  ", branch: "main", path: "db.json", token: "ghp"))
+        await sync.configure(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: " "))
         #expect(sync.notice == nil)
         #expect(await harness.credentials.token == nil)
     }
@@ -289,7 +289,7 @@ struct SyncModelTests {
     func configureDownloads() async {
         let harness = SyncHarness(local: nil, remote: F.finishedWorkout(), configured: false)
         let (app, sync) = await models(harness)
-        await sync.configure(repository: " u/r ", branch: "main", path: "db.json", token: " ghp_x ")
+        await sync.configure(SyncForm(repository: " u/r ", branch: "main", path: "db.json", token: " ghp_x "))
         #expect(app.data == F.finishedWorkout())
         #expect(sync.notice == SyncText.remoteApplied)
         #expect(await harness.credentials.token == "ghp_x")
@@ -301,7 +301,7 @@ struct SyncModelTests {
         let harness = SyncHarness(configured: false)
         let (app, sync) = await models(harness)
         await app.update(F.finishedWorkout())
-        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x")
+        await sync.configure(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x"))
         #expect(sync.isConflictPresented)
         #expect(sync.status.conflict)
         #expect(await harness.remote.data == F.base)
@@ -314,7 +314,7 @@ struct SyncModelTests {
         let harness = SyncHarness(local: nil, configured: false)
         await harness.remote.fail(fetch: .unauthorized)
         let (_, sync) = await models(harness)
-        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x")
+        await sync.configure(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x"))
         #expect(sync.notice == SyncText.downloadFailed)
         #expect(sync.statusText == SyncText.unverifiedStatus)
         #expect(sync.menuAction == .syncNow)
@@ -344,7 +344,7 @@ struct SyncModelTests {
         let harness = SyncHarness(configured: false)
         await harness.credentials.failSaving()
         let (_, sync) = await models(harness)
-        await sync.configure(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x")
+        await sync.configure(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "ghp_x"))
         #expect(sync.notice == SyncText.configureFailed)
     }
 
@@ -353,9 +353,9 @@ struct SyncModelTests {
         let harness = SyncHarness()
         let (_, sync) = await models(harness)
         await harness.remote.fail(fetch: .notFound)
-        #expect(await sync.testConnection(repository: "u/r", branch: "main", path: "db.json", token: "t") == SyncText.remoteNotFound)
+        #expect(await sync.testConnection(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "t")) == SyncText.remoteNotFound)
         await harness.remote.fail(fetch: .unreachable)
-        #expect(await sync.testConnection(repository: "u/r", branch: "main", path: "db.json", token: "t") == SyncText.offline)
+        #expect(await sync.testConnection(SyncForm(repository: "u/r", branch: "main", path: "db.json", token: "t")) == SyncText.offline)
     }
 
     @Test("conflicto → Bajar GitHub sin red: avisa, cierra la alerta y el conflicto sigue pendiente")

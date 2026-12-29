@@ -27,10 +27,10 @@ struct SettingsTests {
     @Test("guardar configuración GitHub almacena PAT en texto plano")
     func savesToken() async {
         let settings = await SettingsHarness.make()
-        settings.model.repository = "user/repo"
-        settings.model.branch = "main"
-        settings.model.token = "ghp_plaintext123"
-        settings.model.path = "db.json"
+        settings.model.form.repository = "user/repo"
+        settings.model.form.branch = "main"
+        settings.model.form.token = "ghp_plaintext123"
+        settings.model.form.path = "db.json"
         await settings.model.save()
         // En el iPhone va al Llavero, no a un fichero; lo que se guarda es el token tal cual.
         #expect(await settings.harness.credentials.token == "ghp_plaintext123")
@@ -41,11 +41,11 @@ struct SettingsTests {
     @Test("guardar configuración GitHub sin PAT muestra error")
     func noToken() async {
         let settings = await SettingsHarness.make()
-        settings.model.repository = "user/repo"
+        settings.model.form.repository = "user/repo"
         #expect(!settings.model.canSave)
-        settings.model.token = "  "
+        settings.model.form.token = "  "
         #expect(!settings.model.canSave)
-        settings.model.token = "ghp"
+        settings.model.form.token = "ghp"
         #expect(settings.model.canSave)
     }
 
@@ -53,17 +53,17 @@ struct SettingsTests {
     @Test("guardar sin repo muestra error")
     func noRepository() async {
         let settings = await SettingsHarness.make()
-        settings.model.token = "ghp_token"
+        settings.model.form.token = "ghp_token"
         #expect(!settings.model.canSave)
     }
 
     @Test("al abrir ajustes con PAT guardado, se muestra en el campo")
     func showsToken() async {
         let settings = await SettingsHarness.make(configured: true)
-        #expect(settings.model.token == SyncFixtures.token)
-        #expect(settings.model.repository == "u/r")
-        #expect(settings.model.branch == "main")
-        #expect(settings.model.path == "db.json")
+        #expect(settings.model.form.token == SyncFixtures.token)
+        #expect(settings.model.form.repository == "u/r")
+        #expect(settings.model.form.branch == "main")
+        #expect(settings.model.form.path == "db.json")
     }
 
     // Cambiado con la aprobación del usuario (2026-10-27): «Guardar» prueba la conexión antes de
@@ -71,7 +71,7 @@ struct SettingsTests {
     @Test("probar conexión NO modifica la DB")
     func testDoesNotModify() async {
         let settings = await SettingsHarness.make(configured: true, remote: TrainingData(catalog: Catalog([Exercise(id: "sentadilla", name: "Sentadilla")])))
-        settings.model.branch = "otra"
+        settings.model.form.branch = "otra"
         await settings.model.save()
         #expect(settings.model.connectionResult == nil)
         #expect(settings.app.data == PWATestDB.data)
@@ -89,8 +89,8 @@ struct SettingsConnectionTests {
     func notSaved() async {
         let settings = await SettingsHarness.make()
         #expect(!settings.model.canSave)
-        settings.model.repository = "u/r"
-        settings.model.token = "ghp_sin_guardar"
+        settings.model.form.repository = "u/r"
+        settings.model.form.token = "ghp_sin_guardar"
         #expect(settings.model.canSave)
         settings.sync.showSettings()
         await settings.model.save()
@@ -102,7 +102,7 @@ struct SettingsConnectionTests {
     func ok() async {
         let settings = await SettingsHarness.make(configured: true)
         settings.sync.showSettings()
-        settings.model.branch = "main2"
+        settings.model.form.branch = "main2"
         await settings.model.save()
         #expect(settings.model.connectionResult == nil)
         #expect(!settings.sync.isSettingsPresented)
@@ -114,7 +114,7 @@ struct SettingsConnectionTests {
         let settings = await SettingsHarness.make(configured: true)
         settings.sync.showSettings()
         await settings.harness.remote.fail(fetch: .unauthorized)
-        settings.model.token = "ghp_otro"
+        settings.model.form.token = "ghp_otro"
         await settings.model.save()
         // Cambiado con la aprobación del usuario (repaso de la HIG F2, 2026-10-28): el error ya no
         // lleva el código («Error 401 — …»), sino qué pasa y qué revisar. En la PWA, contiene "401".
@@ -129,7 +129,7 @@ struct SettingsConnectionTests {
     func offline() async {
         let settings = await SettingsHarness.make(configured: true)
         await settings.harness.remote.fail(fetch: .unreachable)
-        settings.model.token = "ghp_otro"
+        settings.model.form.token = "ghp_otro"
         await settings.model.save()
         #expect(settings.model.connectionResult == SyncText.offline)
         #expect(await settings.harness.credentials.token == SyncFixtures.token)
@@ -139,17 +139,17 @@ struct SettingsConnectionTests {
     func resultClears() async {
         let settings = await SettingsHarness.make(configured: true)
         await settings.harness.remote.fail(fetch: .unreachable)
-        settings.model.token = "ghp_otro"
+        settings.model.form.token = "ghp_otro"
         await settings.model.save()
         #expect(settings.model.connectionResult != nil)
-        settings.model.branch = "otra"
+        settings.model.form.branch = "otra"
         #expect(settings.model.connectionResult == nil)
     }
 
     @Test("mientras guarda, la barra lo dice y los botones esperan")
     func activity() async {
         let settings = await SettingsHarness.make(configured: true)
-        settings.model.branch = "otra"
+        settings.model.form.branch = "otra"
         await settings.harness.remote.holdFetches()
         let saving = Task { await settings.model.save() }
         await settings.harness.remote.waitForHeldFetch()
@@ -180,12 +180,12 @@ struct SettingsCloseTests {
     func closeDirty() async {
         let settings = await SettingsHarness.make(configured: true)
         settings.sync.showSettings()
-        settings.model.repository = "otro/repo"
+        settings.model.form.repository = "otro/repo"
         settings.model.requestClose()
         #expect(settings.model.isDiscardPromptPresented)
         #expect(settings.sync.isSettingsPresented)
         settings.model.keepEditing()
-        #expect(settings.model.repository == "otro/repo")
+        #expect(settings.model.form.repository == "otro/repo")
         settings.model.requestClose()
         settings.model.keepEditing()
         settings.model.discardChanges()
@@ -196,7 +196,7 @@ struct SettingsCloseTests {
     func saveNeedsChanges() async {
         let settings = await SettingsHarness.make(configured: true)
         #expect(!settings.model.canSave)
-        settings.model.path = "otro.json"
+        settings.model.form.path = "otro.json"
         #expect(settings.model.canSave)
     }
 }
@@ -254,11 +254,11 @@ struct SettingsModelTests {
     @Test("guardar con rama y ruta vacías usa master y db.json, y los campos lo reflejan")
     func defaults() async {
         let settings = await SettingsHarness.make()
-        settings.model.repository = "u/r"
-        settings.model.token = "ghp"
+        settings.model.form.repository = "u/r"
+        settings.model.form.token = "ghp"
         await settings.model.save()
-        #expect(settings.model.branch == "master")
-        #expect(settings.model.path == "db.json")
+        #expect(settings.model.form.branch == "master")
+        #expect(settings.model.form.path == "db.json")
     }
 
     @Test("descargar pide confirmación y, confirmado, sustituye lo local")
@@ -286,11 +286,11 @@ struct SettingsUnsavedTests {
     @Test("cambiar cualquier campo deja cambios sin guardar, y deshacerlo los quita")
     func editing() async {
         let settings = await SettingsHarness.make(configured: true)
-        for field in [\SettingsModel.repository, \.branch, \.path, \.token] {
-            let saved = settings.model[keyPath: field]
-            settings.model[keyPath: field] = saved + "x"
+        for field in [\SyncForm.repository, \.branch, \.path, \.token] {
+            let saved = settings.model.form[keyPath: field]
+            settings.model.form[keyPath: field] = saved + "x"
             #expect(settings.model.hasUnsavedChanges)
-            settings.model[keyPath: field] = saved
+            settings.model.form[keyPath: field] = saved
             #expect(!settings.model.hasUnsavedChanges)
         }
     }
@@ -298,8 +298,8 @@ struct SettingsUnsavedTests {
     @Test("guardar deja la hoja sin cambios pendientes")
     func saveClears() async {
         let settings = await SettingsHarness.make()
-        settings.model.repository = "user/repo"
-        settings.model.token = "ghp_x"
+        settings.model.form.repository = "user/repo"
+        settings.model.form.token = "ghp_x"
         #expect(settings.model.hasUnsavedChanges)
         await settings.model.save()
         #expect(!settings.model.hasUnsavedChanges)
@@ -308,9 +308,9 @@ struct SettingsUnsavedTests {
     @Test("volver a abrir la hoja descarta lo escrito sin guardar")
     func reopenDiscards() async {
         let settings = await SettingsHarness.make(configured: true)
-        settings.model.repository = "otro/repo"
+        settings.model.form.repository = "otro/repo"
         await settings.model.load()
-        #expect(settings.model.repository == "u/r")
+        #expect(settings.model.form.repository == "u/r")
         #expect(!settings.model.hasUnsavedChanges)
     }
 }

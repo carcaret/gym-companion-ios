@@ -8,8 +8,7 @@ import Presentation
 /// en una hoja, como un contacto o un evento del Calendario (2026-10-27; la PWA tenía un «Guardar»
 /// por tarjeta, y cerrarla o volver tiraba lo corregido sin avisar): los cambios van sobre una copia
 /// de la sesión, la ✓ guarda lo cambiado y la ✕ con cambios pregunta antes de tirarlos. La edición
-/// va en `HistoryModel+Editing` y el calendario, en `HistoryModel+Calendar`; el estado es
-/// `internal` para que lo vean.
+/// va en `HistoryModel+Editing` y el estado es `internal` para que lo vea; el calendario tiene su modelo.
 @MainActor
 @Observable
 public final class HistoryModel {
@@ -46,10 +45,6 @@ public final class HistoryModel {
         public let deletesFromFitness: Bool
     }
 
-    /// Mes o año, si se ha elegido (`calendarSpan`).
-    var chosenSpan: CalendarSpan?
-    /// El mes al que se ha pasado en el calendario; `nil`, el de hoy.
-    var chosenMonth: YearMonth?
     /// La sesión abierta en detalle; `nil` = la lista.
     public private(set) var selectedDate: LocalDate?
     var openCards: Set<Int> = []
@@ -65,6 +60,8 @@ public final class HistoryModel {
     public var isDiscardPromptPresented = false
     public private(set) var deletePrompt: DeletePrompt?
 
+    public let calendar: TrainingCalendarModel
+
     let app: AppModel
     let clock: any Clock
     /// Los entrenos de Gym en Salud; `nil` en la demo, que no toca Salud.
@@ -74,6 +71,7 @@ public final class HistoryModel {
         self.app = app
         self.clock = clock
         self.healthWorkouts = healthWorkouts
+        calendar = TrainingCalendarModel(app: app, clock: clock)
     }
 
     var data: TrainingData { app.current }
