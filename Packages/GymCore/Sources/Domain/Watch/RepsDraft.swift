@@ -40,13 +40,15 @@ public struct RepsDraft: Hashable, Sendable {
         if hasNext { series += 1 }
     }
 
-    /// Cómo quedan todas al guardar. La serie en la que se está cuenta como vista: si estaba sin rellenar,
-    /// se queda con lo que enseña el dial.
-    public var result: [Int?] {
-        var result = reps
-        result[series] = current
-        return result
+    /// Cómo quedan al guardar, sobre las que haya ahora (`latest`): solo cambian las tocadas, porque mientras
+    /// el iPhone puede haber cambiado otras, o añadido o quitado series. La serie en la que se está cuenta
+    /// como tocada si estaba sin rellenar: se queda con lo que enseña el dial.
+    public func applied(to latest: [Int?]) -> [Int?] {
+        var edited = reps
+        edited[series] = current
+        return latest.enumerated().map { index, value in
+            guard edited.indices.contains(index), edited[index] != original[index] else { return value }
+            return edited[index]
+        }
     }
-
-    public var hasChanges: Bool { result != original }
 }

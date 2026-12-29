@@ -42,11 +42,14 @@ extension WatchModel {
     public func saveReps() {
         guard let (id, draft) = editedReps else { return }
         cancelReps()
-        guard draft.hasChanges, let received = receivedReps(of: id) else { return }
+        guard let received = receivedReps(of: id) else { return }
+        let latest = unconfirmedReps[id]?.reps ?? received
+        let reps = draft.applied(to: latest)
+        guard reps != latest else { return }
         if unconfirmedReps[id] != nil {
-            unconfirmedReps[id]?.change(to: draft.result, at: clock.now())
+            unconfirmedReps[id]?.change(to: reps, at: clock.now())
         } else {
-            unconfirmedReps[id] = UnconfirmedReps(base: received, reps: draft.result, changedAt: clock.now())
+            unconfirmedReps[id] = UnconfirmedReps(base: received, reps: reps, changedAt: clock.now())
         }
         publishReps(of: id)
         showExercises()

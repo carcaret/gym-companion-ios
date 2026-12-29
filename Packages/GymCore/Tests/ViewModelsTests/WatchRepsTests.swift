@@ -157,6 +157,17 @@ struct WatchRepsTests {
         #expect(watch.model.repsDial == nil)
     }
 
+    @Test("con el dial abierto, el iPhone quita una serie: se guarda lo tocado sobre lo que queda")
+    func seriesRemovedMeanwhile() async {
+        let watch = await recording(exercise())
+        watch.model.openReps(series: 0, ofExerciseAt: 0)
+        watch.model.setReps(9)
+        await watch.model.receive(snapshot(exercise("press", [10, 11])))
+        watch.model.saveReps()
+        #expect(watch.model.exercises[0].seriesReps == ["9", "11"])
+        #expect(watch.repsPublisher.changes.last?.reps == [0: 9])
+    }
+
     @Test("lo cambiado en un entreno no pasa al siguiente")
     func newWorkout() async {
         let watch = await recording(exercise())

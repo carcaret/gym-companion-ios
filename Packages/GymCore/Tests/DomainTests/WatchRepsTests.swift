@@ -15,7 +15,7 @@ struct RepsDraftTests {
         let draft = try draft()
         #expect(draft.series == 1)
         #expect(draft.current == 10)
-        #expect(!draft.hasChanges)
+        #expect(draft.applied(to: [12, 10, 9, 8]) == [12, 10, 9, 8])
     }
 
     @Test("una serie que no existe no se abre")
@@ -30,7 +30,7 @@ struct RepsDraftTests {
         draft.set(9)
         draft.goToNext()
         draft.set(7)
-        #expect(draft.result == [12, 9, 7, 8])
+        #expect(draft.applied(to: [12, 10, 9, 8]) == [12, 9, 7, 8])
         draft.goToNext()
         #expect(!draft.hasNext)
         draft.goToNext()
@@ -45,9 +45,17 @@ struct RepsDraftTests {
     func undone() throws {
         var draft = try draft()
         draft.set(9)
-        #expect(draft.hasChanges)
         draft.set(10)
-        #expect(!draft.hasChanges)
+        #expect(draft.applied(to: [12, 10, 9, 8]) == [12, 10, 9, 8])
+    }
+
+    @Test("lo que ha cambiado el iPhone mientras se conserva, también si añade o quita series")
+    func changedMeanwhile() throws {
+        var draft = try draft()
+        draft.set(9)
+        #expect(draft.applied(to: [11, 10, 9, 8]) == [11, 9, 9, 8])
+        #expect(draft.applied(to: [12, 10, 9, 8, 6]) == [12, 9, 9, 8, 6])
+        #expect(draft.applied(to: [12]) == [12])
     }
 
     @Test("de 0, una serie fallida, a 99")
@@ -63,8 +71,7 @@ struct RepsDraftTests {
     func empty() throws {
         let draft = try draft([nil, nil], series: 0)
         #expect(draft.current == 12)
-        #expect(draft.hasChanges)
-        #expect(draft.result == [12, nil])
+        #expect(draft.applied(to: [nil, nil]) == [12, nil])
     }
 }
 
