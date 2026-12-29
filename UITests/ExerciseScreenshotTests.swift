@@ -7,10 +7,10 @@ final class ExerciseScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Dos años en una sola gráfica, con el bocadillo de un punto y, debajo, las sesiones.
+    /// Dos años en una sola gráfica, con una sesión elegida y, debajo, la lista.
     @MainActor
     func testMuchaHistoria() {
-        let app = XCUIApplication.launchDemo(.longBubbles, arguments: [LaunchArgument.screen.rawValue, ExerciseDemoScreen.long.rawValue])
+        let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.long)
         let weight = app.buttons[AccessibilityID.exerciseMeasure("weight")]
         XCTAssertTrue(weight.appears(timeout: 20))
         capture(app, "44-ficha-larga-ultimas")
@@ -19,6 +19,8 @@ final class ExerciseScreenshotTests: XCTestCase {
         XCTAssertTrue(chart.appears(timeout: 20))
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture(app, "44-ficha-larga")
+        app.buttons[AccessibilityID.exerciseMeasure("e1RM")].tap()
+        capture(app, "44-ficha-larga-e1rm")
         app.swipeUp()
         capture(app, "44-ficha-larga-sesiones")
     }
@@ -26,7 +28,7 @@ final class ExerciseScreenshotTests: XCTestCase {
     @MainActor
     func testLeFaltanReps() {
         let app = XCUIApplication.launchDemo(screen: ExerciseDemoScreen.short)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.exerciseRecentTitle].appears(timeout: 20))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.exerciseShownTitle].appears(timeout: 20))
         capture(app, "43-ficha-le-faltan-reps")
     }
 

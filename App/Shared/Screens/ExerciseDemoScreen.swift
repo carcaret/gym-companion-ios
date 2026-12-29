@@ -17,7 +17,7 @@ enum ExerciseDemoScreen: String, CaseIterable, Sendable {
 extension AccessibilityID {
     static let exerciseChart = "exercise-chart"
     static let exerciseRecent = "exercise-recent"
-    static let exerciseRecentTitle = "exercise-recent-title"
+    static let exerciseShownTitle = "exercise-shown-title"
     /// `weight`, `totalReps` o `e1RM`.
     static func exerciseMeasure(_ measure: String) -> String { "exercise-measure-\(measure)" }
     static let exerciseSessionPrefix = "exercise-session-"

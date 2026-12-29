@@ -10,10 +10,12 @@ public struct ExerciseChart: Hashable, Sendable {
     /// en el medio.
     public let dateRange: ClosedRange<LocalDate>
     public let marks: [DateAxis.Mark]
+    private let today: LocalDate
 
     public init(measure: ExerciseMeasure, points: [ChartPoint], today: LocalDate) {
         self.measure = measure
         self.points = points
+        self.today = today
         let first = points.first?.date ?? today
         let last = points.last?.date ?? today
         dateRange = first == last ? first.adding(days: -1)...last.adding(days: 1) : first...last
@@ -34,6 +36,18 @@ public struct ExerciseChart: Hashable, Sendable {
 
     /// Con muchas sesiones, los puntos se tocarían y taparían la línea.
     public var showsEveryPoint: Bool { points.count <= Self.maximumSymbols }
+
+    /// La fecha resaltada debajo de la gráfica.
+    public func markedDay(_ date: LocalDate) -> String { ExerciseText.markedDay(date, today: today) }
+
+    /// Lo que ocupa la fecha resaltada a cada lado, como parte del ancho de la gráfica.
+    private static let markedDayReach = 0.18
+
+    /// La fecha resaltada pisaría la de esta marca del eje, que entonces no se escribe.
+    public func isCovered(_ mark: DateAxis.Mark, by date: LocalDate) -> Bool {
+        let span = dateRange.lowerBound.days(until: dateRange.upperBound)
+        return Double(abs(mark.date.days(until: date))) < Double(span) * Self.markedDayReach
+    }
 
     /// La sesión con punto más cercana a un día (donde cae el dedo).
     func date(nearestTo day: LocalDate) -> LocalDate? {
