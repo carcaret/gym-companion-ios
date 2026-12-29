@@ -8,7 +8,7 @@ public enum WatchSnapshotCoding {
     /// Lo añadido después es opcional, sin cambiar de versión: un reloj con la app de antes no lo
     /// lee, y lo de un iPhone de antes llega sin ello. Son las rutinas para empezar en el reloj
     /// (`start`), por dónde va su rotación (`rotation`), la rutina del entreno (`routineID`), cuál es
-    /// cada ejercicio (`id`) y los récords (`records`, `completedRecords`).
+    /// cada ejercicio (`id`), los récords (`records`, `completedRecords`) y las reps de hoy (`todayReps`).
     static let currentVersion = 2
 
     /// Por qué no se puede leer lo recibido.
@@ -44,6 +44,7 @@ private struct Payload: Codable {
         var weight: Double
         var series: Int
         var targetReps: Int
+        var todayReps: [Int?]?
         var skipped: Bool
         var best: Reference?
         var last: Reference?
@@ -110,14 +111,14 @@ private extension Payload.Workout {
     init(_ workout: WatchSnapshot.Workout) {
         self.init(date: workout.date.iso, routineName: workout.routineName, exercises: workout.exercises.map { exercise in
             Payload.Exercise(id: exercise.id?.rawValue, name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
-                             skipped: exercise.skipped, best: exercise.best.map(Payload.Reference.init), last: exercise.last.map(Payload.Reference.init))
+                             todayReps: exercise.todayReps, skipped: exercise.skipped, best: exercise.best.map(Payload.Reference.init), last: exercise.last.map(Payload.Reference.init))
         }, routineID: workout.routineID?.rawValue, routineOrder: workout.routineOrder.map(\.rawValue), records: workout.records)
     }
 
     func workout() throws -> WatchSnapshot.Workout {
         try WatchSnapshot.Workout(date: Payload.date(date), routineName: routineName, exercises: exercises.map { exercise in
             try WatchSnapshot.Exercise(id: exercise.id.map { ExerciseID($0) }, name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
-                                       skipped: exercise.skipped, best: exercise.best.map { try $0.reference() },
+                                       todayReps: exercise.todayReps, skipped: exercise.skipped, best: exercise.best.map { try $0.reference() },
                                        last: exercise.last.map { try $0.reference() })
         }, routineID: routineID.map { RoutineID($0) }, routineOrder: (routineOrder ?? []).map { RoutineID($0) }, records: records ?? 0)
     }

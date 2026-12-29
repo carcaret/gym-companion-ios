@@ -10,7 +10,7 @@ struct WatchSnapshotCodingTests {
         routineName: "Full Body - Día 1",
         exercises: [
             WatchSnapshot.Exercise(
-                id: "press_banca", name: "Press Banca", weight: 62.5, series: 4, targetReps: 11, skipped: false,
+                id: "press_banca", name: "Press Banca", weight: 62.5, series: 4, targetReps: 11, todayReps: [12, nil, 11, 10], skipped: false,
                 best: WatchSnapshot.Reference(date: LocalDate(year: 2026, month: 10, day: 21)!, weight: 62.5, reps: [12, nil, 11, 10]),
                 last: WatchSnapshot.Reference(date: LocalDate(year: 2026, month: 10, day: 23)!, weight: 60, reps: [10, 10, 10, 10])
             ),

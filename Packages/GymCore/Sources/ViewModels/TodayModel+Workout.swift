@@ -203,6 +203,22 @@ extension TodayModel {
         await complete(on: day, keepAlive: true)
     }
 
+    /// Las reps cambiadas en el reloj (#156). Si aquí se han cambiado las mismas, vale lo último que llega; lo
+    /// que llega del reloj desordenado, no. No toca lo que se esté tecleando. Con el entreno ya terminado,
+    /// se sube ya, como al terminarlo.
+    func changeRepsFromWatch(_ change: RepsChange) async {
+        if let last = repsChangedOnWatch[change.exercise], change.changedAt < last { return }
+        repsChangedOnWatch[change.exercise] = change.changedAt
+        var data = data
+        data.changeReps(change)
+        guard data != self.data else { return }
+        if data.history.session(on: change.day)?.completed == true {
+            _ = await app.finishWorkout(data, keepAlive: true)
+        } else {
+            await app.update(data)
+        }
+    }
+
     /// Termina el entreno de `day` y lo sube ya. Si es el de hoy, se cierra lo abierto y se vuelve
     /// a las rutinas.
     private func complete(on day: LocalDate, keepAlive: Bool) async {

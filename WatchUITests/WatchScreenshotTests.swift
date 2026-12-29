@@ -175,6 +175,31 @@ final class WatchScreenshotTests: XCTestCase {
         capture(app, "83-reloj-saltado")
     }
 
+    /// Tocar una casilla abre el dial de su serie (#156); la corona cambia las reps, la flecha pasa de serie
+    /// y ✓ las guarda. El resto de la tarjeta sigue abriendo la lista (`testListaDeEjercicios`).
+    @MainActor
+    func testCambiarReps() {
+        let app = launchDemo()
+        let second = app.buttons[AccessibilityID.watchSeries(1, exercise: 0)]
+        XCTAssertTrue(second.appears(timeout: 20))
+        XCTAssertGreaterThan(second.frame.height, 36, "Casilla difícil de acertar: \(second.frame)")
+        let before = second.label
+        second.tap()
+        let save = app.buttons[AccessibilityID.watchSaveReps]
+        XCTAssertTrue(save.appears(timeout: 5), "No se abre el dial")
+        assertCentered(save, in: app)
+        XCTAssertLessThanOrEqual(save.frame.maxY, app.windows.firstMatch.frame.maxY, "✓ no cabe: \(save.frame)")
+        capture(app, "91-reloj-reps")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        capture(app, "92-reloj-reps-cambiadas")
+        app.buttons[AccessibilityID.watchNextSeries].tap()
+        capture(app, "93-reloj-reps-siguiente")
+        save.tap()
+        XCTAssertTrue(second.appears(timeout: 5), "No vuelve al entreno")
+        XCTAssertNotEqual(second.label, before, "La corona no ha cambiado las reps")
+        capture(app, "94-reloj-reps-guardadas")
+    }
+
     /// Descansando, la corona (aquí, deslizar) mira otro ejercicio, y un toque en cualquier sitio
     /// termina el descanso en el que se está haciendo. Con el tiempo de la demo parado: mirando no
     /// pasan los 4 segundos.

@@ -37,9 +37,7 @@ public enum WatchText {
         weight > 0 ? LogText.weight(weight) : bodyweight
     }
 
-    /// Lo que va junto al peso: las reps de la mejor sesión reciente si es del peso de hoy
-    /// ("11·11·10·8") y, si no hay ninguna con ese peso (peso subido o ejercicio nuevo), las
-    /// objetivo de cada serie, igual escritas ("11·11·11·11"; decisión del usuario, 2026-10-31).
+    /// Lo que va junto al peso: "11·11·10·8", las reps de hoy (`plannedReps`).
     public static func planReps(_ exercise: WatchSnapshot.Exercise) -> String {
         LogText.reps(plannedReps(exercise))
     }
@@ -49,9 +47,11 @@ public enum WatchText {
         plannedReps(exercise).map { LogText.reps([$0]) }
     }
 
-    /// Las que tocan en cada serie; `nil`, sin rellenar en la sesión de la que salen.
+    /// Las reps de hoy de cada serie (`nil`, sin rellenar), que arrancan con las que tocan. Con un iPhone con
+    /// la app de antes, que no las manda, las de la mejor sesión reciente si es del peso de hoy y, si no, las
+    /// objetivo (decisión del usuario, 2026-10-31).
     public static func plannedReps(_ exercise: WatchSnapshot.Exercise) -> [Int?] {
-        exercise.bestAtTodayWeight?.reps ?? Array(repeating: exercise.targetReps, count: exercise.series)
+        exercise.todayReps ?? exercise.bestAtTodayWeight?.reps ?? Array(repeating: exercise.targetReps, count: exercise.series)
     }
 
     /// "60 kg · 10·10·8": el ejercicio en una línea, en la lista y descansando.
@@ -124,6 +124,26 @@ public enum WatchText {
         let list = reps.count == 1 ? spoken[0] : "\(spoken.dropLast().joined(separator: ", ")) y \(spoken[reps.count - 1])"
         return "\(list) \(unit)"
     }
+
+    // Cambiar las reps de una serie (#156).
+
+    /// "Serie 2 de 4 · antes 10", con las de la vez anterior si es del peso de hoy.
+    public static func series(_ index: Int, of count: Int, in exercise: WatchSnapshot.Exercise) -> String {
+        let position = "Serie \(index + 1) de \(count)"
+        guard let previous = exercise.previousAtTodayWeight?.reps, previous.indices.contains(index), let reps = previous[index] else { return position }
+        return "\(position) · antes \(reps)"
+    }
+
+    /// "Serie 2, 10 repeticiones": lo que dice VoiceOver de una casilla.
+    public static func spokenSeries(_ index: Int, reps: Int?) -> String {
+        "Serie \(index + 1), \(spokenReps([reps]))"
+    }
+
+    public static let changeRepsHint = "Cambia las repeticiones"
+    public static let reps = "Repeticiones"
+    public static let saveReps = "Guardar"
+    public static let previousSeries = "Serie anterior"
+    public static let nextSeries = "Serie siguiente"
 
     /// Lo que hace tocar la tarjeta del ejercicio, y una fila de la lista.
     public static let openExercisesHint = "Abre la lista de ejercicios"

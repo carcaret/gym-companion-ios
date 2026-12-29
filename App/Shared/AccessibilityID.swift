@@ -13,6 +13,11 @@ enum AccessibilityID {
     static let watchKeepTraining = "watch-keep-training"
     static let watchDone = "watch-done"
     static func watchRoutine(_ id: String) -> String { "watch-routine-\(id)" }
+    /// Una casilla de la tarjeta del reloj.
+    static func watchSeries(_ series: Int, exercise: Int) -> String { "watch-series-\(exercise)-\(series)" }
+    static let watchRepsDial = "watch-reps-dial"
+    static let watchNextSeries = "watch-next-series"
+    static let watchSaveReps = "watch-save-reps"
     /// Una fila de la lista de ejercicios, por su posición.
     static func watchExerciseRow(_ index: Int) -> String { "watch-exercise-row-\(index)" }
 

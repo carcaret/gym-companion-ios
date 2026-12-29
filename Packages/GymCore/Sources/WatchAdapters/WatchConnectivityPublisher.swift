@@ -10,7 +10,8 @@ import WatchConnectivity
 /// guarda solo lo último y se lo entrega al reloj en cuanto está a tiro. Si la sesión aún no está
 /// activa, lo envía al activarse. Y recibe del reloj los días cuyo entreno se ha terminado allí
 /// (`finishedOnWatch`), los entrenos empezados allí (`startedOnWatch`), los cambios del descanso
-/// (`restOnWatch`) y el ejercicio en el que se está (`exerciseOnWatch`), también con la app en segundo plano.
+/// (`restOnWatch`), el ejercicio en el que se está (`exerciseOnWatch`) y las reps cambiadas
+/// (`repsOnWatch`), también con la app en segundo plano.
 public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessionDelegate, @unchecked Sendable {
     /// Lo último que hay que enseñar (WCSession avisa desde una cola suya).
     private let latest = Mutex<WatchSnapshot?>(nil)
@@ -22,12 +23,15 @@ public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessi
     private let restContinuation: AsyncStream<RestChange>.Continuation
     public let exerciseOnWatch: AsyncStream<ExerciseOnWatch>
     private let exerciseContinuation: AsyncStream<ExerciseOnWatch>.Continuation
+    public let repsOnWatch: AsyncStream<RepsChange>
+    private let repsContinuation: AsyncStream<RepsChange>.Continuation
 
     override public init() {
         (finishedOnWatch, finishContinuation) = AsyncStream.makeStream()
         (startedOnWatch, startContinuation) = AsyncStream.makeStream()
         (restOnWatch, restContinuation) = AsyncStream.makeStream()
         (exerciseOnWatch, exerciseContinuation) = AsyncStream.makeStream()
+        (repsOnWatch, repsContinuation) = AsyncStream.makeStream()
         super.init()
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
@@ -90,6 +94,11 @@ public final class WatchConnectivityPublisher: NSObject, WatchPublisher, WCSessi
         if let exercise = request[WatchContext.exerciseKey] as? String,
            let day = (request[WatchContext.exerciseDayKey] as? String).flatMap(LocalDate.init(iso:)) {
             exerciseContinuation.yield(ExerciseOnWatch(exercise: ExerciseID(exercise), day: day))
+        }
+        // Lo que no se puede leer (p. ej. de una versión más nueva de la app) se ignora.
+        if let data = request[WatchContext.repsKey] as? Data, let change = try? RepsChangeCoding.decode(data) {
+            HealthLog.logger.notice("Reps \(change.exercise.rawValue, privacy: .public): recibidas del reloj")
+            repsContinuation.yield(change)
         }
     }
 

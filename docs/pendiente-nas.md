@@ -71,6 +71,11 @@ Falta lo que necesita el iPhone o el NAS:
 - [ ] Entrenando con el reloj y el iPhone bloqueado: la pantalla de bloqueo enseña el ejercicio del reloj
       y cambia al pasar a otro con la corona. En el reloj, el aro del descanso se corta sin tocar el pulso ni la hora.
 
+### #156 Cambiar las reps en el reloj
+
+- [ ] Con el reloj en la mano: se acierta en las casillas, la corona suma hacia arriba y el dial va con el
+      dedo; lo guardado sale en el iPhone, también con él bloqueado, y no vuelve atrás en el reloj.
+
 ### #12 Progreso
 
 - [ ] Con los datos reales: la sección de ejercicios dice cuántos hay estancados y la de grupos

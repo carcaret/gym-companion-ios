@@ -19,6 +19,7 @@ struct GymCompanionApp: App {
             Self.listen(watch.finishedOnWatch) { await lifecycle.workoutFinishedOnWatch(on: $0) }
             Self.listen(watch.startedOnWatch) { await lifecycle.workoutStartedOnWatch($0) }
             Self.listen(watch.exerciseOnWatch) { await lifecycle.exerciseChangedOnWatch($0) }
+            Self.listen(watch.repsOnWatch) { await lifecycle.repsChangedOnWatch($0) }
             Self.listen(watch.restOnWatch) { rest.receive($0) }
         }
         if let activity = root.activity {

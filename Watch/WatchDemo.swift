@@ -45,9 +45,9 @@ struct WatchDemo {
             WatchSnapshot.Reference(date: today.adding(days: -days), weight: weight, reps: reps)
         }
         let long = [
-            WatchSnapshot.Exercise(name: "Press Inclinado en Máquina", weight: 42.5, series: 5, targetReps: 12, skipped: false,
+            WatchSnapshot.Exercise(name: "Press Inclinado en Máquina", weight: 42.5, series: 5, targetReps: 12, todayReps: [12, 12, 11, 10, 10], skipped: false,
                                    best: reference(14, 42.5, [12, 12, 11, 10, 10]), last: reference(7, 42.5, [12, 11, 11, 10, 9])),
-            WatchSnapshot.Exercise(name: "Elevaciones Laterales con Polea", weight: 7.5, series: 6, targetReps: 15, skipped: true,
+            WatchSnapshot.Exercise(name: "Elevaciones Laterales con Polea", weight: 7.5, series: 6, targetReps: 15, todayReps: [15, 15, 14, 13, 12, 12], skipped: true,
                                    best: reference(14, 7.5, [15, 15, 14, 13, 12, 12]), last: reference(7, 7.5, [15, 14, 14, 13, 12, 10])),
         ]
         return WatchSnapshot(workout: WatchSnapshot.Workout(

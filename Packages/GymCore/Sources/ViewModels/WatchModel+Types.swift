@@ -78,8 +78,7 @@ extension WatchModel {
         public let position: String
         /// El peso de hoy: "62,5 kg" o "Peso corporal".
         public let weight: String
-        /// Junto al peso: "11·11·10·8", las reps de la mejor sesión reciente del peso de hoy, o
-        /// "11·11·11·11", las objetivo, si no hay ninguna (`WatchText.planReps`).
+        /// Junto al peso: "11·11·10·8", las reps de hoy (`WatchText.planReps`).
         public let planReps: String
         /// Las mismas, una por casilla.
         public let seriesReps: [String]
@@ -97,6 +96,19 @@ extension WatchModel {
         public let spokenPosition: String
         public let spokenReps: String
         public let spokenLastReps: String?
+        /// Las series cuyas reps se pueden cambiar aquí, como las dice VoiceOver: todas, o ninguna si está
+        /// saltado o el iPhone tiene la app de antes.
+        public let editableSeries: [String]
+    }
+
+    /// El dial que cambia las reps de una serie.
+    public struct RepsDial: Hashable, Sendable {
+        public let exercise: String
+        /// "Serie 2 de 4 · antes 10".
+        public let series: String
+        public let reps: Int
+        public let hasPrevious: Bool
+        public let hasNext: Bool
     }
 
     public enum RestPhase: Hashable, Sendable {
