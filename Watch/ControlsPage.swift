@@ -3,8 +3,8 @@ import SwiftUI
 import ViewModels
 
 /// La página de la izquierda mientras se mide: el pulso en la fila de la hora, como en la del entreno;
-/// las kcal en dos fichas y «Terminar», que pregunta antes (`FinishPrompt`). Con el color del día y no en rojo: el rojo es
-/// para lo que borra. Con letra grande, si no cabe, se desplaza.
+/// las kcal en dos fichas y «Terminar», que pregunta antes (`FinishPrompt`). Con el color del día y no en
+/// rojo: el rojo es para lo que borra. Con letra grande, si no cabe, se desplaza.
 struct ControlsPage: View {
     @Environment(\.look) private var look
     let model: WatchModel
@@ -18,8 +18,8 @@ struct ControlsPage: View {
                 HeartRateLabel(heartRate: model.metrics.heartRate)
                     .inClockRow(height: proxy.safeAreaInsets.top)
                 ScrollsIfNeeded { content }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.bottom, Self.pageDotsHeight)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.bottom, Self.pageDotsHeight)
             }
             .ignoresSafeArea(edges: [.top, .bottom])
         }
