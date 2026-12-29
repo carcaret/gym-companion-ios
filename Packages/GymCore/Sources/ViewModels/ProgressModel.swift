@@ -4,8 +4,8 @@ import Observation
 import Presentation
 
 /// La pestaña Progreso (`views/estadisticas.js` de la PWA): cuántas series recibe cada grupo muscular en
-/// las últimas 8 semanas, en el dibujo del cuerpo y en barras, y cómo va cada ejercicio de las rutinas,
-/// que abre su ficha (#137).
+/// las últimas 8 semanas, en el dibujo del cuerpo y en barras, que abren la pantalla del
+/// grupo, y cómo va cada ejercicio de las rutinas, que abre su ficha (#137).
 @MainActor
 @Observable
 public final class ProgressModel {
@@ -28,29 +28,25 @@ public final class ProgressModel {
         public var route: AppRoute { .exercise(exerciseID, from: nil) }
     }
 
-    /// Una línea del desglose de un grupo: "Remo" y "12 · 4" (series · sesiones), o sus series
-    /// indirectas.
-    public struct GroupDetail: Hashable, Sendable {
-        public let name: String
-        public let value: String
-    }
-
+    /// La barra de un grupo, que abre su pantalla (`GroupModel`).
     public struct GroupRow: Hashable, Sendable, Identifiable {
         public var id: String { name }
+        public let group: MuscleGroup?
         public let name: String
         /// Series por semana, directas e indirectas, en la escala de `scale`.
         public let directPerWeek: Double
         public let indirectPerWeek: Double
         /// "12,8": las dos juntas.
         public let perWeek: String
-        public let exercises: [GroupDetail]
-        public let indirect: [GroupDetail]
-        public let isOpen: Bool
+        /// No llega al mínimo de la franja.
+        public let isBelowReference: Bool
+        /// La fila entera, para VoiceOver.
+        public let spoken: String
+        public var route: AppRoute { .group(group) }
     }
 
     /// La tarjeta Ejercicios enseña todo, no solo los estancados.
     public private(set) var isExpanded = false
-    private var openGroups: Set<String> = []
 
     private let app: AppModel
     private let clock: any Clock
@@ -108,17 +104,15 @@ public final class ProgressModel {
 
     private var groupSets: [GroupSets] { data.groupSets(anchor: clock.today(), weeks: Self.weeks) }
 
-    /// De más a menos series. Las barras van en series por semana; el desglose, en las de toda la
-    /// ventana, con sus sesiones.
+    /// De más a menos series.
     public var groups: [GroupRow] {
         groupSets.map { group in
             let name = GroupText.name(group.group)
+            let perWeek = group.totalPerWeek(weeks: weeks)
             return GroupRow(
-                name: name, directPerWeek: Double(group.sets) / weeks, indirectPerWeek: group.indirectSets / weeks,
-                perWeek: ProgressText.perWeek(group.totalPerWeek(weeks: weeks)),
-                exercises: group.exercises.map { GroupDetail(name: $0.name, value: ProgressText.setsAndSessions(sets: $0.sets, sessions: $0.sessions)) },
-                indirect: group.indirect.map { GroupDetail(name: $0.name, value: ProgressText.indirectSets($0.sets)) },
-                isOpen: openGroups.contains(name)
+                group: group.group, name: name, directPerWeek: Double(group.sets) / weeks, indirectPerWeek: group.indirectSets / weeks,
+                perWeek: ProgressText.perWeek(perWeek), isBelowReference: group.isBelowReference(weeks: weeks),
+                spoken: "\(name), \(ProgressText.setsPerWeek(perWeek))"
             )
         }
     }
@@ -142,9 +136,5 @@ public final class ProgressModel {
     public var withoutGroupNotice: String? {
         let count = groupSets.filter { !BodyMap.draws($0.group) }.reduce(0) { $0 + $1.exercises.count }
         return count > 0 ? ProgressText.withoutGroup(count) : nil
-    }
-
-    public func toggleGroup(_ name: String) {
-        openGroups.toggle(name)
     }
 }

@@ -23,6 +23,7 @@ final class ScreensScreenshotTests: XCTestCase {
         capture(HistoryDemoScreen.history, look) { $0.staticTexts[AccessibilityID.calendarTitle] }
         capture(HistoryDemoScreen.session, look) { $0.buttons[AccessibilityID.sessionEdit] }
         capture(ProgressDemoScreen.progress, look) { $0.buttons[AccessibilityID.statsExercises] }
+        capture(ProgressDemoScreen.group, look) { $0.header("Femoral y glúteo") }
         capture(ProgressDemoScreen.allExercises, look) { $0.buttons[AccessibilityID.allExercisesRow("press_banca")] }
         capture(ProgressDemoScreen.catalog, look) { $0.navigationBars["Ejercicios"] }
         capture(ExerciseDemoScreen.exercise, look) { $0.header("Press Banca") }

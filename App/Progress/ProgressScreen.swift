@@ -3,10 +3,10 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La pestaña Progreso (#137): el mes, las series por semana de cada grupo (el cuerpo y las barras), los
-/// ejercicios (estancados primero) y, al final, Todos los ejercicios, con el aspecto de las secciones de
-/// lista de iOS 26 (decisión del usuario, 2026-10-27). Un `VStack` y no una `List`: no necesita sus
-/// gestos, y en una `List` las filas que se abren no animan bien (la cabecera pasaba por encima del
+/// La pestaña Progreso (#137): el mes, las series por semana de cada grupo (el cuerpo y las barras, que
+/// abren su pantalla), los ejercicios (estancados primero) y, al final, Todos los ejercicios, con el
+/// aspecto de las secciones de lista de iOS 26 (decisión del usuario, 2026-10-27). Un `VStack` y no una
+/// `List`: no necesita sus gestos, y en una `List` las filas que se abren no animan bien (la cabecera pasaba por encima del
 /// contenido). Solo pinta `ProgressModel`.
 struct ProgressScreen: View {
     @Environment(\.look) private var look
@@ -47,22 +47,14 @@ struct ProgressScreen: View {
             }
             ForEach(Array(model.groups.enumerated()), id: \.element.id) { index, group in
                 if index > 0 { ListSeparator(inset: 16) }
-                GroupBarRow(group: group, scale: scale, band: model.referenceBand) { model.toggleGroup(group.name) }
+                GroupBarRow(group: group, scale: scale, reference: model.referenceBand.lowerBound, showsReference: index == 0)
             }
         } header: {
             SectionTitle(title: ProgressText.groupsTitle)
         } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) { legend }
-                    VStack(alignment: .leading, spacing: 4) { legend }
-                }
-                if let notice = model.withoutGroupNotice {
-                    Text(notice)
-                }
+            if let notice = model.withoutGroupNotice {
+                Text(notice).scaledFont(12).foregroundStyle(Color(look.secondaryText))
             }
-            .scaledFont(12)
-            .foregroundStyle(Color(look.secondaryText))
         }
     }
 
@@ -82,23 +74,6 @@ struct ProgressScreen: View {
         .accessibilityLabel(description)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier(AccessibilityID.progressBody)
-    }
-
-    @ViewBuilder private var legend: some View {
-        let tones = look.groupBar
-        legendItem(ProgressText.direct, Tone(tones.direct))
-        legendItem(ProgressText.indirect, tones.indirect)
-        legendItem(ProgressText.referenceBand(model.referenceBand), tones.band, border: tones.limit)
-    }
-
-    private func legendItem(_ text: String, _ tone: Tone, border: Tone? = nil) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(Color(tone)).frame(width: 10, height: 10)
-                .overlay {
-                    if let border { Circle().strokeBorder(Color(border)) }
-                }
-            Text(text)
-        }
     }
 
     // MARK: - Ejercicios

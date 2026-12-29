@@ -14,6 +14,8 @@ public enum AppRoute: Hashable, Sendable {
     case workout
     /// El detalle de una sesión, desde el Historial o desde la ficha de un ejercicio.
     case session(LocalDate)
+    /// Las series de un grupo muscular, semana a semana y por ejercicio; `nil`, los ejercicios sin grupo.
+    case group(MuscleGroup?)
     /// El resumen de un mes.
     case month(YearMonth)
 }

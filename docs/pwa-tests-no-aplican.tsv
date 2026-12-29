@@ -104,6 +104,7 @@ metrics.test.js	computeSessionDeltaPct	prevMetric negativo → devuelve null	La 
 metrics.test.js	computeSessionDeltaPct	cambio menor de 0.5% que redondea a 0 → devuelve null	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 metrics.test.js	computeSessionDeltaPct	redondeo correcto: 10.5% → 11	La tira cambió de diseño (reps contra el objetivo, sin colores ni delta): decisión del usuario, 2026-12-03.
 e2e/estadisticas.spec.js	Estadísticas	tocar la cabecera despliega y pliega las reps	La fila ya no se despliega: abre la ficha del ejercicio, donde están sus últimas sesiones (rediseño, #137).
+e2e/estadisticas.spec.js	Estadísticas	tocar un grupo despliega y pliega sus ejercicios	El grupo ya no se despliega: abre su pantalla, con sus semanas y sus ejercicios (decisión del usuario, 2026-12-29).
 e2e/estadisticas.spec.js	Estadísticas	el ejercicio sin recorrido no ofrece botón de Gráficas	Ya no hay botón: la fila de cualquier ejercicio abre su ficha, que enseña lo que haya (rediseño, #137).
 e2e/estadisticas.spec.js	Estadísticas	entrar a Gráficas desde la pestaña no muestra el botón de volver	Gráficas ya no es una pestaña (rediseño, #133).
 e2e/charts-full.spec.js	Graficas completo	cambiar rango de fechas actualiza lista de ejercicios	La ficha de un ejercicio sustituye a la pestaña Gráficas: enseña toda la historia, sin elegir fechas (decisión del usuario, 2026-12-27, #138).
