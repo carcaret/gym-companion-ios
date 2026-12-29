@@ -15,11 +15,6 @@ public enum ProgressText {
     // Las etiquetas sueltas empiezan en mayúscula, como en iOS (repaso de la HIG, 2026-10-28).
     public static let direct = "Directo"
     public static let indirect = "Indirecto"
-    public static let setsHeader = "series"
-    public static let sessionsHeader = "· sesiones"
-
-    /// Una fila del desglose de un grupo: "6 · 3", series y sesiones.
-    public static func setsAndSessions(sets: Int, sessions: Int) -> String { "\(sets) · \(sessions)" }
 
     public static func window(weeks: Int) -> String { "Últimas \(weeks) semanas" }
 
@@ -28,13 +23,21 @@ public enum ProgressText {
         stalled > 0 ? "\(stalled) de \(total) \(total == 1 ? "estancado" : "estancados")" : "Nada estancado · \(progressing) progresando"
     }
 
-    /// "10–20 por semana": la franja, en la unidad de las barras.
-    public static func referenceBand(_ range: ClosedRange<Int>) -> String {
-        "\(range.lowerBound)–\(range.upperBound) por semana"
+    /// Las series por semana de un grupo o de un ejercicio, con un decimal como mucho ("12,8", "11").
+    public static func perWeek(_ sets: Double) -> String { LogText.decimal((sets * 10).rounded() / 10) }
+
+    /// "12,8 series por semana".
+    public static func setsPerWeek(_ sets: Double) -> String { "\(self.sets(sets)) por semana" }
+
+    /// Una semana de un grupo, para VoiceOver: "Semana del 23 de diciembre, 8 series".
+    public static func spokenWeek(_ week: WeekSets) -> String {
+        "Semana del \(DateText.dayOfMonth(week.start)), \(sets(week.sets))"
     }
 
-    /// Las series por semana de un grupo, con un decimal como mucho ("12,8", "11").
-    public static func perWeek(_ sets: Double) -> String { oneDecimal(sets) }
+    private static func sets(_ sets: Double) -> String {
+        let number = perWeek(sets)
+        return "\(number) \(number == "1" ? "serie" : "series")"
+    }
 
     /// Lo que dice VoiceOver del dibujo del cuerpo: "Más trabajo: espalda, 14 series por semana. Menos:
     /// tríceps, 5". `groups`, de más a menos series; sin ninguno que se pinte, nada.
@@ -42,8 +45,7 @@ public enum ProgressText {
         let drawn = groups.filter { BodyMap.draws($0.group) }
         guard let most = drawn.first, let least = drawn.last else { return nil }
         func name(_ group: GroupSets) -> String { GroupText.name(group.group).lowercased() }
-        let sets = perWeek(most.totalPerWeek(weeks: weeks))
-        let summary = "Más trabajo: \(name(most)), \(sets) \(sets == "1" ? "serie" : "series") por semana"
+        let summary = "Más trabajo: \(name(most)), \(setsPerWeek(most.totalPerWeek(weeks: weeks)))"
         guard drawn.count > 1 else { return summary }
         return "\(summary). Menos: \(name(least)), \(perWeek(least.totalPerWeek(weeks: weeks)))"
     }
@@ -64,13 +66,6 @@ public enum ProgressText {
     /// Lo que cambió desde el récord, debajo de la frase de un estancado: "1.ª serie 11 → 12 · última 8 → 6".
     public static func setsChange(_ change: SetsChange) -> String {
         "1.ª serie \(change.firstFrom) → \(change.firstTo) · última \(change.lastFrom) → \(change.lastTo)"
-    }
-
-    /// Series indirectas con un decimal como mucho ("2,5", "3").
-    public static func indirectSets(_ sets: Double) -> String { oneDecimal(sets) }
-
-    private static func oneDecimal(_ value: Double) -> String {
-        LogText.decimal((value * 10).rounded() / 10)
     }
 
     // MARK: - Todos los ejercicios

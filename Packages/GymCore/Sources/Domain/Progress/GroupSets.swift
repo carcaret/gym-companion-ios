@@ -1,5 +1,6 @@
 /// Series de un ejercicio dentro de un grupo.
 public struct ExerciseSets: Hashable, Sendable {
+    public let exerciseID: ExerciseID
     public let name: String
     public let sets: Int
     public let sessions: Int
@@ -8,11 +9,25 @@ public struct ExerciseSets: Hashable, Sendable {
 
 /// Trabajo indirecto que un ejercicio aporta a un grupo (en series, a `indirectFraction` cada una).
 public struct IndirectSets: Hashable, Sendable {
+    public let exerciseID: ExerciseID
     public let name: String
     public let sets: Double
 
-    public init(name: String, sets: Double) {
+    public init(exerciseID: ExerciseID, name: String, sets: Double) {
+        self.exerciseID = exerciseID
         self.name = name
+        self.sets = sets
+    }
+}
+
+/// Las series de un grupo en una semana de la ventana, directas e indirectas.
+public struct WeekSets: Hashable, Sendable {
+    /// Su primer día.
+    public let start: LocalDate
+    public let sets: Double
+
+    public init(start: LocalDate, sets: Double) {
+        self.start = start
         self.sets = sets
     }
 }
@@ -46,6 +61,11 @@ public struct GroupSets: Hashable, Sendable {
     /// era ir en lo mínimo (decisión del usuario, 2026-11-02).
     public static let weeklyReferenceRange = 10...20
 
+    /// Si a la semana se queda por debajo de la franja.
+    public func isBelowReference(weeks: Double) -> Bool {
+        totalPerWeek(weeks: weeks) < Double(Self.weeklyReferenceRange.lowerBound)
+    }
+
     /// La escala común de todas las barras, en series por semana, para que la franja caiga en el
     /// mismo sitio en cada una: el grupo mayor redondeado a la media decena de arriba, y nunca menos
     /// de la franja y otra media decena, para que su límite de arriba no quede en el borde.
@@ -65,6 +85,17 @@ extension TrainingData {
     public func groupSets(anchor: LocalDate, weeks: Int = ProgressWindow.weeks) -> [GroupSets] {
         let from = anchor.adding(days: -weeks * 7)
         return groupSets(of: history.filter { (from...anchor).contains($0.date) }, weeks: Double(weeks))
+    }
+
+    /// Las series de un grupo semana a semana, de la más antigua a la que acaba en `anchor`. Son las mismas de
+    /// `groupSets`: el día de más de la ventana, que incluye las dos puntas, va en la primera.
+    public func weeklySets(of group: MuscleGroup?, anchor: LocalDate, weeks: Int = ProgressWindow.weeks) -> [WeekSets] {
+        (0..<weeks).reversed().map { weeksAgo in
+            let end = anchor.adding(days: -weeksAgo * 7)
+            let start = end.adding(days: weeksAgo == weeks - 1 ? -7 : -6)
+            let sets = groupSets(of: history.filter { (start...end).contains($0.date) }, weeks: 1)
+            return WeekSets(start: start, sets: sets.first { $0.group == group }?.totalSets ?? 0)
+        }
     }
 
     /// Las series por grupo de esas sesiones, que ocupan `weeks` semanas: la cuenta es la misma en
@@ -100,9 +131,12 @@ extension TrainingData {
                 group: group, sets: tally.sets, indirectSets: tally.indirectSets, sessions: tally.sessions,
                 setsPerWeek: Double(tally.sets) / weeks,
                 exercises: tally.exercises
-                    .map { ExerciseSets(name: catalog.name(of: $0.key), sets: $0.value.sets, sessions: $0.value.sessions, setsPerWeek: Double($0.value.sets) / weeks) }
+                    .map {
+                        ExerciseSets(exerciseID: $0.key, name: catalog.name(of: $0.key), sets: $0.value.sets, sessions: $0.value.sessions,
+                                     setsPerWeek: Double($0.value.sets) / weeks)
+                    }
                     .sorted { $0.sets != $1.sets ? $0.sets > $1.sets : SpanishCollation.precedes($0.name, $1.name) },
-                indirect: tally.indirect.map { IndirectSets(name: catalog.name(of: $0.key), sets: $0.value) }
+                indirect: tally.indirect.map { IndirectSets(exerciseID: $0.key, name: catalog.name(of: $0.key), sets: $0.value) }
                     .sorted { $0.sets != $1.sets ? $0.sets > $1.sets : SpanishCollation.precedes($0.name, $1.name) }
             )
         }.sorted { a, b in

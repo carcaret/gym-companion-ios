@@ -283,7 +283,7 @@ struct GroupSetsTests {
         #expect(biceps?.sets == 3)
         #expect(biceps?.indirectSets == 2)
         #expect(biceps?.totalSets == 5)
-        #expect(biceps?.indirect == [IndirectSets(name: "Jalón neutro", sets: 2)])
+        #expect(biceps?.indirect == [IndirectSets(exerciseID: "jalon_al_pecho_neutro", name: "Jalón neutro", sets: 2)])
     }
 
     @Test("un grupo que solo recibe trabajo indirecto también aparece")
@@ -321,6 +321,44 @@ struct GroupSetsTests {
     }
 }
 
+// Propio de la app: la pantalla de un grupo.
+@Suite("Series por semana de un grupo")
+struct WeeklySetsTests {
+    private let anchor: LocalDate = "2026-06-19"
+
+    @Test("una por semana, de la más antigua a la que acaba hoy, también las vacías")
+    func weeks() {
+        #expect(groupData.weeklySets(of: .espalda, anchor: anchor, weeks: 3) == [
+            WeekSets(start: "2026-05-29", sets: 0), WeekSets(start: "2026-06-06", sets: 4), WeekSets(start: "2026-06-13", sets: 4),
+        ])
+    }
+
+    @Test("suman lo mismo que el grupo en la ventana, con el día de más en la primera")
+    func total() {
+        var data = groupData
+        data.history.insert(makeSession("2026-05-22", completed: true, logs: [makeLog("remo", weight: 30, series: 5, expected: 10, actual: [10])]), at: 0)
+        let weekly = data.weeklySets(of: .espalda, anchor: anchor, weeks: 4)
+        #expect(weekly.map(\.sets) == [5, 0, 4, 4])
+        #expect(weekly.first?.start == "2026-05-22")
+        #expect(data.groupSets(anchor: anchor, weeks: 4).first { $0.group == .espalda }?.totalSets == 13)
+    }
+
+    @Test("cuentan las indirectas y los ejercicios sin grupo")
+    func indirect() {
+        let data = one(makeLog("doninadas", weight: 0, series: 3, expected: 10, actual: [10]), Catalog([exercise("doninadas", "Dominadas", .espalda)]))
+        #expect(data.weeklySets(of: .biceps, anchor: anchor, weeks: 1).map(\.sets) == [1.5])
+        #expect(groupData.weeklySets(of: nil, anchor: anchor, weeks: 1).map(\.sets) == [2])
+    }
+
+    @Test("por debajo de 10 por semana no llega a la franja; con 10, sí")
+    func belowReference() throws {
+        let back = try #require(groupData.groupSets(anchor: anchor, weeks: 1).first { $0.group == .espalda })
+        #expect(back.totalSets == 8)
+        #expect(back.isBelowReference(weeks: 1))
+        #expect(!back.isBelowReference(weeks: 0.8))
+    }
+}
+
 @Suite("los secundarios editados alimentan Progreso")
 struct EditedSecondariesTests {
     @Test("computeGroupSets usa los secundarios de la DB por encima del mapa")
@@ -329,7 +367,7 @@ struct EditedSecondariesTests {
                        Catalog([exercise("sentadilla", "Sentadilla", .cuadriceps, secondary: [.core])]), date: "2026-08-20")
         let core = data.groupSets(anchor: "2026-08-25", weeks: 8).first { $0.group == .core }
         #expect(core?.indirectSets == 2)
-        #expect(core?.indirect == [IndirectSets(name: "Sentadilla", sets: 2)])
+        #expect(core?.indirect == [IndirectSets(exerciseID: "sentadilla", name: "Sentadilla", sets: 2)])
     }
 
     @Test("secundarios vacíos en la DB anulan el mapa hardcodeado")

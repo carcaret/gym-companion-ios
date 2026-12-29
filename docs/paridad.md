@@ -586,7 +586,7 @@ aplicar los cinco que hablaban de la sesión de hoy, de las saltadas y del lími
 | `e2e/estadisticas.spec.js` › Estadísticas › volver devuelve a Estadísticas | `ProgressModelTests.swift` |  |
 | `e2e/estadisticas.spec.js` › Estadísticas › entrar a Gráficas desde la pestaña no muestra el botón de volver | — | Gráficas ya no es una pestaña (rediseño, #133). |
 | `e2e/estadisticas.spec.js` › Estadísticas › cada grupo pinta la franja de referencia con sus dos límites | `ProgressModelTests.swift` |  |
-| `e2e/estadisticas.spec.js` › Estadísticas › tocar un grupo despliega y pliega sus ejercicios | `ProgressModelTests.swift` |  |
+| `e2e/estadisticas.spec.js` › Estadísticas › tocar un grupo despliega y pliega sus ejercicios | — | El grupo ya no se despliega: abre su pantalla, con sus semanas y sus ejercicios (decisión del usuario, 2026-12-29). |
 | `e2e/estadisticas.spec.js` › Estadísticas › las cinco pestañas caben sin solaparse | — | La barra de pestañas es la nativa de iOS (`TabView`): el sistema la reparte. Las cinco pestañas las prueba `ScreenshotTests.testPestanas`. |
 | `e2e/github-sync.spec.js` › GitHub sync (mock) › guardar datos intercepta PUT a api.github.com al finalizar entreno | `TrainingRepositorySyncTests.swift` |  |
 | `e2e/github-sync.spec.js` › GitHub sync (mock) › GitHub devuelve 401 → muestra mensaje de error | `TrainingRepositorySyncTests.swift` |  |
@@ -862,4 +862,4 @@ aplicar los cinco que hablaban de la sesión de hoy, de las saltadas y del lími
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 642 portados, 187 no aplican, 0 sin portar, de 829.
+**Total:** 641 portados, 188 no aplican, 0 sin portar, de 829.
