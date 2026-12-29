@@ -10,7 +10,7 @@ inputs:
     required: true
 outputs:
   key:
-    description: La clave de la caché del simulador, para `simulator-finish`.
+    description: La clave de la caché del simulador, para `simulator-finish` (vacía si no lleva caché).
     value: ${{ steps.sim.outputs.key }}
 runs:
   using: composite
@@ -19,9 +19,8 @@ runs:
       id: sim
       shell: bash
       run: scripts/ci-simulator.sh pick "${{ inputs.kind }}"
-    # El de la caché es de ARM; en Intel se crea uno nuevo, que migra mientras se compila.
     - uses: actions/cache/restore@v4
-      if: runner.arch == 'ARM64'
+      if: steps.sim.outputs.key != ''
       with:
         path: ~/sim-cache
         key: ${{ steps.sim.outputs.key }}
@@ -32,4 +31,4 @@ runs:
       run: defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
     - name: Arrancar el simulador
       shell: bash
-      run: scripts/ci-simulator.sh start "${{ steps.sim.outputs.devtype }}" "${{ steps.sim.outputs.runtime }}"
+      run: scripts/ci-simulator.sh start "${{ steps.sim.outputs.devtype }}" "${{ steps.sim.outputs.runtime }}" "${{ steps.sim.outputs.key }}"

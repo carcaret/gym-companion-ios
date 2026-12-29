@@ -1,6 +1,7 @@
 # Repite solos los jobs de build.yml que se quedaron sin máquina («The job was not acquired by Runner…»: en
-# diciembre de 2026, uno de cada cuatro de macOS). Solo si todos los caídos lo son por eso y con un tope de 4
-# intentos: un test que falla nunca se repite por aquí. La decisión, en scripts/ci_rules.py.
+# diciembre de 2026, uno de cada cuatro de macOS) y aquellos en los que el simulador no llegó a empezar los
+# tests. Solo si todos los caídos lo son por eso y con un tope de 4 intentos: un test que falla nunca se
+# repite por aquí. La decisión, en scripts/ci_rules.py.
 #
 # GitHub ejecuta siempre el de master, sea cual sea la rama del run, y lo llama al acabar cada intento
 # (también los que lanza él mismo).
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: ¿Sin máquina?
+      - name: ¿Sin máquina o sin simulador?
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
