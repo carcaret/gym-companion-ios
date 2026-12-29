@@ -9,6 +9,15 @@ public enum UploadResult: Hashable, Sendable {
     case unreachable
     /// GitHub respondió con un error.
     case failed
+
+    /// Por qué no se pudo subir.
+    init(_ error: RemoteError) {
+        self = switch error {
+        case .conflict: .conflict
+        case .unreachable: .unreachable
+        case .unauthorized, .notFound, .failed, .invalidContent: .failed
+        }
+    }
 }
 
 public enum DownloadResult: Hashable, Sendable {

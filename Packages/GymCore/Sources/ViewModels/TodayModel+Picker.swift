@@ -157,7 +157,8 @@ extension TodayModel {
         var data = data
         guard let swapped = data.swapInWorkout(at: index, to: exercise, scope: pickerScope, on: today) else { return }
         openExercise = exercise
-        editing.unfocus()
+        // Dejar para siempre el que ya está no lo cambia.
+        if exercise == outgoing { editing.unfocus() } else { editing.replaceLog(at: index) }
         await app.update(data)
         // Para siempre no queda original (`swappedFrom`): el otro día no cambia.
         if swapped.swappedFrom != nil { offerReciprocal(from: session.routineID, new: exercise, outgoing: outgoing) }

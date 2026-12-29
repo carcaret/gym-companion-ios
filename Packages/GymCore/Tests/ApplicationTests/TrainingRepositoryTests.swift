@@ -45,6 +45,27 @@ struct TrainingRepositoryTests {
         #expect(try await harness.repository().start() == TrainingData())
     }
 
+    @Test("dos cambios casi a la vez: en el iPhone queda guardado el último, aunque el primero tarde más en escribirse")
+    func lastChangeIsTheOneSaved() async throws {
+        let store = SlowFirstSaveStore()
+        let harness = SyncHarness(configured: false)
+        let repository = TrainingRepository(
+            store: store, settings: InMemorySyncSettingsStore(storage: harness.settings), credentials: InMemoryCredentialStore(),
+            remote: InMemoryRemote(storage: harness.remote), clock: FixedClock(F.today), background: harness.background
+        )
+        _ = try await repository.start()
+        let first = Task { try await repository.update(F.adding(Exercise(id: "a", name: "A"))) }
+        await store.firstSaveStarted()
+        let last = F.adding(Exercise(id: "b", name: "B"))
+        let second = Task { try await repository.update(last) }
+        // El segundo ya está en el repositorio cuando se suelta la primera escritura.
+        while await repository.data != last { await Task.yield() }
+        await store.releaseFirstSave()
+        try await first.value
+        try await second.value
+        #expect(await store.data == last)
+    }
+
     @Test("varios cambios seguidos se suben de una vez")
     func debounce() async throws {
         let harness = SyncHarness()
@@ -484,4 +505,22 @@ struct TrainingRepositoryTests {
         await repository.flush()
         #expect(await harness.remote.pushes.count == 1)
     }
+}
+
+/// Un almacén cuya primera escritura no acaba hasta que se le dice.
+private actor SlowFirstSaveStore: TrainingDataStore {
+    private(set) var data: TrainingData? = SyncFixtures.base
+    private var saves = 0
+    private var released = false
+
+    func load() -> TrainingData? { data }
+
+    func save(_ data: TrainingData) async {
+        saves += 1
+        if saves == 1 { while !released { await Task.yield() } }
+        self.data = data
+    }
+
+    func firstSaveStarted() async { while saves == 0 { await Task.yield() } }
+    func releaseFirstSave() { released = true }
 }

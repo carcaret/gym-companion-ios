@@ -143,7 +143,7 @@ extension TodayModel {
         await commitTyping()
         var data = data
         guard data.reorderWorkout(from: source, to: destination, on: today) else { return }
-        editing.unfocus()
+        editing.moveLog(from: source, to: destination)
         await app.update(data)
     }
 
@@ -212,7 +212,7 @@ extension TodayModel {
         if day == today {
             isFinishPromptPresented = false
             editing.unfocus()
-            editing.validationErrors = [:]
+            editing.clearErrors()
             storedStage = .selector
             openExercise = nil
             workoutStart = nil
@@ -226,14 +226,10 @@ extension TodayModel {
     /// Marca los errores del entreno en curso y avisa con `notice`; devuelve si se puede terminar.
     private func validateForFinish(notice: Notice = ValidationText.reviewMarked) -> Bool {
         guard let session = activeSession else { return false }
-        let validation = session.validation
-        editing.validationErrors = validation.errorsByLog
-        guard validation.isValid else {
-            if let first = validation.errorsByLog.keys.min() { openExercise = session.logs[first].exerciseID }
-            app.notice = notice
-            return false
-        }
-        return true
+        guard let first = editing.validate(session.logs) else { return true }
+        openExercise = session.logs[first].exerciseID
+        app.notice = notice
+        return false
     }
 
     // MARK: - Quitar
@@ -265,12 +261,11 @@ extension TodayModel {
     }
 
     private func remove(_ exercise: ExerciseID, alsoFromRoutine: Bool) async {
-        guard activeSession != nil else { return }
+        guard let session = activeSession else { return }
         var data = data
         data.removeFromWorkout(exercise, alsoFromRoutine: alsoFromRoutine, on: today)
         if openExercise == exercise { openExercise = nil }
-        editing.unfocus()
-        editing.validationErrors = [:]
+        editing.arrangeLogs(session.logs.indices.filter { session.logs[$0].exerciseID != exercise })
         await app.update(data)
     }
 

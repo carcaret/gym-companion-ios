@@ -10,7 +10,7 @@ struct LogEditing {
     private(set) var typed: TypedValue?
     /// La nota tecleada que aún no se ha guardado, con su ejercicio.
     private(set) var typedNote: (exercise: ExerciseID, text: String)?
-    var validationErrors: [Int: [LogValidationError]] = [:]
+    private(set) var validationErrors: [Int: [LogValidationError]] = [:]
 
     /// La serie enfocada del log `index`, si la hay.
     func focusedSeries(at index: Int) -> Int? {
@@ -87,6 +87,45 @@ struct LogEditing {
     /// Lo marcado al validar sigue en su serie, aunque cambie de sitio, hasta que se vuelve a validar.
     private mutating func moveErrors(at index: Int, _ position: (Int) -> Int?) {
         validationErrors[index] = validationErrors[index]?.compactMap { $0.moved(to: position) }
+    }
+
+    // MARK: - Validar
+
+    /// Marca los errores de `logs` y devuelve el primero que los tiene; sin ninguno, `nil`.
+    mutating func validate(_ logs: [ExerciseLog]) -> Int? {
+        validationErrors = logs.validation.errorsByLog
+        return validationErrors.keys.min()
+    }
+
+    mutating func clearErrors(at index: Int) {
+        validationErrors[index] = nil
+    }
+
+    mutating func clearErrors() {
+        validationErrors = [:]
+    }
+
+    // MARK: - Los cambios que mueven las tarjetas
+
+    /// Al arrastrar una tarjeta, lo marcado va con su ejercicio.
+    mutating func moveLog(from source: Int, to destination: Int) {
+        let last = max(source, destination, validationErrors.keys.max() ?? 0)
+        arrangeLogs(Array(0...last).moving(from: source, to: destination))
+    }
+
+    /// El ejercicio de `index` se cambia por otro, que no tiene nada marcado.
+    mutating func replaceLog(at index: Int) {
+        unfocus()
+        clearErrors(at: index)
+    }
+
+    /// Los ejercicios cambian de puesto o se quitan: `order` dice, de cada puesto, cuál ocupaba antes el
+    /// que queda en él.
+    mutating func arrangeLogs(_ order: [Int]) {
+        unfocus()
+        let before = validationErrors
+        validationErrors = [:]
+        for (index, old) in order.enumerated() { validationErrors[index] = before[old] }
     }
 
     mutating func reset() {
