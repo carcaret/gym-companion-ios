@@ -7,7 +7,7 @@ import Presentation
 /// mide la sesión en Salud (`WorkoutRecorder`) y enseña el tiempo, el descanso y el ejercicio que
 /// se elige con la corona o en la lista. Descansando, la corona solo mira otro ejercicio
 /// (`ExercisePeek`). El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
-/// que se apunta en el iPhone; al iPhone le dice en cuál está, para la pantalla de bloqueo. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
+/// que se apunta en el iPhone; las reps, sí, se pueden cambiar aquí (`WatchModel+Reps`). Al iPhone le dice en cuál está, para la pantalla de bloqueo. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
 /// rutinas: elegir una y «Empezar» mide en seguida y pide al iPhone que la empiece. Empezar o
 /// terminar en uno de los dos lo hace en el otro, y el descanso es el mismo (`SharedRest`).
 @MainActor
@@ -31,7 +31,7 @@ public final class WatchModel {
     /// La lista con todos los ejercicios del entreno.
     public private(set) var isExerciseListPresented = false
     public var tab: Tab = .workout
-    /// La alerta de «Terminar».
+    /// La pregunta de «Terminar».
     public private(set) var isFinishPromptPresented = false
     /// La rutina elegida en la lista, la de la pantalla de «Empezar».
     public private(set) var chosenRoutine: RoutineID?
@@ -44,6 +44,14 @@ public final class WatchModel {
     private var waiting = true
     /// Qué entreno se ve: si cambia, se vuelve al primer ejercicio.
     private var shownWorkout: WorkoutKey?
+    /// El entreno que se ve, como llegó del iPhone.
+    var workout: WatchSnapshot.Workout?
+    /// Las reps cambiadas aquí que el iPhone aún no ha devuelto.
+    var unconfirmedReps: [ExerciseID: UnconfirmedReps] = [:]
+    /// Las que se están cambiando en el dial, y de qué ejercicio.
+    var editedReps: (exercise: ExerciseID, draft: RepsDraft)?
+    /// Los récords que lleva, según lo último del iPhone.
+    private var records = 0
     private var startError: String?
     private var rest = SharedRest()
     /// Lo último del descanso del iPhone, si llega sin estar midiendo: cuenta si se empieza a medir
@@ -58,7 +66,7 @@ public final class WatchModel {
     /// El último ejercicio dicho al iPhone.
     private var publishedExercise: ExerciseOnWatch?
 
-    private let clock: any Clock
+    let clock: any Clock
     private let recorder: any WorkoutRecorder
     private let restAlert: any RestAlert
     /// Pide al iPhone que termine el entreno terminado aquí. `nil` sin iPhone (la demo).
@@ -69,11 +77,14 @@ public final class WatchModel {
     private let restPublisher: (any RestPublisher)?
     /// Dice al iPhone en qué ejercicio se está. `nil` sin iPhone (la demo).
     private let exercisePublisher: (any ExercisePublisher)?
+    /// Manda al iPhone las reps cambiadas aquí. `nil` sin iPhone (la demo).
+    let repsPublisher: (any RepsPublisher)?
 
     public init(
         clock: any Clock, recorder: any WorkoutRecorder, restAlert: any RestAlert,
         phone: (any PhoneWorkoutFinisher)? = nil, phoneStarter: (any PhoneWorkoutStarter)? = nil,
-        restPublisher: (any RestPublisher)? = nil, exercisePublisher: (any ExercisePublisher)? = nil
+        restPublisher: (any RestPublisher)? = nil, exercisePublisher: (any ExercisePublisher)? = nil,
+        repsPublisher: (any RepsPublisher)? = nil
     ) {
         self.clock = clock
         self.recorder = recorder
@@ -82,6 +93,7 @@ public final class WatchModel {
         self.phoneStarter = phoneStarter
         self.restPublisher = restPublisher
         self.exercisePublisher = exercisePublisher
+        self.repsPublisher = repsPublisher
         recorder.onMetrics = { [weak self] in self?.metrics = Metrics($0) }
     }
 
@@ -173,12 +185,14 @@ public final class WatchModel {
         let today = clock.today()
         guard let workout = snapshot.workout, workout.date == today else {
             if startedHere == today, phase == .recording { return }
-            let hadWorkout = shownWorkout != nil
+            let finished = finishedWorkout(completedRecords: snapshot.start?.date == today ? snapshot.start?.completedRecords : nil)
             shownWorkout = nil
+            forgetReps()
             workoutTint = nil
+            records = 0
             exercises = []
             exerciseIndex = 0
-            if hadWorkout { await finish() }
+            if let finished { await finish(finished) }
             return
         }
         // Con un entreno en curso (empezado aquí o allí), ya no se elige rutina.
@@ -194,10 +208,22 @@ public final class WatchModel {
             exerciseIndex = 0
             peek.end()
             closeExerciseList()
+            forgetReps()
         }
+        self.workout = workout
+        confirmReps()
         workoutTint = workout.routineID.flatMap { RoutineTint.of($0, in: workout.routineOrder) }
+        records = workout.records
+        showExercises()
+        exerciseIndex = clamped(exerciseIndex)
+        publishExercise()
+    }
+
+    /// Los ejercicios del entreno, con las reps cambiadas aquí.
+    func showExercises() {
+        guard let workout else { return }
         let count = workout.exercises.count
-        exercises = workout.exercises.enumerated().map { index, exercise in
+        exercises = workout.exercises.map(withRepsFromHere).enumerated().map { index, exercise in
             Exercise(
                 id: index,
                 exerciseID: exercise.id,
@@ -213,11 +239,10 @@ public final class WatchModel {
                 firstTime: exercise.isFirstTime ? WatchText.firstTime : nil,
                 spokenPosition: WatchText.spokenPosition(index, of: count),
                 spokenReps: WatchText.spokenReps(WatchText.plannedReps(exercise)),
-                spokenLastReps: exercise.lastAtTodayWeight.map { WatchText.spokenReps($0.reps) }
+                spokenLastReps: exercise.lastAtTodayWeight.map { WatchText.spokenReps($0.reps) },
+                editableSeries: canChangeReps(of: exercise) ? WatchText.plannedReps(exercise).enumerated().map(WatchText.spokenSeries) : []
             )
         }
-        exerciseIndex = clamped(exerciseIndex)
-        publishExercise()
     }
 
     /// Dice al iPhone en cuál se está, si ha cambiado. `repeating`: aunque no, por si se perdió o iOS cerró
@@ -387,7 +412,7 @@ public final class WatchModel {
         isFinishPromptPresented = true
     }
 
-    /// «Terminar» en la alerta: termina aquí y pide al iPhone que lo termine allí, sin preguntar
+    /// «Terminar» en la pregunta: termina aquí y pide al iPhone que lo termine allí, sin preguntar
     /// (decisión del usuario, 2026-10-31). El descanso acaba en los dos, aunque en el iPhone falte algo y
     /// el entreno siga abierto.
     public func confirmFinish() async {
@@ -405,6 +430,15 @@ public final class WatchModel {
     /// Lo confirmado en el reloj, o el entreno terminado en el iPhone (sin preguntar): deja de
     /// medir, lo guarda en Salud y enseña el resumen.
     public func finish() async {
+        await finish(finishedWorkout())
+    }
+
+    /// El entreno que se ve, para el resumen. `completedRecords`, los del iPhone al terminarlo allí.
+    private func finishedWorkout(completedRecords: Int? = nil) -> FinishedWorkout? {
+        shownWorkout.map { FinishedWorkout(routineName: $0.routineName, tint: workoutTint, records: completedRecords ?? records) }
+    }
+
+    private func finish(_ workout: FinishedWorkout?) async {
         isFinishPromptPresented = false
         guard phase == .recording else { return }
         phase = .ending
@@ -413,14 +447,15 @@ public final class WatchModel {
         rest = SharedRest()
         peek.end()
         closeExerciseList()
+        cancelReps()
         if let summary = try? await recorder.end() {
-            phase = .summary(Summary(summary))
+            phase = .summary(Summary(summary, of: workout))
         } else {
             phase = .idle
         }
     }
 
-    /// «Listo» en el resumen.
+    /// Tocar el resumen.
     public func dismissSummary() {
         guard case .summary = phase else { return }
         phase = .idle

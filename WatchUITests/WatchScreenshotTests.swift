@@ -62,20 +62,28 @@ final class WatchScreenshotTests: XCTestCase {
         let finish = app.buttons[AccessibilityID.watchFinish]
         XCTAssertTrue(finish.appears(timeout: 5))
         assertCentered(finish, in: app)
+        XCTAssertLessThanOrEqual(finish.frame.maxY, screen.maxY - 12, "«Terminar» no cabe: \(finish.frame), pantalla \(screen)")
         capture(app, "74-reloj-controles")
 
         // Pregunta antes de terminar (decisión del usuario, 2026-10-31).
-        // Los botones de una alerta no llevan identificador (SwiftUI no les pasa los modificadores):
-        // el de confirmar es el «Terminar» que no es el de la página.
         finish.tap()
         XCTAssertTrue(app.staticTexts["¿Terminar el entreno?"].appears(timeout: 5), "Tiene que preguntar antes de terminar")
-        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Terminar' AND identifier != %@", AccessibilityID.watchFinish)).firstMatch
-        XCTAssertTrue(confirm.appears(timeout: 5), "La alerta no tiene el botón «Terminar»")
+        let confirm = app.buttons[AccessibilityID.watchConfirmFinish], keep = app.buttons[AccessibilityID.watchKeepTraining]
+        assertCentered(confirm, in: app)
+        XCTAssertLessThanOrEqual(keep.frame.maxY, screen.maxY, "«Seguir» no cabe: \(keep.frame), pantalla \(screen)")
         capture(app, "75-reloj-terminar")
+        keep.tap()
+        XCTAssertTrue(finish.appears(timeout: 5), "«Seguir» tiene que volver a la página")
+        finish.tap()
+        XCTAssertTrue(confirm.appears(timeout: 5))
         confirm.tap()
-        XCTAssertTrue(app.staticTexts["Entreno terminado"].appears(timeout: 10))
+        // El resumen entero se toca para cerrarlo; sin desplazar, con los récords.
         let done = app.buttons[AccessibilityID.watchDone]
+        XCTAssertTrue(done.appears(timeout: 10))
         assertCentered(done, in: app)
+        for text in ["Entreno terminado", "412 kcal · 118 ppm", "3 récords"] {
+            XCTAssertTrue(done.label.contains(text), "Falta «\(text)» en el resumen: \(done.label)")
+        }
         capture(app, "76-reloj-resumen")
 
         // En la demo no hay iPhone que lo termine: el entreno sigue ahí y se puede volver a empezar.
@@ -165,6 +173,31 @@ final class WatchScreenshotTests: XCTestCase {
         exercises.swipeUp()
         XCTAssertTrue(app.staticTexts["Saltado"].firstMatch.becomesShown(in: exercises, timeout: 5))
         capture(app, "83-reloj-saltado")
+    }
+
+    /// Tocar una casilla abre el dial de su serie (#156); la corona cambia las reps, la flecha pasa de serie
+    /// y ✓ las guarda. El resto de la tarjeta sigue abriendo la lista (`testListaDeEjercicios`).
+    @MainActor
+    func testCambiarReps() {
+        let app = launchDemo()
+        let second = app.buttons[AccessibilityID.watchSeries(1, exercise: 0)]
+        XCTAssertTrue(second.appears(timeout: 20))
+        XCTAssertGreaterThan(second.frame.height, 36, "Casilla difícil de acertar: \(second.frame)")
+        let before = second.label
+        second.tap()
+        let save = app.buttons[AccessibilityID.watchSaveReps]
+        XCTAssertTrue(save.appears(timeout: 5), "No se abre el dial")
+        assertCentered(save, in: app)
+        XCTAssertLessThanOrEqual(save.frame.maxY, app.windows.firstMatch.frame.maxY, "✓ no cabe: \(save.frame)")
+        capture(app, "91-reloj-reps")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        capture(app, "92-reloj-reps-cambiadas")
+        app.buttons[AccessibilityID.watchNextSeries].tap()
+        capture(app, "93-reloj-reps-siguiente")
+        save.tap()
+        XCTAssertTrue(second.appears(timeout: 5), "No vuelve al entreno")
+        XCTAssertNotEqual(second.label, before, "La corona no ha cambiado las reps")
+        capture(app, "94-reloj-reps-guardadas")
     }
 
     /// Descansando, la corona (aquí, deslizar) mira otro ejercicio, y un toque en cualquier sitio

@@ -78,8 +78,7 @@ extension WatchModel {
         public let position: String
         /// El peso de hoy: "62,5 kg" o "Peso corporal".
         public let weight: String
-        /// Junto al peso: "11·11·10·8", las reps de la mejor sesión reciente del peso de hoy, o
-        /// "11·11·11·11", las objetivo, si no hay ninguna (`WatchText.planReps`).
+        /// Junto al peso: "11·11·10·8", las reps de hoy (`WatchText.planReps`).
         public let planReps: String
         /// Las mismas, una por casilla.
         public let seriesReps: [String]
@@ -97,6 +96,19 @@ extension WatchModel {
         public let spokenPosition: String
         public let spokenReps: String
         public let spokenLastReps: String?
+        /// Las series cuyas reps se pueden cambiar aquí, como las dice VoiceOver: todas, o ninguna si está
+        /// saltado o el iPhone tiene la app de antes.
+        public let editableSeries: [String]
+    }
+
+    /// El dial que cambia las reps de una serie.
+    public struct RepsDial: Hashable, Sendable {
+        public let exercise: String
+        /// "Serie 2 de 4 · antes 10".
+        public let series: String
+        public let reps: Int
+        public let hasPrevious: Bool
+        public let hasNext: Bool
     }
 
     public enum RestPhase: Hashable, Sendable {
@@ -132,22 +144,36 @@ extension WatchModel {
         }
     }
 
-    public struct Summary: Hashable, Sendable {
-        public let duration: String
-        public let activeEnergy: String
-        public let totalEnergy: String
-        public let averageHeartRate: String
+    /// El entreno que se termina, como se dice en el resumen.
+    struct FinishedWorkout: Hashable {
+        let routineName: String
+        let tint: RoutineTint?
+        let records: Int
+    }
 
-        public init(duration: String, activeEnergy: String, totalEnergy: String, averageHeartRate: String) {
+    public struct Summary: Hashable, Sendable {
+        /// "Día 1"; `nil` si se midió sin llegar a recibir el entreno del iPhone.
+        public let routine: String?
+        /// El color de la rutina; sin él, el del texto.
+        public let tint: RoutineTint?
+        public let duration: String
+        /// "412 kcal · 118 ppm".
+        public let measured: String
+        /// "3 récords"; sin ninguno, nada.
+        public let records: String?
+
+        public init(routine: String?, tint: RoutineTint?, duration: String, measured: String, records: String?) {
+            self.routine = routine
+            self.tint = tint
             self.duration = duration
-            self.activeEnergy = activeEnergy
-            self.totalEnergy = totalEnergy
-            self.averageHeartRate = averageHeartRate
+            self.measured = measured
+            self.records = records
         }
 
-        init(_ summary: WorkoutSummary) {
-            self.init(duration: WatchText.duration(summary.duration), activeEnergy: WatchText.energy(summary.activeEnergy),
-                      totalEnergy: WatchText.energy(summary.totalEnergy), averageHeartRate: WatchText.averageHeartRate(summary.averageHeartRate))
+        init(_ summary: WorkoutSummary, of workout: FinishedWorkout?) {
+            self.init(routine: workout.map { RoutineText.shortName($0.routineName) }, tint: workout?.tint,
+                      duration: WatchText.duration(summary.duration), measured: WatchText.measured(summary),
+                      records: workout.flatMap { HistoryText.records($0.records) })
         }
     }
 }

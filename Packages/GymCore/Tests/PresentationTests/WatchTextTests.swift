@@ -96,8 +96,15 @@ struct WatchTextTests {
     func heartRate() {
         #expect(WatchText.heartRate(127.6) == "128")
         #expect(WatchText.heartRate(nil) == "—")
-        #expect(WatchText.averageHeartRate(118.2) == "118 ppm")
-        #expect(WatchText.averageHeartRate(nil) == "—")
+    }
+
+    @Test("lo medido en el entreno terminado; sin pulso, solo las kcal")
+    func measured() {
+        func summary(heartRate: Double?) -> WorkoutSummary {
+            WorkoutSummary(duration: .seconds(3000), activeEnergy: 411.6, averageHeartRate: heartRate)
+        }
+        #expect(WatchText.measured(summary(heartRate: 118.2)) == "412 kcal · 118 ppm")
+        #expect(WatchText.measured(summary(heartRate: nil)) == "412 kcal")
     }
 
     @Test("las kcal redondeadas")

@@ -24,6 +24,8 @@ public final class TodayModel {
     }
     /// El ejercicio en el que se está en el reloj, lo último que ha dicho.
     var exerciseOnWatch: ExerciseOnWatch?
+    /// Cuándo se cambió lo último que ha llegado del reloj de cada ejercicio.
+    var repsChangedOnWatch: [ExerciseID: Moment] = [:]
     /// Si lo último elegido es del reloj (o aquí están todos cerrados).
     var isWatchFollowed = true
     var editing = LogEditing()

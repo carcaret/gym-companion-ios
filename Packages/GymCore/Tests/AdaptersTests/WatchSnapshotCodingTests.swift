@@ -10,7 +10,7 @@ struct WatchSnapshotCodingTests {
         routineName: "Full Body - Día 1",
         exercises: [
             WatchSnapshot.Exercise(
-                id: "press_banca", name: "Press Banca", weight: 62.5, series: 4, targetReps: 11, skipped: false,
+                id: "press_banca", name: "Press Banca", weight: 62.5, series: 4, targetReps: 11, todayReps: [12, nil, 11, 10], skipped: false,
                 best: WatchSnapshot.Reference(date: LocalDate(year: 2026, month: 10, day: 21)!, weight: 62.5, reps: [12, nil, 11, 10]),
                 last: WatchSnapshot.Reference(date: LocalDate(year: 2026, month: 10, day: 23)!, weight: 60, reps: [10, 10, 10, 10])
             ),
@@ -54,19 +54,19 @@ struct WatchSnapshotCodingTests {
     // hizo cada una.
     private var redesigned: WatchSnapshot {
         let day = LocalDate(year: 2026, month: 12, day: 27)!
-        let plan = WatchSnapshot.Workout(date: day, routineName: "Día 1", exercises: [], routineID: "DIA1", routineOrder: ["DIA1", "DIA2"])
+        let plan = WatchSnapshot.Workout(date: day, routineName: "Día 1", exercises: [], routineID: "DIA1", routineOrder: ["DIA1", "DIA2"], records: 3)
         return WatchSnapshot(workout: plan, start: WatchSnapshot.Start(
-            date: day, routines: [WatchSnapshot.Routine(id: "DIA1", plan: plan)], completedRoutineName: nil,
+            date: day, routines: [WatchSnapshot.Routine(id: "DIA1", plan: plan)], completedRoutineName: "Día 1", completedRecords: 2,
             rotation: WatchSnapshot.Rotation(due: "DIA1", lastWorkouts: ["DIA2": LocalDate(year: 2026, month: 12, day: 22)!])
         ))
     }
 
-    @Test("la rutina del entreno, la que toca y cuándo se hizo cada una llegan igual que salen")
+    @Test("la rutina del entreno, la que toca, cuándo se hizo cada una y los récords llegan igual que salen")
     func roundTripRotation() throws {
         #expect(try WatchSnapshotCoding.decode(WatchSnapshotCoding.encode(redesigned)) == redesigned)
     }
 
-    @Test("lo de un iPhone de antes, sin la rutina que toca ni la del entreno, se lee igual")
+    @Test("lo de un iPhone de antes, sin la rutina que toca, la del entreno ni los récords, se lee igual")
     func withoutRotation() throws {
         let plan = #"{"date":"2026-12-27","routineName":"Día 1","exercises":[]}"#
         let json = #"{"version":2,"workout":\#(plan),"start":{"date":"2026-12-27","routines":[{"id":"DIA1","plan":\#(plan)}]}}"#
@@ -75,6 +75,8 @@ struct WatchSnapshotCodingTests {
         #expect(snapshot.start?.rotation == nil)
         #expect(snapshot.workout?.routineID == nil)
         #expect(snapshot.workout?.routineOrder == [])
+        #expect(snapshot.workout?.records == 0)
+        #expect(snapshot.start?.completedRecords == nil)
     }
 
     /// Lo que lee un reloj con la app de antes del rediseño: sus campos, sin los nuevos.

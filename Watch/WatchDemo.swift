@@ -38,21 +38,21 @@ struct WatchDemo {
     }
 
     /// Detrás de los de `DemoData`, los que cuesta que quepan: nombre de dos líneas, 5 y 6 series,
-    /// con «Última» y saltado.
+    /// con «Última» y saltado. Y tres récords, para el resumen.
     private static func addingLongExercises(to snapshot: WatchSnapshot, today: LocalDate) -> WatchSnapshot {
         guard let workout = snapshot.workout else { return snapshot }
         func reference(_ days: Int, _ weight: Double, _ reps: [Int?]) -> WatchSnapshot.Reference {
             WatchSnapshot.Reference(date: today.adding(days: -days), weight: weight, reps: reps)
         }
         let long = [
-            WatchSnapshot.Exercise(name: "Press Inclinado en Máquina", weight: 42.5, series: 5, targetReps: 12, skipped: false,
+            WatchSnapshot.Exercise(name: "Press Inclinado en Máquina", weight: 42.5, series: 5, targetReps: 12, todayReps: [12, 12, 11, 10, 10], skipped: false,
                                    best: reference(14, 42.5, [12, 12, 11, 10, 10]), last: reference(7, 42.5, [12, 11, 11, 10, 9])),
-            WatchSnapshot.Exercise(name: "Elevaciones Laterales con Polea", weight: 7.5, series: 6, targetReps: 15, skipped: true,
+            WatchSnapshot.Exercise(name: "Elevaciones Laterales con Polea", weight: 7.5, series: 6, targetReps: 15, todayReps: [15, 15, 14, 13, 12, 12], skipped: true,
                                    best: reference(14, 7.5, [15, 15, 14, 13, 12, 12]), last: reference(7, 7.5, [15, 14, 14, 13, 12, 10])),
         ]
         return WatchSnapshot(workout: WatchSnapshot.Workout(
             date: workout.date, routineName: workout.routineName, exercises: workout.exercises + long,
-            routineID: workout.routineID, routineOrder: workout.routineOrder
+            routineID: workout.routineID, routineOrder: workout.routineOrder, records: 3
         ))
     }
 }
@@ -101,7 +101,7 @@ final class DemoWorkoutRecorder: WorkoutRecorder {
         let duration = elapsed()
         startedAt = nil
         stoppedAt = nil
-        return WorkoutSummary(duration: duration, activeEnergy: 412, totalEnergy: 520, averageHeartRate: 118)
+        return WorkoutSummary(duration: duration, activeEnergy: 412, averageHeartRate: 118)
     }
 }
 

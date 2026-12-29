@@ -15,24 +15,19 @@ public enum WatchText {
     public static let restIdle = "toca para descansar"
     public static let resting = "Descanso"
     public static let restOverdue = "A por la siguiente"
-    // Las unidades, en mayúsculas mientras se mide (como en Entreno de Apple); en el resumen son
-    // etiquetas («Kcal activas», «ppm»).
-    public static let heartRateUnit = "PPM"
-    public static let activeEnergyUnit = "KCAL ACTIVAS"
-    public static let totalEnergyUnit = "KCAL TOTALES"
+    // Las fichas de la página de «Terminar».
+    public static let activeEnergy = "kcal activas"
+    public static let totalEnergy = "totales"
     public static let finish = "Terminar"
-    /// La alerta que confirma «Terminar» (decisión del usuario, 2026-10-31).
+    /// La pregunta que confirma «Terminar» (decisión del usuario, 2026-10-31).
     public static let finishTitle = "¿Terminar el entreno?"
+    /// En esa pregunta, no terminar.
+    public static let keepTraining = "Seguir"
     public static let finished = "Entreno terminado"
-    public static let activity = "Fuerza tradicional"
-    public static let savedToHealth = "Guardado en Salud"
-    public static let done = "Listo"
-    public static let duration = "Tiempo"
+    /// Lo que dice VoiceOver que hace tocar el resumen.
+    public static let closeSummaryHint = "Cierra el resumen"
     /// Lo que dice VoiceOver delante del tiempo pequeño del descanso.
     public static let workoutTime = "Tiempo del entreno"
-    public static let activeEnergy = "Kcal activas"
-    public static let totalEnergy = "Kcal totales"
-    public static let averageHeartRate = "Pulso medio"
     /// Sin medida aún (el pulso).
     public static let noMeasure = "—"
     public static let bodyweight = "Peso corporal"
@@ -42,9 +37,7 @@ public enum WatchText {
         weight > 0 ? LogText.weight(weight) : bodyweight
     }
 
-    /// Lo que va junto al peso: las reps de la mejor sesión reciente si es del peso de hoy
-    /// ("11·11·10·8") y, si no hay ninguna con ese peso (peso subido o ejercicio nuevo), las
-    /// objetivo de cada serie, igual escritas ("11·11·11·11"; decisión del usuario, 2026-10-31).
+    /// Lo que va junto al peso: "11·11·10·8", las reps de hoy (`plannedReps`).
     public static func planReps(_ exercise: WatchSnapshot.Exercise) -> String {
         LogText.reps(plannedReps(exercise))
     }
@@ -54,9 +47,11 @@ public enum WatchText {
         plannedReps(exercise).map { LogText.reps([$0]) }
     }
 
-    /// Las que tocan en cada serie; `nil`, sin rellenar en la sesión de la que salen.
+    /// Las reps de hoy de cada serie (`nil`, sin rellenar), que arrancan con las que tocan. Con un iPhone con
+    /// la app de antes, que no las manda, las de la mejor sesión reciente si es del peso de hoy y, si no, las
+    /// objetivo (decisión del usuario, 2026-10-31).
     public static func plannedReps(_ exercise: WatchSnapshot.Exercise) -> [Int?] {
-        exercise.bestAtTodayWeight?.reps ?? Array(repeating: exercise.targetReps, count: exercise.series)
+        exercise.todayReps ?? exercise.bestAtTodayWeight?.reps ?? Array(repeating: exercise.targetReps, count: exercise.series)
     }
 
     /// "60 kg · 10·10·8": el ejercicio en una línea, en la lista y descansando.
@@ -130,6 +125,26 @@ public enum WatchText {
         return "\(list) \(unit)"
     }
 
+    // Cambiar las reps de una serie (#156).
+
+    /// "Serie 2 de 4 · antes 10", con las de la vez anterior si es del peso de hoy.
+    public static func series(_ index: Int, of count: Int, in exercise: WatchSnapshot.Exercise) -> String {
+        let position = "Serie \(index + 1) de \(count)"
+        guard let previous = exercise.previousAtTodayWeight?.reps, previous.indices.contains(index), let reps = previous[index] else { return position }
+        return "\(position) · antes \(reps)"
+    }
+
+    /// "Serie 2, 10 repeticiones": lo que dice VoiceOver de una casilla.
+    public static func spokenSeries(_ index: Int, reps: Int?) -> String {
+        "Serie \(index + 1), \(spokenReps([reps]))"
+    }
+
+    public static let changeRepsHint = "Cambia las repeticiones"
+    public static let reps = "Repeticiones"
+    public static let saveReps = "Guardar"
+    public static let previousSeries = "Serie anterior"
+    public static let nextSeries = "Serie siguiente"
+
     /// Lo que hace tocar la tarjeta del ejercicio, y una fila de la lista.
     public static let openExercisesHint = "Abre la lista de ejercicios"
     public static let pickExerciseHint = "Pasa a este ejercicio"
@@ -144,9 +159,11 @@ public enum WatchText {
         "\(Int(kilocalories.rounded()))"
     }
 
-    /// "128 ppm", o "—" sin medidas: el pulso medio del resumen.
-    public static func averageHeartRate(_ beatsPerMinute: Double?) -> String {
-        beatsPerMinute.map { "\(heartRate($0)) ppm" } ?? noMeasure
+    /// "412 kcal · 118 ppm": las activas y el pulso medio del entreno; sin ninguna medida del pulso, solo
+    /// las kcal.
+    public static func measured(_ summary: WorkoutSummary) -> String {
+        ["\(energy(summary.activeEnergy)) kcal", summary.averageHeartRate.map { "\(heartRate($0)) ppm" }]
+            .compactMap(\.self).joined(separator: " · ")
     }
 
     private static func twoDigits(_ value: Int) -> String {

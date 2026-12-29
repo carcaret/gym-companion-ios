@@ -3,9 +3,10 @@ import SwiftUI
 import ViewModels
 
 /// La tarjeta del ejercicio: el nombre y su posición, el peso de hoy, una casilla por serie con las
-/// reps que tocan y, debajo y en pequeño, las de la última si es otra sesión con ese peso. Saltado,
-/// atenuado salvo el «Saltado». Con la muñeca bajada, todo atenuado y sin la posición; «Última» se
-/// queda, porque es lo que toca hacer (decisión del usuario, 2026-10-31).
+/// reps de hoy, que se tocan para cambiarlas (`SeriesButtons`), y, debajo y en pequeño, las de la
+/// última si es otra sesión con ese peso. Saltado, atenuado salvo el «Saltado». Con la muñeca bajada,
+/// todo atenuado y sin la posición; «Última» se queda, porque es lo que toca hacer (decisión del
+/// usuario, 2026-10-31).
 ///
 /// Llena el alto que le den. Si no cabe (nombre de dos líneas con «Última», letra grande), se
 /// aprieta; nunca se corta ni pierde nada. VoiceOver la lee en una frase: es la etiqueta de un botón,
@@ -111,6 +112,7 @@ struct ExerciseCard: View {
                                 in: .rect(cornerRadius: CGFloat(look.cardRadius) - Self.horizontalPadding, style: .continuous))
             }
         }
+        .anchorPreference(key: SeriesRowKey.self, value: .bounds) { $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(exercise.spokenReps)
     }

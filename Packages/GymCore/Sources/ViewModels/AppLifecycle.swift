@@ -68,6 +68,14 @@ public struct AppLifecycle {
         await activity?.refresh()
     }
 
+    /// Las reps cambiadas en el reloj. También puede despertar la app.
+    public func repsChangedOnWatch(_ change: RepsChange) async {
+        await app.start()
+        guard app.data != nil else { return }
+        await today.changeRepsFromWatch(change)
+        await activity?.refresh()
+    }
+
     /// Al volver la red.
     public func reconnected() async {
         await sync.synchronize()

@@ -64,11 +64,9 @@ public final class HealthKitWorkoutRecorder: NSObject, WorkoutRecorder {
                 if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: workout?.duration) }
             }
         }
-        let measured = Self.metrics(of: builder)
         return WorkoutSummary(
             duration: .seconds(duration ?? builder.elapsedTime(at: date)),
-            activeEnergy: measured.activeEnergy,
-            totalEnergy: measured.totalEnergy,
+            activeEnergy: Self.energy(builder, .activeEnergyBurned),
             averageHeartRate: builder.statistics(for: HKQuantityType(.heartRate))?.averageQuantity()?.doubleValue(for: Self.beatsPerMinute)
         )
     }

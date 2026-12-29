@@ -4,8 +4,8 @@ import ViewModels
 
 /// La página del entreno. Durante la serie: arriba, el pulso, en la fila de la hora que pone watchOS;
 /// el tiempo, que se toca (o el doble toque) para descansar; debajo, el ejercicio, que se toca para
-/// ver todos. Descansando, la pantalla entera es el descanso, con el pulso en su esquina, y un toque en
-/// cualquier sitio lo termina.
+/// ver todos, y sus casillas, para cambiar las reps. Descansando, la pantalla entera es el descanso, con
+/// el pulso en su esquina, y un toque en cualquier sitio lo termina.
 /// Con la muñeca bajada, lo mismo atenuado.
 ///
 /// Los ejercicios son las páginas de un `ScrollView`, que la corona (o el dedo) pasa sola. Es el mismo
@@ -39,13 +39,17 @@ struct WorkoutPage: View {
         .sheet(isPresented: Binding(presentedWhile: { model.isExerciseListPresented }, onDismiss: { model.closeExerciseList() })) {
             ExerciseListView(model: model)
         }
+        .sheet(isPresented: Binding(presentedWhile: { model.repsDial != nil }, onDismiss: { model.cancelReps() })) {
+            if let dial = model.repsDial { RepsDialView(model: model, dial: dial) }
+        }
     }
 
     private func page(_ time: WatchModel.Time, clockRowHeight: CGFloat) -> some View {
         let isResting = time.restPhase != .idle
         return VStack(alignment: .leading, spacing: 0) {
-            heartRate
-                .frame(height: clockRowHeight)
+            HeartRateLabel(heartRate: model.metrics.heartRate)
+                .accessibilityIdentifier(AccessibilityID.watchHeartRate)
+                .inClockRow(height: clockRowHeight)
                 .padding(.bottom, -Self.clockRowOverlap)
             Button {
                 model.tapRest()
@@ -82,6 +86,9 @@ struct WorkoutPage: View {
                             .padding(.bottom, Self.pageDotsHeight)
                     }
                     .buttonStyle(.wholeArea)
+                    .overlayPreferenceValue(SeriesRowKey.self) { row in
+                        if !isResting, let row { SeriesButtons(model: model, exercise: exercise, row: row) }
+                    }
                     .centeredInRow()
                     .accessibilityHint(isResting ? time.restHint : WatchText.openExercisesHint)
                     .containerRelativeFrame(.vertical)
@@ -131,19 +138,6 @@ struct WorkoutPage: View {
             top().frame(maxHeight: .infinity)
             bottom().frame(maxHeight: .infinity)
         }
-    }
-
-    private var heartRate: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "heart.fill")
-            Text(model.metrics.heartRate)
-        }
-        .font(.footnote.monospacedDigit())
-        .foregroundStyle(Color(look.error))
-        // Tan lejos del borde como la hora del suyo: pegado, la esquina redonda lo cortaba.
-        .padding(.leading, 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityID.watchHeartRate)
     }
 
     /// El ejercicio a la vista es el del modelo: si un entreno nuevo vuelve al primero, o se deja de

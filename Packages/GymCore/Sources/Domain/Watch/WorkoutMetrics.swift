@@ -18,15 +18,14 @@ public struct WorkoutMetrics: Hashable, Sendable {
 /// El entreno terminado, tal como se guarda en Salud.
 public struct WorkoutSummary: Hashable, Sendable {
     public var duration: Duration
+    /// Kcal activas.
     public var activeEnergy: Double
-    public var totalEnergy: Double
     /// Pulsaciones por minuto de media; `nil` si no hubo ninguna medida.
     public var averageHeartRate: Double?
 
-    public init(duration: Duration, activeEnergy: Double, totalEnergy: Double, averageHeartRate: Double?) {
+    public init(duration: Duration, activeEnergy: Double, averageHeartRate: Double?) {
         self.duration = duration
         self.activeEnergy = activeEnergy
-        self.totalEnergy = totalEnergy
         self.averageHeartRate = averageHeartRate
     }
 }
