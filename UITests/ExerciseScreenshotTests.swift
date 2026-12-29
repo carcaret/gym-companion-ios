@@ -17,6 +17,8 @@ final class ExerciseScreenshotTests: XCTestCase {
         weight.tap()
         let chart = app.descendants(matching: .any)[AccessibilityID.exerciseChart].firstMatch
         XCTAssertTrue(chart.appears(timeout: 20))
+        // Al entrar, la última: su fecha queda en el borde.
+        capture(app, "44-ficha-larga-peso")
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         capture(app, "44-ficha-larga")
         app.buttons[AccessibilityID.exerciseMeasure("e1RM")].tap()
