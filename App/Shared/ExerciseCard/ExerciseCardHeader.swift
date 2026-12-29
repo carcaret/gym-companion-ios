@@ -40,11 +40,12 @@ struct ExerciseCardHeader: View {
 
 /// La fila encogida, mientras se ordena el entreno.
 struct CompactExerciseCard: View {
+    @Environment(\.look) private var look
     let card: ExerciseCard
 
     var body: some View {
         ExerciseCardHeader(card: card, isCompact: true)
-            .card(padding: 8, background: card.isSkipped ? Theme.skipTint : Theme.surface)
+            .card(padding: 8, background: card.isSkipped ? Color(look.skippedBackground) : Color(look.surface))
             // Los mismos márgenes a los lados que en la lista (`cardRow`).
             .padding(.horizontal, 16)
     }

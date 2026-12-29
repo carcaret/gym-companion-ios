@@ -81,6 +81,7 @@ struct ExercisePickerSheet: View {
 /// Crear un ejercicio nuevo sin nada buscado, empujado en el selector: el nombre y el grupo, como el
 /// editor del catálogo. Se vuelve con la flecha; la ✓ lo crea y lo pone en el entreno.
 struct CreateExerciseForm: View {
+    @Environment(\.look) private var look
     @Bindable var model: ExercisePickerModel
     @FocusState private var nameFocused: Bool
 
@@ -96,7 +97,7 @@ struct CreateExerciseForm: View {
                 Text(TodayText.createNameLabel)
             } footer: {
                 // Ya existe: lo dice aquí, debajo del nombre.
-                if let message = model.createMessage { Text(message).foregroundStyle(Theme.gold) }
+                if let message = model.createMessage { Text(message).foregroundStyle(Color(look.warning)) }
             }
             Section(CatalogText.groupLabel) {
                 MuscleGroupPicker(selection: $model.createGroup)

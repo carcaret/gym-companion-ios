@@ -139,7 +139,7 @@ struct WorkoutPage: View {
             Text(model.metrics.heartRate)
         }
         .font(.footnote.monospacedDigit())
-        .foregroundStyle(Theme.redSoft)
+        .foregroundStyle(Color(look.error))
         // Tan lejos del borde como la hora del suyo: pegado, la esquina redonda lo cortaba.
         .padding(.leading, 12)
         .accessibilityElement(children: .combine)

@@ -365,16 +365,16 @@ struct WorkoutReorderTests {
     @Test("el handle (≡) es visible en cada tarjeta de ejercicio durante entreno activo")
     func handles() async {
         let today = await TodayHarness.started()
-        #expect(today.model.canReorder)
+        #expect(today.model.hasActiveWorkout)
         #expect(!today.model.activeCards.isEmpty)
     }
 
     @Test("el handle NO aparece cuando no hay entreno activo (vista previa de hoy)")
     func noHandlesInPreview() async {
         let today = await TodayHarness.make()
-        #expect(!today.model.canReorder)
+        #expect(!today.model.hasActiveWorkout)
         today.model.select("DIA1")
-        #expect(!today.model.canReorder)
+        #expect(!today.model.hasActiveWorkout)
     }
 
     @Test("reorderExercises actualiza DB.routines en localStorage")
@@ -533,7 +533,7 @@ struct WorkoutReorderTests {
         let first = try #require(today.model.picker.content?.exercises.first)
         await today.model.picker.choose(first.id)
         #expect(today.model.activeCards.count == before + 1)
-        #expect(today.model.canReorder)
+        #expect(today.model.hasActiveWorkout)
     }
 
     // Arrastrar no abre ni cierra tarjetas.

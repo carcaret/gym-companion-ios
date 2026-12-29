@@ -54,7 +54,6 @@ public enum TodayText {
     }
 
     // Tarjetas
-    public static func seriesLabel(_ index: Int) -> String { "S\(index + 1)" }
     /// Debajo de cada serie, sus reps en la sesión anterior: "antes 9", o "nueva" si no la tenía.
     public static func previousReps(at index: Int, in previous: ExerciseLog?) -> String {
         guard let reps = previous?.seriesReps, reps.indices.contains(index) else { return "nueva" }

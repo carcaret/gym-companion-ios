@@ -9,13 +9,6 @@ public struct ExerciseSession: Hashable, Sendable {
     }
 }
 
-/// Una semana (de lunes a domingo) y la mejor sesión de un ejercicio en ella, si la hubo.
-public struct WeekBucket: Hashable, Sendable {
-    public let weekStart: LocalDate
-    public let weekEnd: LocalDate
-    public let session: ExerciseSession?
-}
-
 extension Array where Element == Session {
     /// Pone `session` en lugar de la que hay ese día; si no hay ninguna, no hace nada.
     public mutating func replace(_ session: Session) {
@@ -102,27 +95,6 @@ extension Collection where Element == Session {
     /// que se compara cada serie. `nil` si no la hay.
     public func previousSession(of exercise: ExerciseID, before day: LocalDate) -> ExerciseSession? {
         filter { $0.date < day }.lastSessions(for: exercise, limit: 1).first
-    }
-
-    /// Las últimas `weeks` semanas hasta la de `anchor`, de la más antigua a la actual, cada una
-    /// con su sesión terminada de mayor volumen del ejercicio (a igualdad, la más reciente).
-    public func weeklyBuckets(
-        for exercise: ExerciseID, anchor: LocalDate, weeks: Int = 4, excluding excluded: LocalDate? = nil
-    ) -> [WeekBucket] {
-        let anchorWeek = anchor.weekStart
-        return (0..<weeks).reversed().map { weeksAgo in
-            let weekStart = anchorWeek.adding(days: -7 * weeksAgo)
-            let weekEnd = weekStart.adding(days: 6)
-            var best: ExerciseSession?
-            for session in self where session.completed && session.date != excluded && (weekStart...weekEnd).contains(session.date) {
-                guard let log = session.log(of: exercise) else { continue }
-                if let current = best, log.volume < current.log.volume || (log.volume == current.log.volume && session.date <= current.date) {
-                    continue
-                }
-                best = ExerciseSession(date: session.date, log: log)
-            }
-            return WeekBucket(weekStart: weekStart, weekEnd: weekEnd, session: best)
-        }
     }
 
     /// La mejor sesión terminada (no saltada) del ejercicio en la misma ventana que pinta la gráfica

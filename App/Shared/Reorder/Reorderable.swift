@@ -1,3 +1,4 @@
+import Presentation
 import SwiftUI
 import ViewModels
 
@@ -61,6 +62,7 @@ private struct ReorderableRow<ID: Hashable & Sendable>: ViewModifier {
 }
 
 private struct ReorderLayer<ID: Hashable & Sendable, Row: View>: View {
+    @Environment(\.look) private var look
     let reorder: ReorderModel<ID>
     let rowHeight: CGFloat
     @ViewBuilder let row: (ID) -> Row
@@ -71,7 +73,7 @@ private struct ReorderLayer<ID: Hashable & Sendable, Row: View>: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Theme.background
+                Color(look.background)
                 if let drag = reorder.drag {
                     let top = proxy.frame(in: .global).minY
                     ForEach(drag.items, id: \.self) { item in

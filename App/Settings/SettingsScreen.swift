@@ -5,6 +5,7 @@ import ViewModels
 /// Los ajustes de sincronización, un formulario de iOS en la hoja que abre el indicador: GitHub y
 /// versión de la app. Solo pinta `SettingsModel`.
 struct SettingsScreen: View {
+    @Environment(\.look) private var look
     @Bindable var model: SettingsModel
     /// La tecla de retorno pasa al campo siguiente, como en un formulario de iOS; en el último
     /// cierra el teclado.
@@ -34,7 +35,7 @@ struct SettingsScreen: View {
                     NoticeLabel(notice: result)
                 }
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Color(look.surface))
             // Lo de Salud que se sube junto al db.json (#104): cómo fue la última vez.
             if let health = model.health {
                 Section {
@@ -44,7 +45,7 @@ struct SettingsScreen: View {
                 } footer: {
                     Text(HealthText.explanation)
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color(look.surface))
             }
             Section {
                 field(SettingsText.branch, .branch) {
@@ -79,7 +80,7 @@ struct SettingsScreen: View {
                     .padding(.top, 8)
                     .accessibilityIdentifier(AccessibilityID.settingsVersion)
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Color(look.surface))
         }
         .navigationTitle(SettingsText.title)
         .navigationBarTitleDisplayMode(.inline)

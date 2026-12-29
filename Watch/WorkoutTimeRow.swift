@@ -44,7 +44,7 @@ struct WorkoutTimeRow: View {
         }
         // Ya es lo más grande de la pantalla: creciendo más, no dejaba sitio al ejercicio.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .opacity(isDimmed ? Theme.wristDownOpacity : 1)
+        .opacity(isDimmed ? WatchOpacity.wristDown : 1)
     }
 
     /// Con el cronómetro delante, para no confundirlo con el descanso ni con la hora.

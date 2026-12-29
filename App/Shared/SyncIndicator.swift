@@ -51,9 +51,9 @@ struct SyncIndicator: View {
     private var color: Color {
         guard !isOnDayColor else { return Color(look.ink) }
         return switch sync.status.state {
-        case .ok: Theme.green
-        case .pending: Theme.gold
-        case .unverified, .disabled: Theme.textSecondary
+        case .ok: Color(look.success)
+        case .pending: Color(look.warning)
+        case .unverified, .disabled: Color(look.secondaryText)
         }
     }
 }

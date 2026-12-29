@@ -88,19 +88,19 @@ struct ActiveWorkoutView: View {
                     // con ese rol la lista quita la fila antes de que se confirme.
                     .swipeActions(edge: .trailing) {
                         Button(card.removeLabel, systemImage: "trash") { Task { await model.requestRemoval(at: index) } }
-                            .tint(Theme.actionRed)
+                            .tint(Color(Palette.actionRed))
                     }
                     // A la derecha, solo las opciones: deslizar del todo no ejecuta ninguna. Sin otro
                     // ejercicio en el catálogo, cambiar no se ofrece.
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         if model.picker.canSwap {
                             Button(TodayText.swapLabel, systemImage: "arrow.left.arrow.right") { model.picker.openToSwap(at: index) }
-                                .tint(Theme.actionBlue)
+                                .tint(Color(Palette.actionBlue))
                         }
                         Button(card.skipLabel, systemImage: card.isSkipped ? "arrow.uturn.backward" : "forward.end") {
                             Task { await model.toggleSkip(at: index) }
                         }
-                        .tint(Theme.actionGray)
+                        .tint(Color(Palette.actionGray))
                     }
                     // Colgado de su tarjeta: en iOS 26 el diálogo sale como globo que apunta a su vista.
                     // `presenting` le pasa el aviso a la acción: SwiftUI lo cierra antes de ejecutarla.

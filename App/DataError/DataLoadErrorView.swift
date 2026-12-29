@@ -6,6 +6,7 @@ import ViewModels
 /// con GitHub configurado, sustituirlos por los de GitHub, que se confirma antes (el fichero
 /// estropeado se pierde).
 struct DataLoadErrorView: View {
+    @Environment(\.look) private var look
     let model: AppModel
     let sync: SyncModel
     @State private var isWorking = false
@@ -37,7 +38,7 @@ struct DataLoadErrorView: View {
         }
         .disabled(isWorking)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+        .background(Color(look.background))
     }
 
     private func run(_ work: @escaping () async -> Void) {

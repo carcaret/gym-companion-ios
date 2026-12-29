@@ -58,7 +58,7 @@ struct ComponentsGallery: View {
                     .buttonStyle(.dayPill(.primary, day))
             })
         } else {
-            DayHeader("Sin día", subtitle: look.name, day: nil, size: .small, showsBack: true, top: { chips }, trailing: {
+            DayHeader("Sin día", subtitle: look.name, day: nil, size: .small, top: { chips }, trailing: {
                 Button {} label: { Text(verbatim: "Terminar") }
                     .buttonStyle(.dayPill(.small(isProminent: true), nil))
             })

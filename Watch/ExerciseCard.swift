@@ -27,7 +27,7 @@ struct ExerciseCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(look.surface), in: .rect(cornerRadius: CGFloat(look.cardRadius), style: .continuous))
-        .opacity(isDimmed ? Theme.wristDownOpacity : 1)
+        .opacity(isDimmed ? WatchOpacity.wristDown : 1)
     }
 
     /// Lo que cambia al apretarse.
@@ -52,7 +52,7 @@ struct ExerciseCard: View {
                     .opacity(detailOpacity)
                 // Sin apagar: es lo que explica por qué lo demás sí lo está.
                 if let status = exercise.status {
-                    note(status).foregroundStyle(Theme.redSoft)
+                    note(status).foregroundStyle(Color(look.error))
                 } else if let firstTime = exercise.firstTime {
                     note(firstTime).foregroundStyle(Color(look.secondaryText))
                 }
@@ -71,7 +71,7 @@ struct ExerciseCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var detailOpacity: Double { exercise.isSkipped ? Theme.skippedOpacity : 1 }
+    private var detailOpacity: Double { exercise.isSkipped ? WatchOpacity.skipped : 1 }
 
     private var title: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {

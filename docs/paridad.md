@@ -163,20 +163,20 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `data.test.js` › ensureHistorySorted › array de un elemento no cambia | `HistoryTests.swift` |  |
 | `data.test.js` › ensureHistorySorted › db null no lanza error | — | No hay `db` nulo; con la lista vacía, «array vacío no lanza error». |
 | `data.test.js` › ensureHistorySorted › db sin history no lanza error | — | Ídem. |
-| `data.test.js` › getWeeklyBucketsForExercise › devuelve 4 buckets por defecto, ordenados de más antiguo a actual | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › respeta el parámetro weeks | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › asigna sesión a su bucket semanal correcto | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › sesiones fuera de la ventana se ignoran | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › semanas sin sesión quedan null (hueco visual) | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › entries no completadas se ignoran | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › excludeDate omite esa fecha aunque caiga en ventana | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › varias sesiones en la misma semana: gana la de mayor volumen | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › empate de volumen en la misma semana: gana la más reciente | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › ejercicio sin historial: todos null | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › db null devuelve buckets vacíos bien formados | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › no muta db.history | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › ancla en lunes funciona igual (W0 empieza ese día) | `HistoryTests.swift` |  |
-| `data.test.js` › getWeeklyBucketsForExercise › sesión el domingo cuenta en su semana (no se desliza a la siguiente) | `HistoryTests.swift` |  |
+| `data.test.js` › getWeeklyBucketsForExercise › devuelve 4 buckets por defecto, ordenados de más antiguo a actual | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › respeta el parámetro weeks | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › asigna sesión a su bucket semanal correcto | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › sesiones fuera de la ventana se ignoran | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › semanas sin sesión quedan null (hueco visual) | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › entries no completadas se ignoran | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › excludeDate omite esa fecha aunque caiga en ventana | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › varias sesiones en la misma semana: gana la de mayor volumen | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › empate de volumen en la misma semana: gana la más reciente | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › ejercicio sin historial: todos null | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › db null devuelve buckets vacíos bien formados | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › no muta db.history | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › ancla en lunes funciona igual (W0 empieza ese día) | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
+| `data.test.js` › getWeeklyBucketsForExercise › sesión el domingo cuenta en su semana (no se desliza a la siguiente) | — | La app no agrupa por semanas: la tira enseña las últimas sesiones (`HistoryStrip`). La función se quitó sin uso, con la aprobación del usuario (2026-12-29). |
 | `data.test.js` › getRecentSessionsForExercise › happy path: devuelve sesiones recientes dentro de la ventana, ordenadas cronológicamente | `HistoryTests.swift` |  |
 | `data.test.js` › getRecentSessionsForExercise › sesiones fuera de la ventana de 6 semanas se excluyen | `HistoryTests.swift` |  |
 | `data.test.js` › getRecentSessionsForExercise › sesiones posteriores al anchor se excluyen | `HistoryTests.swift` |  |
@@ -858,4 +858,4 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 661 portados, 168 no aplican, 0 sin portar, de 829.
+**Total:** 647 portados, 182 no aplican, 0 sin portar, de 829.

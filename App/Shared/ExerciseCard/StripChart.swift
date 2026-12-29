@@ -117,13 +117,13 @@ struct StripChart: View {
             if let session = bar.session, let label = session.weightLabel, let x = proxy.position(forX: Self.key(index)) {
                 Text(label)
                     .scaledFont(11)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Color(look.secondaryText))
                     .fixedSize()
                     .accessibilityHidden(true)  // ya lo dice cada barra
                     .position(x: plot.minX + x, y: plot.minY - Self.weightCenter)
                 if session.startsNewWeight {
                     Rectangle()
-                        .fill(Theme.borderStrong)
+                        .fill(Color(look.strongLine))
                         .frame(width: 1, height: plot.height + Self.weightRowHeight)
                         .position(x: plot.minX + x - plot.width / CGFloat(bars.count) / 2, y: plot.minY + (plot.height - Self.weightRowHeight) / 2)
                 }
@@ -146,9 +146,9 @@ struct StripChart: View {
     private func bubble(_ bar: StripBar) -> some View {
         if let bubble = bar.bubble {
             VStack(alignment: .center, spacing: 2) {
-                Text(bubble.main).scaledFont(12, .semibold).foregroundStyle(Theme.text)
+                Text(bubble.main).scaledFont(12, .semibold).foregroundStyle(Color(look.text))
                 if let secondary = bubble.secondary {
-                    Text(secondary).scaledFont(11).foregroundStyle(Theme.textSecondary)
+                    Text(secondary).scaledFont(11).foregroundStyle(Color(look.secondaryText))
                 }
             }
             .chartBubble()
@@ -165,8 +165,8 @@ struct StripChart: View {
     /// Un solo color para las sesiones, el del día: lo que se compara es la altura.
     private func color(_ bar: StripBar) -> Color {
         switch bar.kind {
-        case .empty: Theme.border.opacity(0.4)
-        case .skipped: Theme.red.opacity(0.45)
+        case .empty: Color(look.line).opacity(0.4)
+        case .skipped: Color(look.error).opacity(0.45)
         case .session: Color(look.color(day))
         }
     }

@@ -36,10 +36,7 @@ struct SessionDetail: View {
         }
         .safeAreaInset(edge: .bottom) {
             if model.isIncomplete {
-                BottomActions(primary: {
-                    Button { Task { await model.completeWorkout() } } label: { Text(HistoryText.completeWorkout).frame(maxWidth: .infinity) }
-                        .buttonStyle(.glassPill())
-                })
+                BottomAction(title: HistoryText.completeWorkout) { Task { await model.completeWorkout() } }
             }
         }
         // Deslizarla hacia abajo es cancelar: sin cambios, se cierra; con cambios, no se deja.

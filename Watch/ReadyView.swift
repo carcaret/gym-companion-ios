@@ -23,7 +23,7 @@ struct ReadyView: View {
                 if let error = ready.error {
                     Text(error)
                         .font(.footnote)
-                        .foregroundStyle(Theme.redSoft)
+                        .foregroundStyle(Color(look.error))
                 }
                 Button(action: start) {
                     Label(WatchText.start, systemImage: "play.fill")

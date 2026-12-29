@@ -833,7 +833,7 @@ struct CompletedViewTests {
     func notEditable() async {
         let today = await completed()
         #expect(today.model.activeCards.isEmpty)
-        #expect(!today.model.canReorder)
+        #expect(!today.model.hasActiveWorkout)
     }
 
     @Test("el subtitle muestra peso, series y reps formateados")

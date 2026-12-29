@@ -4,6 +4,7 @@ import ViewModels
 
 /// El entreno terminado y guardado en Salud: tiempo, kcal y pulso medio.
 struct SummaryView: View {
+    @Environment(\.look) private var look
     let summary: WatchModel.Summary
     let done: () -> Void
 
@@ -15,21 +16,21 @@ struct SummaryView: View {
                         .font(.headline)
                     Text(WatchText.activity)
                         .font(.footnote)
-                        .foregroundStyle(Theme.accentLight)
+                        .foregroundStyle(Color(look.accent))
                 }
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
                     GridRow {
-                        value(WatchText.duration, summary.duration, color: Theme.gold)
-                        value(WatchText.activeEnergy, summary.activeEnergy, color: Theme.text)
+                        value(WatchText.duration, summary.duration, color: Color(look.warning))
+                        value(WatchText.activeEnergy, summary.activeEnergy, color: Color(look.text))
                     }
                     GridRow {
-                        value(WatchText.averageHeartRate, summary.averageHeartRate, color: Theme.redSoft)
-                        value(WatchText.totalEnergy, summary.totalEnergy, color: Theme.text)
+                        value(WatchText.averageHeartRate, summary.averageHeartRate, color: Color(look.error))
+                        value(WatchText.totalEnergy, summary.totalEnergy, color: Color(look.text))
                     }
                 }
                 Label(WatchText.savedToHealth, systemImage: "checkmark")
                     .font(.footnote)
-                    .foregroundStyle(Theme.greenSoft)
+                    .foregroundStyle(Color(look.success))
                 Button(WatchText.done, action: done)
                     .accessibilityIdentifier(AccessibilityID.watchDone)
                     .centeredInRow()
@@ -42,7 +43,7 @@ struct SummaryView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
                 .font(.caption2)
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Color(look.secondaryText))
             Text(value)
                 .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(color)

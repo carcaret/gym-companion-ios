@@ -9,6 +9,7 @@ import ViewModels
 /// toque en otra barra lo cambia directamente (`TapSelection`; decisiones del usuario, 2026-10-27 y
 /// 2026-10-28). Arrastrando de lado se recorren (`onChartTouch`).
 struct HistoryStripView: View {
+    @Environment(\.look) private var look
     let strip: HistoryStripContent
     let day: RoutineTint?
     @State private var selection = TapSelection<Int>()
@@ -25,7 +26,7 @@ struct HistoryStripView: View {
                 if let status = strip.status {
                     Text(status.text)
                         .scaledFont(11, .medium)
-                        .foregroundStyle(status == .met ? Theme.greenSoft : Theme.below)
+                        .foregroundStyle(status == .met ? Color(look.success) : Color(look.belowTarget))
                 }
             }
             StripChart(bars: strip.bars, day: day, height: Self.height, selection: .bubble, selected: selection.selected) { touch in

@@ -2,8 +2,7 @@
 /// Cambiar de estilo es cambiar `Look.current`. Las pantallas piden papeles («fondo de la cabecera»,
 /// «botón principal») según el día, nunca un color ni un radio, y no preguntan qué aspecto hay.
 ///
-/// En las apps llega por el entorno (`\.look`), y `Theme`, el de las pantallas aún sin rediseñar, pide
-/// aquí todos sus colores y sus radios (#133).
+/// En las apps llega por el entorno (`\.look`).
 public struct Look: Hashable, Sendable {
     /// El que se usa (decisión del usuario, 2026-12-27). Al cambiarlo, el color de acento de los Assets
     /// (`AccentColor`) pasa a su `accent`: lo vigila `LookTests`.
@@ -54,6 +53,10 @@ public struct Look: Hashable, Sendable {
     /// Un error, o lo que borra.
     public let error = Palette.error
     public let line = Tone(Palette.white, opacity: 0.09)
+    /// La que separa sesiones de distinto peso en la tira.
+    public let strongLine = Tone(Palette.white, opacity: 0.16)
+    /// El fondo de la tarjeta de un ejercicio saltado.
+    public var skippedBackground: Tone { Tone(error, opacity: 0.06) }
     /// El texto sobre el color del día.
     public let ink = RGB(hex: 0x0A0D14)
     public var secondaryInk: Tone { Tone(ink, opacity: 0.77) }
