@@ -29,7 +29,7 @@ struct RecentCard: View {
                 Text(recent.load).scaledNumber(14, .regular).foregroundStyle(Color(look.secondaryText))
             }
             SeriesGrid(count: recent.series.count) { box(recent.series[$0]) }
-            StripChart(bars: recent.bars, day: day, height: Self.chartHeight, selection: .date, selected: recent.selectedBar, touch: touch)
+            StripChart(bars: recent.bars, day: day, height: Self.chartHeight, selected: recent.selectedBar, touch: touch)
         }
         .card()
     }

@@ -2,8 +2,8 @@ import Domain
 import Presentation
 
 /// Una tarjeta de ejercicio ya calculada, la misma en Hoy (vista previa y entreno) y en el detalle
-/// del Historial (`buildExerciseCardBodyHtml` de la PWA): título y resumen, la nota, el peso, una casilla
-/// por serie y la tira de últimas sesiones.
+/// del Historial (`buildExerciseCardBodyHtml` de la PWA): título y resumen, la nota, el peso y una
+/// casilla por serie. Las barras de las últimas sesiones, solo en su ficha (decisión del usuario, 2026-12-29).
 public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public enum SeriesState: Hashable, Sendable {
         /// Llegó al objetivo.
@@ -34,7 +34,6 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public var series: Int { cells.count }
     public let targetReps: Int
     public let cells: [SeriesCell]
-    public let strip: HistoryStripContent?
     public let isSkipped: Bool
     public let isOneOff: Bool
     public let skipLabel: String
@@ -49,7 +48,8 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public let group: MuscleGroup?
     /// El color del día de su sesión; sin sesión (la vista previa), ninguno.
     public let day: RoutineTint?
-    /// Su ficha, con el color de la rutina de su sesión («Ver ficha»).
+    /// Su ficha, con el color de la rutina de su sesión («Ver ficha»). De una sesión terminada, en ese día;
+    /// entrenando, en la sesión que hay que superar.
     public let route: AppRoute
     /// La nota fija del ejercicio (`Exercise.note`).
     public let note: String?
@@ -66,7 +66,7 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
     public var weightText: String { LogText.kilograms(weight) }
     public var hasWeightError: Bool { errors.contains(.negativeWeight) }
 
-    /// `anchor`: el día de la sesión (la tira la pone la última, y ni el récord ni «antes 9» la cuentan).
+    /// `anchor`: el día de la sesión (ni el récord ni «antes 9» la cuentan).
     init(log: ExerciseLog, data: TrainingData, isOpen: Bool, isEditable: Bool, anchor: LocalDate,
          focusedSeries: Int?, errors: [LogValidationError], showsRecords: Bool, isDirty: Bool = false) {
         exerciseID = log.exerciseID
@@ -87,14 +87,14 @@ public struct ExerciseCard: Hashable, Sendable, Identifiable {
         }
         canRemoveSeries = log.canRemoveSeries
         previousSeries = previous.flatMap { TodayText.previousSeries($0.series, current: log.series) }
-        strip = HistoryStrip.make(history: data.history, exercise: log.exerciseID, current: log, anchor: anchor)
         hasRecord = showsRecords && log.record(beating: data.history.personalBest(of: log.exerciseID, before: anchor)) != nil
         let exercise = data.catalog[log.exerciseID]
         group = exercise?.group
         note = exercise?.note
-        let routine = data.history.session(on: anchor)?.routineID
+        let session = data.history.session(on: anchor)
+        let routine = session?.routineID
         day = routine.flatMap(data.routines.tint)
-        route = .exercise(log.exerciseID, from: routine)
+        route = .exercise(log.exerciseID, from: routine, on: session?.completed == true ? anchor : nil)
         isSkipped = log.skipped
         isOneOff = log.oneOff
         skipLabel = TodayText.skipLabel(skipped: log.skipped)

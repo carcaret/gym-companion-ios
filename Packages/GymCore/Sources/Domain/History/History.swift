@@ -17,8 +17,8 @@ extension Array where Element == Session {
     }
 }
 
-/// La ventana de «Últimas sesiones»: lo que pinta la tira de cada ejercicio y de donde sale la
-/// semilla de un ejercicio nuevo en el entreno.
+/// La ventana de «Últimas sesiones»: cuántas barras lleva la ficha de un ejercicio y, con sus semanas,
+/// de dónde sale la semilla de un ejercicio nuevo en el entreno.
 public enum RecentWindow {
     public static let maxSessions = 6
     public static let weeks = 6

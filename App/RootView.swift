@@ -106,7 +106,7 @@ struct RootView: View {
         switch route {
         case .workout: WorkoutPushedScreen(model: root.today, rest: root.rest).syncToolbar()
         case .session(let date): SessionScreen(model: root.session(date), sync: root.sync)
-        case .exercise(let exercise, let routine): ExerciseScreen(model: root.exercise(exercise, from: routine)).syncToolbar()
+        case .exercise(let exercise, let routine, let day): ExerciseScreen(model: root.exercise(exercise, from: routine, on: day)).syncToolbar()
         case .allExercises: AllExercisesScreen(model: root.allExercises()).syncToolbar()
         case .catalog: CatalogScreen(model: root.catalog).syncToolbar()
         case .group(let group): GroupScreen(model: root.group(group)).syncToolbar()

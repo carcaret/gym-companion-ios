@@ -2,32 +2,22 @@ import Charts
 import Presentation
 import SwiftUI
 
-/// Las barras de las últimas sesiones de un ejercicio: la tira de la tarjeta (`HistoryStripView`) y
-/// «Últimas» en su ficha. Cada una son las reps hechas, sobre una escala común recortada
-/// (`HistoryStrip.scale`), del color del día y más apagada cuanto más atrás queda su peso, que va escrito
-/// encima donde cambia, con una separación delante. Con el peso de ahora, un punto se apoya en el objetivo:
-/// el hueco hasta la barra son las reps que faltaron (decisión del usuario, 2026-12-28).
+/// Las barras de las últimas sesiones de un ejercicio, en «Últimas» de su ficha. Cada una son las reps
+/// hechas, sobre una escala común recortada (`HistoryStrip.scale`), del color del día y más apagada cuanto
+/// más atrás queda su peso, que va escrito encima donde cambia, con una separación delante. Con el peso de
+/// ahora, un punto se apoya en el objetivo: el hueco hasta la barra son las reps que faltaron (decisión del usuario, 2026-12-28). La que se mira se
+/// marca en la fecha, y las demás no se apagan: lo apagado ya quiere decir otro peso (2026-12-29).
 struct StripChart: View {
-    /// Dónde está el detalle de la sesión elegida. Su fecha se resalta siempre, y las demás barras no se
-    /// apagan: lo apagado ya quiere decir otro peso (decisión del usuario, 2026-12-29).
-    enum Selection {
-        /// En un bocadillo encima de la barra.
-        case bubble
-        /// Fuera de la gráfica.
-        case date
-    }
-
     @Environment(\.look) private var look
     let bars: [StripBar]
     let day: RoutineTint?
     /// El alto de las barras, en puntos.
     let height: CGFloat
-    let selection: Selection
     let selected: Int?
-    /// El dedo en la sesión de esa columna; `nil`, en una vacía o saltada, o fuera: no tienen detalle.
+    /// El dedo en la sesión de esa columna; `nil`, en un hueco o fuera.
     let touch: (ChartTouch<Int>) -> Void
 
-    /// Las vacías, las saltadas y las que quedan bajo el suelo de la escala.
+    /// Los huecos y las que quedan bajo el suelo de la escala.
     private static let minimumBarHeight: CGFloat = 3
     /// Encima de las barras: el peso y, debajo, el sitio del punto del objetivo más alto.
     private static let weightRowHeight: CGFloat = 26
@@ -46,10 +36,7 @@ struct StripChart: View {
                     .accessibilityLabel(bar.accessibilityText)
                     // En cada barra y no en la gráfica: en un contenedor pisaba lo de dentro.
                     .accessibilityIdentifier(AccessibilityID.stripBar(index))
-                    .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                        if showsBubble, selected == index { bubble(bar) }
-                    }
-                if !isBubbleOpen, let target = bar.session?.target { targetDot(target, index) }
+                if let target = bar.session?.target { targetDot(target, index) }
             }
         }
         .chartXScale(domain: keys)
@@ -68,10 +55,8 @@ struct StripChart: View {
             GeometryReader { geometry in
                 if let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
-                    if !isBubbleOpen {
-                        weights(proxy, plot)
-                            .allowsHitTesting(false)
-                    }
+                    weights(proxy, plot)
+                        .allowsHitTesting(false)
                     Rectangle().fill(.clear).contentShape(.rect)
                         .onChartTouch(value: { session(at: proxy.value(atX: $0.x - plot.minX, as: String.self)) }, perform: touch)
                         .accessibilityHidden(true)
@@ -95,10 +80,6 @@ struct StripChart: View {
     }
 
     private var keys: [String] { bars.indices.map(Self.key) }
-    private var showsBubble: Bool { selection == .bubble }
-    /// Con un bocadillo abierto, los puntos, el peso y la separación se van: se pintan encima de las
-    /// anotaciones y lo taparían, y el bocadillo ya dice el peso.
-    private var isBubbleOpen: Bool { showsBubble && selected != nil }
 
     private func dateLabel(_ index: Int) -> some View {
         let isMarked = selected == index
@@ -133,24 +114,7 @@ struct StripChart: View {
     }
 
     private func session(at key: String?) -> Int? {
-        key.flatMap(Int.init).flatMap { bars[$0].isSelectable ? $0 : nil }
-    }
-
-    /// El detalle de una sesión: el peso y las reps destacados, y debajo el e1RM (las dos líneas del
-    /// tooltip de la PWA, al revés), centradas. Sin la fecha: ya está debajo de la barra, resaltada (decisión
-    /// del usuario, 2026-10-27).
-    @ViewBuilder
-    private func bubble(_ bar: StripBar) -> some View {
-        if let bubble = bar.bubble {
-            VStack(alignment: .center, spacing: 2) {
-                Text(bubble.main).scaledFont(12, .semibold).foregroundStyle(Color(look.text))
-                if let secondary = bubble.secondary {
-                    Text(secondary).scaledFont(11).foregroundStyle(Color(look.secondaryText))
-                }
-            }
-            .chartBubble()
-            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
-        }
+        key.flatMap(Int.init).flatMap { bars[$0].session == nil ? nil : $0 }
     }
 
     private static func key(_ index: Int) -> String { "\(index)" }
@@ -161,10 +125,6 @@ struct StripChart: View {
 
     /// Un solo color para las sesiones, el del día: lo que se compara es la altura.
     private func color(_ bar: StripBar) -> Color {
-        switch bar.kind {
-        case .empty: Color(look.line).opacity(0.4)
-        case .skipped: Color(look.error).opacity(0.45)
-        case .session: Color(look.color(day))
-        }
+        bar.session == nil ? Color(look.line).opacity(0.4) : Color(look.color(day))
     }
 }

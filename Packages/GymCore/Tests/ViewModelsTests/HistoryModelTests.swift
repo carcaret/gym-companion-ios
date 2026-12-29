@@ -225,6 +225,17 @@ struct HistoryFullTests {
 }
 
 @MainActor
+@Suite("Historial: la ficha de un ejercicio")
+struct HistoryExerciseRouteTests {
+    @Test("«Ver ficha» la abre en la sesión que se está viendo")
+    func route() async {
+        let history = await HistoryHarness.make()
+        history.model.open(SyncFixtures.day("2024-01-05"))
+        #expect(history.model.cards[0].route == .exercise("press_banca", from: "DIA1", on: SyncFixtures.day("2024-01-05")))
+    }
+}
+
+@MainActor
 @Suite("Historial: lista")
 struct HistoryListTests {
     @Test("de la más reciente a la más antigua, con rutina, fecha y resumen")
@@ -710,12 +721,12 @@ private func recentHistory() -> TrainingData {
     )
 }
 
+/// Las barras de press banca. En la app no van en la tarjeta sino en la ficha del ejercicio (decisión del
+/// usuario, 2026-12-29): sin la de hoy y sin límite de semanas.
 @MainActor
-private func stripOfFirstCard(_ data: TrainingData) async throws -> (TodayHarness, HistoryStripContent) {
-    let today = await TodayHarness.make(data)
-    await today.start("DIA1")
-    today.model.toggleCard("press_banca")
-    return (today, try #require(today.model.activeCards[0].strip))
+private func recentBars(_ data: TrainingData) async throws -> [StripBar] {
+    let base = await AppHarness.start(local: data)
+    return try #require(ExerciseModel(exercise: "press_banca", from: nil, app: base.app, clock: base.clock).recent).bars
 }
 
 // tests/e2e/history-strip.spec.js
@@ -724,42 +735,31 @@ private func stripOfFirstCard(_ data: TrainingData) async throws -> (TodayHarnes
 struct HistoryStripE2ETests {
     @Test("renderiza 6 columnas semanales en el card del ejercicio")
     func sixColumns() async throws {
-        #expect(try await stripOfFirstCard(recentHistory()).1.bars.count == 6)
+        #expect(try await recentBars(recentHistory()).count == 6)
     }
 
     @Test("W-5/W-4/W-3 quedan vacías (no hay sesión) y W-2/W-1 con datos")
     func emptyAndFull() async throws {
-        let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        #expect(bars.prefix(3).allSatisfy { $0.kind == .empty })
-        #expect(bars[3].kind != .empty)
-        #expect(bars[4].kind != .empty)
-    }
-
-    @Test("sesiones fuera de la ventana de 6 semanas no ocupan bucket W-5")
-    func outsideWindow() async throws {
-        #expect(try await stripOfFirstCard(recentHistory()).1.bars[0].kind == .empty)
+        let bars = try await recentBars(recentHistory())
+        #expect(bars.map { $0.session != nil } == [false, false, false, true, true, true])
     }
 
     @Test("tooltip en 2 líneas: \"e1RM Xkg\\n<peso>kg · <reps>\"")
     func tooltip() async throws {
-        let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        guard let w1 = bars[4].session?.detail, let w2 = bars[3].session?.detail else {
-            Issue.record("faltan barras")
-            return
-        }
+        let bars = try await recentBars(recentHistory())
         // Los kilos con espacio y coma decimal, como en el resto de la app (la PWA: "84kg",
         // "73.3kg"); cambio aprobado por el usuario, 2026-10-27.
-        #expect(w1.tooltip == "e1RM 84 kg\n60 kg · 12·11·10")
-        #expect(bars[4].accessibilityText == "e1RM 84 kg · 60 kg · 12·11·10 · objetivo 30 reps")
-        #expect(w2.tooltip == "e1RM 73,3 kg\n55 kg · 10·10·8")
+        // Sin bocadillo, lo dice VoiceOver en una línea; a la vista, las casillas de la ficha.
+        #expect(bars[5].accessibilityText == "e1RM 84 kg · 60 kg · 12·11·10 · objetivo 30 reps")
+        #expect(bars[4].accessibilityText == "e1RM 73,3 kg · 55 kg · 10·10·8 · objetivo 30 reps")
     }
 
     // La altura son las reps hechas, no el e1RM (cambio aprobado por el usuario, 2026-12-03): aquí
     // la de más e1RM (60 kg · 12·11·10) es también la de más reps.
     @Test("barra más alta corresponde a la sesión con mayor e1RM")
     func tallest() async throws {
-        let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        guard let h1 = bars[4].session?.done, let h2 = bars[3].session?.done else {
+        let bars = try await recentBars(recentHistory())
+        guard let h1 = bars[5].session?.done, let h2 = bars[4].session?.done else {
             Issue.record("faltan barras")
             return
         }
@@ -768,15 +768,8 @@ struct HistoryStripE2ETests {
 
     @Test("barras vacías no tienen atributo data-tooltip")
     func emptyNoTooltip() async throws {
-        let bars = try await stripOfFirstCard(recentHistory()).1.bars
-        #expect(bars.filter { $0.kind == .empty }.allSatisfy { $0.dateLabel.isEmpty })
-    }
-
-    @Test("el bucket W0 muestra la fecha de hoy durante entreno activo (precarga rellena actuals)")
-    func today() async throws {
-        let bar = try #require(try await stripOfFirstCard(recentHistory()).1.bars.last)
-        #expect(bar.dateLabel == DateText.short(SyncFixtures.today))
-        #expect(bar.isCurrent)
+        let bars = try await recentBars(recentHistory())
+        #expect(bars.filter { $0.session == nil }.allSatisfy { $0.dateLabel.isEmpty && $0.accessibilityText.isEmpty })
     }
 }
 
@@ -800,34 +793,14 @@ struct BarColorsE2ETests {
     }
 
     // La tira ya no tiene colores (cambio aprobado por el usuario, 2026-12-03) ni raya del objetivo
-    // (2026-12-27): se comparan las alturas, y lo que falta hoy lo dice la cabecera.
+    // (2026-12-27): se comparan las alturas.
     // En la PWA, azul y verde (naranja en la app).
     @Test("sesión cumplida → barra AZUL (B > G); sesión por debajo → barra VERDE (G > B)")
     func blueAndGreen() async throws {
-        let bars = try await stripOfFirstCard(data()).1.bars
-        let met = try #require(bars[4].session)
-        let below = try #require(bars[3].session)
+        let bars = try await recentBars(data())
+        let met = try #require(bars[5].session)
+        let below = try #require(bars[4].session)
         #expect(met.done > below.done)
-    }
-
-    @Test("barra activa con reps en objetivo (precarga [12,11,10]) → AZUL")
-    func currentBlue() async throws {
-        let strip = try await stripOfFirstCard(data()).1
-        let bar = try #require(strip.bars.last?.session)
-        #expect(bar.done == 1)
-        #expect(strip.status == .met)
-    }
-
-    @Test("bajar una rep por debajo del objetivo recolorea la barra activa a VERDE en vivo")
-    func currentGreen() async throws {
-        let (today, _) = try await stripOfFirstCard(data())
-        today.model.focusSeries(2, at: 0)
-        await today.model.set(.reps(series: 2), text: "8", at: 0)
-        let strip = try #require(today.model.activeCards[0].strip)
-        let bar = try #require(strip.bars.last?.session)
-        #expect(bar.done < 1)
-        // Al editar, el objetivo sigue a la mejor serie (12): con 12·11·8 faltan 1 + 4.
-        #expect(strip.status == .short(5))
     }
 }
 

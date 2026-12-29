@@ -40,16 +40,20 @@ public final class ExerciseModel {
     /// La rutina desde la que se abre, si se abre desde una.
     private let routine: RoutineID?
     private var chosenTab = ExerciseTab.recent
-    /// La sesión de «Últimas» que se ha tocado; `nil`, la del plan.
+    /// El día de la sesión desde la que se abre, si se abre desde una.
+    let openedDay: LocalDate?
+    /// La sesión de «Últimas» que se mira: la de `openedDay` o la que se ha tocado; `nil`, la del plan.
     var chosenSession: LocalDate?
     /// La sesión del punto elegido. Es de la ficha y no de la gráfica: cambiar de medida la conserva.
     public var selection = TapSelection<LocalDate>()
     private let app: AppModel
     let clock: any Clock
 
-    public init(exercise: ExerciseID, from routine: RoutineID?, app: AppModel, clock: any Clock) {
+    public init(exercise: ExerciseID, from routine: RoutineID?, on day: LocalDate? = nil, app: AppModel, clock: any Clock) {
         self.exercise = exercise
         self.routine = routine
+        openedDay = day
+        chosenSession = day
         self.app = app
         self.clock = clock
     }

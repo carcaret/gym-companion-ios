@@ -5,8 +5,9 @@ import Domain
 /// `navigationDestination(isPresented:)`: al abrir otra encima, SwiftUI la quitaba, y volver de la ficha
 /// no llevaba al entreno ni a la sesión (CI, 2026-12-28).
 public enum AppRoute: Hashable, Sendable {
-    /// La ficha de un ejercicio, con el color de la rutina desde la que se abre, si está en ella.
-    case exercise(ExerciseID, from: RoutineID?)
+    /// La ficha de un ejercicio, con el color de la rutina desde la que se abre, si está en ella. Con
+    /// `on`, en la sesión de ese día; sin él, en la del plan.
+    case exercise(ExerciseID, from: RoutineID?, on: LocalDate? = nil)
     case allExercises
     case catalog
     /// El entreno en curso, encima de Entrenar. Lo pone y lo quita `NavigationModel.showWorkout`.

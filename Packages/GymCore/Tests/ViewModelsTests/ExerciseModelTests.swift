@@ -8,9 +8,9 @@ import ViewModels
 @MainActor
 @Suite("Ficha de un ejercicio")
 struct ExerciseModelTests {
-    private func model(_ exercise: ExerciseID, from routine: RoutineID? = nil, _ data: TrainingData = PWATestDB.data) async -> ExerciseModel {
+    private func model(_ exercise: ExerciseID, from routine: RoutineID? = nil, on day: String? = nil, _ data: TrainingData = PWATestDB.data) async -> ExerciseModel {
         let base = await AppHarness.start(local: data)
-        return ExerciseModel(exercise: exercise, from: routine, app: base.app, clock: base.clock)
+        return ExerciseModel(exercise: exercise, from: routine, on: day.map(SyncFixtures.day), app: base.app, clock: base.clock)
     }
 
     @Test("el nombre y el grupo del ejercicio")
@@ -157,6 +157,45 @@ struct ExerciseModelTests {
         #expect(plan.title == "Te faltan 4 reps")
         #expect(plan.load == "60 kg · objetivo 10")
         #expect(plan.day == "10 oct")
+    }
+
+    // Desde el Historial (decisión del usuario, 2026-12-29).
+
+    @Test("desde una sesión se abre en ella y no en la del plan, y tocar otra la cambia")
+    func openedFromSession() async {
+        let model = await model("press_banca", on: "2026-10-20", data(adding: [
+            ("2026-10-10", SyncFixtures.pressLog([10, 10, 9])), ("2026-10-20", SyncFixtures.pressLog([10, 7, 8])),
+        ]))
+        #expect(model.recent?.title == "Faltaron 5 reps")
+        #expect(model.recent?.selectedBar == 5)
+        model.selectBar(4)
+        #expect(model.recent?.title == "Te falta 1 rep")
+    }
+
+    /// Ocho sesiones seguidas, del 1 al 8 de octubre.
+    private var eight: TrainingData { data(adding: (1...8).map { ("2026-10-0\($0)", SyncFixtures.pressLog([10, 10, 9])) }) }
+
+    @Test("desde una de las seis últimas, las barras son las mismas de siempre")
+    func openedFromRecentSession() async {
+        let model = await model("press_banca", on: "2026-10-04", eight)
+        #expect(model.recent?.bars.map(\.dateLabel) == ["3/10", "4/10", "5/10", "6/10", "7/10", "8/10"])
+        #expect(model.recent?.selectedBar == 1)
+    }
+
+    @Test("desde una más antigua, las barras acaban en ella")
+    func openedFromOldSession() async {
+        let model = await model("press_banca", on: "2026-10-02", eight)
+        #expect(model.recent?.bars.map(\.dateLabel).suffix(2) == ["1/10", "2/10"])
+        #expect(model.recent?.day == "2 oct")
+        #expect(model.recent?.selectedBar == 5)
+    }
+
+    @Test("desde una sesión sin reps, en la del plan")
+    func openedFromEmptySession() async {
+        let model = await model("press_banca", on: "2026-10-20", data(adding: [
+            ("2026-10-10", SyncFixtures.pressLog([10, 10, 9])), ("2026-10-20", SyncFixtures.pressLog([nil, nil, nil])),
+        ]))
+        #expect(model.recent?.day == "10 oct")
     }
 
     @Test("con el entreno de hoy ya hecho, cuenta")
