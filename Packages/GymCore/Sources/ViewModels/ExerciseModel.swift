@@ -5,8 +5,8 @@ import Presentation
 
 /// La ficha de un ejercicio, que se abre desde Entrenar, Progreso y Todos los ejercicios
 /// (`AppRoute.exercise`): las barras de las últimas sesiones o la gráfica de toda su historia en una
-/// medida (`ExerciseTab`), su mejor marca y sus últimas sesiones. Cuentan los entrenos terminados, sin los
-/// que se saltó. «Últimas», en `ExerciseModel+Recent.swift`.
+/// medida (`ExerciseTab`), con la sesión que se mira encima (`ExerciseModel+Shown.swift`), y sus últimas
+/// sesiones. Cuentan los entrenos terminados, sin los que se saltó.
 @MainActor
 @Observable
 public final class ExerciseModel {
@@ -21,19 +21,6 @@ public final class ExerciseModel {
         public let spoken: String
     }
 
-    /// El punto elegido en la gráfica: lo que se hizo ese día y, debajo, el día y el valor.
-    public struct SelectedPoint: Hashable, Sendable {
-        public let date: LocalDate
-        public let summary: String
-        public let detail: String
-
-        public init(date: LocalDate, summary: String, detail: String) {
-            self.date = date
-            self.summary = summary
-            self.detail = detail
-        }
-    }
-
     private static let sessionsShown = 10
 
     public let exercise: ExerciseID
@@ -42,10 +29,9 @@ public final class ExerciseModel {
     private var chosenTab = ExerciseTab.recent
     /// El día de la sesión desde la que se abre, si se abre desde una.
     let openedDay: LocalDate?
-    /// La sesión de «Últimas» que se mira: la de `openedDay` o la que se ha tocado; `nil`, la del plan.
+    /// La sesión que se mira: la de `openedDay` o la que se ha tocado; `nil`, la del plan. Es de la ficha y
+    /// no de la pestaña: cambiar de una a otra la conserva.
     var chosenSession: LocalDate?
-    /// La sesión del punto elegido. Es de la ficha y no de la gráfica: cambiar de medida la conserva.
-    public var selection = TapSelection<LocalDate>()
     private let app: AppModel
     let clock: any Clock
 
@@ -98,33 +84,7 @@ public final class ExerciseModel {
         return ExerciseText.chart(chart.measure, from: first.value, on: dayText(first.date), to: last.value, on: dayText(last.date))
     }
 
-    /// Un toque en la gráfica, en la fecha de `day` (`nil`, fuera): elige la sesión más cercana; en la que
-    /// ya se ve, la quita.
-    public func tap(near day: LocalDate?) {
-        selection.tap(day.flatMap { chart?.date(nearestTo: $0) })
-    }
-
-    /// Arrastrar el dedo por la gráfica: elige la sesión más cercana.
-    public func drag(near day: LocalDate?) {
-        selection.drag(to: day.flatMap { chart?.date(nearestTo: $0) })
-    }
-
-    /// Lo que dice el bocadillo; nada si la medida no tiene punto en la sesión elegida.
-    public var selectedPoint: SelectedPoint? {
-        guard let date = selection.selected, let chart, let point = chart.points.first(where: { $0.date == date }),
-              let log = data.history.session(on: date)?.log(of: exercise) else { return nil }
-        return SelectedPoint(date: date, summary: LogText.summary(log),
-                             detail: ExerciseText.bubbleDetail(chart.measure, value: point.value, day: dayText(date)))
-    }
-
-    // MARK: - La mejor marca y las sesiones
-
-    /// El peso más alto y las mejores reps con ese peso; sin peso, solo las reps.
-    public var figures: [Figure] {
-        guard let best = data.history.personalBest(of: exercise) else { return [] }
-        let reps = Figure(value: String(best.totalReps), label: ExerciseText.bestRepsLabel(best.session.log))
-        return best.weight > 0 ? [Figure(value: LogText.weight(best.weight), label: ExerciseText.bestWeightLabel), reps] : [reps]
-    }
+    // MARK: - Las sesiones
 
     /// Las últimas, la más reciente primero.
     public var sessions: [SessionRow] {

@@ -19,7 +19,9 @@ runs:
       id: sim
       shell: bash
       run: scripts/ci-simulator.sh pick "${{ inputs.kind }}"
+    # El de la caché es de ARM; en Intel se crea uno nuevo, que migra mientras se compila.
     - uses: actions/cache/restore@v4
+      if: runner.arch == 'ARM64'
       with:
         path: ~/sim-cache
         key: ${{ steps.sim.outputs.key }}

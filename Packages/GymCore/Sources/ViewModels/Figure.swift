@@ -4,7 +4,7 @@ public struct Figure: Hashable, Sendable {
     public let label: String
     public let phrase: String
 
-    /// Sin `phrase`, se leen las dos: "60 kg, tu peso más alto".
+    /// Sin `phrase`, se leen las dos: "12, entrenos en 2026".
     public init(value: String, label: String, phrase: String? = nil) {
         self.value = value
         self.label = label
