@@ -114,15 +114,6 @@ struct RecentTabTextTests {
             == ["Objetivo cumplido", "Faltó 1 rep", "Faltaron 7 reps", "Con series sin apuntar"])
     }
 
-    @Test("de qué sesión sale el plan, y si el objetivo ha subido desde entonces")
-    func origin() {
-        #expect(ExerciseText.planOrigin(day: "21 dic", isLatest: true, raisedTarget: nil) == "Tu última vez, el 21 dic.")
-        #expect(ExerciseText.planOrigin(day: "9 dic", isLatest: false, raisedTarget: 10)
-            == "El plan sale de tu mejor sesión reciente, el 9 dic. Desde entonces vas a por 10.")
-        #expect(ExerciseText.otherSession(day: "26 dic", isLatest: true) == "Tu última vez, el 26 dic.")
-        #expect(ExerciseText.otherSession(day: "4 dic", isLatest: false) == "Sesión del 4 dic.")
-    }
-
     @Test("cada serie frente al objetivo")
     func series() {
         #expect([9, 10, 8, 6, nil].map { ExerciseText.seriesResult($0, target: 9) } == ["cumple", "cumple", "falta 1", "faltan 3", ""])

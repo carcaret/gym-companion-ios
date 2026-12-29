@@ -122,7 +122,7 @@ struct ExerciseModelTests {
         #expect(plan.title == "Te falta 1 rep")
         #expect(plan.isBelowTarget)
         #expect(plan.load == "60 kg · objetivo 10")
-        #expect(plan.origin == "El plan sale de tu mejor sesión reciente, el 10 oct.")
+        #expect(plan.day == "10 oct")
         #expect(plan.series.map(\.reps) == ["10", "10", "9"])
         #expect(plan.series.map(\.result) == ["cumple", "cumple", "falta 1"])
         #expect(plan.series.map(\.meetsTarget) == [true, true, false])
@@ -138,16 +138,16 @@ struct ExerciseModelTests {
         model.selectBar(5)
         let latest = try #require(model.recent)
         #expect(latest.title == "Faltaron 5 reps")
-        #expect(latest.origin == "Tu última vez, el 20 oct.")
+        #expect(latest.day == "20 oct")
         #expect(latest.selectedBar == 5)
         model.selectBar(0)
         model.selectBar(nil)
         #expect(model.recent == latest)
         model.selectBar(3)
-        #expect(model.recent?.origin == "Sesión del 8 ene 2024.")
+        #expect(model.recent?.day == "8 ene 2024")
     }
 
-    @Test("si después se fue a por más reps, el plan se mide con ese objetivo y lo dice")
+    @Test("si después se fue a por más reps, el plan se mide con ese objetivo")
     func raisedTarget() async throws {
         func log(_ target: Int, _ reps: [Int?]) -> ExerciseLog {
             ExerciseLog(exerciseID: "press_banca", series: 4, targetReps: target, actualReps: reps, weight: 60)
@@ -156,7 +156,7 @@ struct ExerciseModelTests {
         let plan = try #require(model.recent)
         #expect(plan.title == "Te faltan 4 reps")
         #expect(plan.load == "60 kg · objetivo 10")
-        #expect(plan.origin == "El plan sale de tu mejor sesión reciente, el 10 oct. Desde entonces vas a por 10.")
+        #expect(plan.day == "10 oct")
     }
 
     @Test("con el entreno de hoy ya hecho, cuenta")

@@ -2,7 +2,7 @@ import Domain
 import Presentation
 
 /// «Últimas» en la ficha de un ejercicio (decisión del usuario, 2026-12-28): lo que falta para el objetivo
-/// y por qué. Se entra desde «+1 rep» en Entrenar, así que empieza en la sesión de la que sale el plan,
+/// y en qué series. Se entra desde «+1 rep» en Entrenar, así que empieza en la sesión de la que sale el plan,
 /// serie a serie, con las barras de las últimas debajo; tocar una enseña la suya.
 extension ExerciseModel {
     public struct Recent: Hashable, Sendable {
@@ -11,8 +11,8 @@ extension ExerciseModel {
         public let isBelowTarget: Bool
         /// "32 kg · objetivo 9".
         public let load: String
-        /// De qué sesión es.
-        public let origin: String
+        /// De qué día es, para VoiceOver: a la vista ya lo dice la fecha resaltada debajo de las barras.
+        public let day: String
         public let series: [SeriesResult]
         public let bars: [StripBar]
         /// La barra que se está mirando.
@@ -40,7 +40,6 @@ extension ExerciseModel {
         guard tab == .recent, let latest = sessions.last else { return nil }
         let plan = data.history.planSession(for: exercise, today: planningDay)
         let shown = sessions.first { $0.date == chosenSession } ?? sessions.first { $0.date == plan?.date } ?? latest
-        let isLatest = shown.date == latest.date
         let day = dayText(shown.date)
         let bars = HistoryStrip.bars(of: sessions)
         let selectedBar = sessions.firstIndex { $0.date == shown.date }.map { bars.count - sessions.count + $0 }
@@ -48,12 +47,11 @@ extension ExerciseModel {
         guard shown.date == plan?.date, let log = data.history.planLog(for: exercise, today: planningDay) else {
             let missing = shown.log.repsToTarget
             return Recent(title: ExerciseText.past(repsToTarget: missing), isBelowTarget: missing.map { $0 > 0 } ?? false,
-                          load: ExerciseText.load(shown.log), origin: ExerciseText.otherSession(day: day, isLatest: isLatest),
+                          load: ExerciseText.load(shown.log), day: day,
                           series: results(shown.log), bars: bars, selectedBar: selectedBar)
         }
-        let raisedTarget = log.targetReps > shown.log.targetReps ? log.targetReps : nil
         return Recent(title: ExerciseText.plan(repsToTarget: log.repsToTarget), isBelowTarget: log.repShortfall > 0,
-                      load: ExerciseText.load(log), origin: ExerciseText.planOrigin(day: day, isLatest: isLatest, raisedTarget: raisedTarget),
+                      load: ExerciseText.load(log), day: day,
                       series: results(log), bars: bars, selectedBar: selectedBar)
     }
 

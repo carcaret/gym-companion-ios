@@ -8,11 +8,12 @@ import SwiftUI
 /// encima donde cambia, con una separación delante. Con el peso de ahora, un punto se apoya en el objetivo:
 /// el hueco hasta la barra son las reps que faltaron (decisión del usuario, 2026-12-28).
 struct StripChart: View {
-    /// Cómo se ve la sesión elegida.
+    /// Dónde está el detalle de la sesión elegida. Su fecha se resalta siempre, y las demás barras no se
+    /// apagan: lo apagado ya quiere decir otro peso (decisión del usuario, 2026-12-29).
     enum Selection {
-        /// Un bocadillo encima, con las demás apagadas.
+        /// En un bocadillo encima de la barra.
         case bubble
-        /// La fecha resaltada: el detalle está fuera de la gráfica.
+        /// Fuera de la gráfica.
         case date
     }
 
@@ -40,7 +41,7 @@ struct StripChart: View {
                 BarMark(x: .value("Sesión", Self.key(index)), yStart: .value("Altura", 0.0), yEnd: .value("Altura", level(bar)),
                         width: .inset(2))
                     .foregroundStyle(color(bar))
-                    .opacity(opacity(index) * (bar.session?.opacity ?? 1))
+                    .opacity(bar.session?.opacity ?? 1)
                     .cornerRadius(CGFloat(look.tagRadius))
                     .accessibilityLabel(bar.accessibilityText)
                     // En cada barra y no en la gráfica: en un contenedor pisaba lo de dentro.
@@ -92,7 +93,6 @@ struct StripChart: View {
                     .frame(width: Self.dotDiameter, height: Self.dotDiameter)
             }
             .offset(y: -(Self.dotDiameter / 2 + 1))
-            .opacity(opacity(index))
             .accessibilityHidden(true)  // ya lo dice cada barra
     }
 
@@ -100,7 +100,7 @@ struct StripChart: View {
     private var showsBubble: Bool { selection == .bubble }
 
     private func dateLabel(_ index: Int) -> some View {
-        let isMarked = !showsBubble && selected == index
+        let isMarked = selected == index
         return Text(bars[index].dateLabel)
             .scaledFont(11, isMarked ? .semibold : .regular)
             .foregroundStyle(Color(isMarked ? look.background : look.secondaryText))
@@ -131,16 +131,12 @@ struct StripChart: View {
         }
     }
 
-    private func opacity(_ index: Int) -> Double {
-        !showsBubble || selected == nil || selected == index ? 1 : 0.4
-    }
-
     private func session(at key: String?) -> Int? {
         key.flatMap(Int.init).flatMap { bars[$0].isSelectable ? $0 : nil }
     }
 
     /// El detalle de una sesión: el peso y las reps destacados, y debajo el e1RM (las dos líneas del
-    /// tooltip de la PWA, al revés), centradas. Sin la fecha: ya está debajo de la barra (decisión
+    /// tooltip de la PWA, al revés), centradas. Sin la fecha: ya está debajo de la barra, resaltada (decisión
     /// del usuario, 2026-10-27).
     @ViewBuilder
     private func bubble(_ bar: StripBar) -> some View {
