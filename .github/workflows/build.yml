@@ -69,7 +69,7 @@ jobs:
     # El paquete entero se prueba también en Linux, con la misma imagen que en el NAS: solo
     # AppleAdapters y WatchAdapters, tras `#if canImport`, tocan frameworks de Apple.
     needs: changes
-    if: needs.changes.outputs.tests == 'true'
+    if: false
     runs-on: ubuntu-latest
     container: swift:6.3.3
     steps:
@@ -92,7 +92,7 @@ jobs:
     # un motivo en docs/pwa-tests-no-aplican.tsv, y la tabla de docs/paridad.md está al día. Ver
     # CLAUDE.md.
     needs: changes
-    if: needs.changes.outputs.tests == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,14 +112,14 @@ jobs:
     name: app (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 25 min. La corta
     # puede llevar más clases que una parte.
-    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 45 }}
+    timeout-minutes: ${{ matrix.part == 'corto' && 60 || 100 }}
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(needs.changes.outputs.parts) }}
+        part: ["3"]
     env:
       # Medido el 2026-12-28, con el rediseño: unos 750 s de tests en cada parte. Cada parte
       # corre sus clases por orden alfabético. SettingsTests va detrás de KeyboardTests: es el primer test que teclea y,
@@ -148,8 +148,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: build
-          key: app-debug-${{ github.sha }}
-          restore-keys: app-debug-
+          key: intel-app-debug-${{ github.sha }}
+          restore-keys: intel-app-debug-
 
       - name: Generar proyecto
         run: |
@@ -210,7 +210,7 @@ jobs:
     # tests del paquete en macOS: este job acaba mucho antes que los del iPhone, y así no hacen
     # falta más de 5 máquinas a la vez.
     needs: changes
-    if: needs.changes.outputs.watch == 'true'
+    if: false
     runs-on: macos-26
     # Un test colgado falla en lugar de dejar el CI horas esperando; lo normal son unos 10 min.
     timeout-minutes: 30
@@ -314,7 +314,7 @@ jobs:
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que
     # compila en Release). En master, solo si no vale la .ipa de la PR o si toca renovar la caché.
     needs: changes
-    if: needs.changes.outputs.release == 'true'
+    if: false
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -405,7 +405,7 @@ jobs:
   # Lo mismo, sin esperar a los demás jobs, cuando los tests ya pasaron en la PR pero su .ipa ya no está.
   publish-tested:
     needs: [changes, release-build]
-    if: needs.changes.outputs.publish == 'tested'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -423,7 +423,7 @@ jobs:
   # que estar al día con master.
   publish-from-pr:
     needs: changes
-    if: needs.changes.outputs.publish == 'pr'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

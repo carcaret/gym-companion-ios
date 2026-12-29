@@ -53,7 +53,7 @@ case "$1" in
         {
             echo "devtype=$devtype"
             echo "runtime=$runtime"
-            echo "key=sim-$2-${devtype##*.}-$build-$xcode-v1"
+            echo "key=sim-$2-${devtype##*.}-$build-$xcode-$(uname -m)-v1"
         } >> "$GITHUB_OUTPUT"
         ;;
 
