@@ -173,8 +173,9 @@ def covers(needed, run_jobs):
 CACHE_MAX_AGE = timedelta(days=5)
 
 # La caché de la compilación de cada job (acaba en el commit) y la de su simulador (acaba en la versión de Xcode).
-BUILD_CACHES = {APP: "app-debug-", WATCH: "watch-debug-", RELEASE: "app-release-"}
-SIMULATOR_CACHES = {APP: "sim-iphone-", WATCH: "sim-watch-"}
+# El reloj y la release se compilan en un Mac Intel, sin caché del simulador.
+BUILD_CACHES = {APP: "app-debug-", WATCH: "watch-debug-intel-", RELEASE: "app-release-intel-"}
+SIMULATOR_CACHES = {APP: "sim-iphone-"}
 
 # Lo que, si cambia, deja sin valor lo compilado.
 BUILD_FILES = frozenset({

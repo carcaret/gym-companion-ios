@@ -9,6 +9,7 @@ import ci_rules as rules
 from ci_rules import APP, EVERYTHING, RELEASE, WATCH, Job, Proof
 
 ROOT = Path(__file__).parent.parent
+WORKFLOW = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
 
 
 class JobsForFilesTests(unittest.TestCase):
@@ -180,10 +181,9 @@ class StaleCachesTests(unittest.TestCase):
         """Las de master al día, como las da GitHub; con `clave=None` falta y con `clave=(…)` cambia."""
         base = {
             "app": ("app-debug-aaa", "refs/heads/master", "2026-12-25T14:47:22.576861Z"),
-            "watch": ("watch-debug-bbb", "refs/heads/master", "2026-12-25T13:36:23.448072Z"),
-            "release": ("app-release-bbb", "refs/heads/master", "2026-12-25T13:25:03.517518Z"),
+            "watch": ("watch-debug-intel-bbb", "refs/heads/master", "2026-12-25T13:36:23.448072Z"),
+            "release": ("app-release-intel-bbb", "refs/heads/master", "2026-12-25T13:25:03.517518Z"),
             "iphone": ("sim-iphone-iPhone-17-Pro-23E254a-17F113-v1", "refs/heads/master", "2026-12-22T22:46:34.583497Z"),
-            "reloj": ("sim-watch-Series-11-23T240b-17F113-v1", "refs/heads/master", "2026-12-22T23:14:25.273730Z"),
         } | changes
         return [dict(zip(("key", "ref", "created_at"), cache)) for cache in base.values() if cache]
 
@@ -198,8 +198,17 @@ class StaleCachesTests(unittest.TestCase):
         self.assertEqual(self.stale([]), EVERYTHING)
 
     def test_las_de_una_pr_no_sirven_a_master(self):
-        pr = ("watch-debug-ccc", "refs/pull/127/merge", "2026-12-27T10:00:00Z")
+        pr = ("watch-debug-intel-ccc", "refs/pull/127/merge", "2026-12-27T10:00:00Z")
         self.assertEqual(self.stale(self.caches(watch=pr)), {WATCH})
+
+    def test_las_de_arm_no_sirven_a_intel(self):
+        arm = ("watch-debug-ccc", "refs/heads/master", "2026-12-27T10:00:00Z")
+        self.assertEqual(self.stale(self.caches(watch=arm)), {WATCH})
+
+    def test_son_las_que_guarda_el_workflow(self):
+        for prefix in rules.BUILD_CACHES.values():
+            self.assertIn(f"key: {prefix}${{{{ github.sha }}}}\n", WORKFLOW)
+            self.assertIn(f"restore-keys: {prefix}\n", WORKFLOW)
 
     def test_de_mas_de_cinco_dias(self):
         self.assertEqual(self.stale(self.caches(app=("app-debug-aaa", "refs/heads/master", "2026-12-22T11:59:00Z"))), {APP})
@@ -277,11 +286,9 @@ class RerunTests(unittest.TestCase):
         self.assertTrue(self.rerun(lost("watch"), attempt=3))
         self.assertFalse(self.rerun(lost("watch"), attempt=4))
 
-    def test_a_intel_a_la_tercera_y_antes_del_tope(self):
-        workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-        thresholds = {int(number) for number in re.findall(r"github\.run_attempt > (\d+)", workflow)}
-        self.assertEqual(thresholds, {2})  # la máquina y su tiempo máximo, a la vez
-        self.assertLess(max(thresholds), rules.MAX_ATTEMPTS)
+    def test_el_iphone_a_intel_a_la_segunda(self):
+        thresholds = {int(number) for number in re.findall(r"github\.run_attempt > (\d+)", WORKFLOW)}
+        self.assertEqual(thresholds, {1})  # la máquina y su tiempo máximo, a la vez
 
     def test_un_commit_que_ya_no_es_el_ultimo_no(self):
         self.assertFalse(self.rerun(lost("watch"), is_current=False))
