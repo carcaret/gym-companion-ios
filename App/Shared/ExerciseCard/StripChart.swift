@@ -49,7 +49,7 @@ struct StripChart: View {
                     .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         if showsBubble, selected == index { bubble(bar) }
                     }
-                if let target = bar.session?.target { targetDot(target, index) }
+                if !isBubbleOpen, let target = bar.session?.target { targetDot(target, index) }
             }
         }
         .chartXScale(domain: keys)
@@ -68,9 +68,7 @@ struct StripChart: View {
             GeometryReader { geometry in
                 if let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
-                    // Con un bocadillo abierto, el peso y la separación se van: el overlay va encima de
-                    // las anotaciones y lo taparían, y el bocadillo ya dice el peso.
-                    if !(showsBubble && selected != nil) {
+                    if !isBubbleOpen {
                         weights(proxy, plot)
                             .allowsHitTesting(false)
                     }
@@ -98,6 +96,9 @@ struct StripChart: View {
 
     private var keys: [String] { bars.indices.map(Self.key) }
     private var showsBubble: Bool { selection == .bubble }
+    /// Con un bocadillo abierto, los puntos, el peso y la separación se van: se pintan encima de las
+    /// anotaciones y lo taparían, y el bocadillo ya dice el peso.
+    private var isBubbleOpen: Bool { showsBubble && selected != nil }
 
     private func dateLabel(_ index: Int) -> some View {
         let isMarked = selected == index
