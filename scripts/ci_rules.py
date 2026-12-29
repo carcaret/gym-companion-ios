@@ -33,7 +33,6 @@ SHARED_WITH_WATCH = (
     "App/Shared/LookEnvironment.swift",
     "App/Shared/PresentationBinding.swift",
     "App/Shared/ScaledFont.swift",
-    "App/Shared/Theme.swift",
     "UITests/Capture.swift",
     "UITests/Waiting.swift",
 )

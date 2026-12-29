@@ -135,7 +135,7 @@ struct AnalyzeExerciseTests {
             entry("2026-06-19", statsLog(weight: 18, actual: [3])),
             entry("2026-06-26", statsLog(weight: 18, actual: [4])),
         ])
-        #expect(data.progress(of: "press", anchor: "2026-06-26", weeks: 8).recentReps == [[2], [3], [4]])
+        #expect(data.progress(of: "press", anchor: "2026-06-26", weeks: 8).recentSessions.map(\.reps) == [[2], [3], [4]])
     }
 
     // Con una sesión más (la del 5/6), que el umbral pide 3 después del récord: la racha es de 4.

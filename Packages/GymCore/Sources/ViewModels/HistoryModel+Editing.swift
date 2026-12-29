@@ -78,10 +78,8 @@ extension HistoryModel {
             app.notice = HistoryText.changedWhileEditing
             return
         }
-        let validation = drafts.validation
-        guard validation.isValid else {
-            editing.validationErrors = validation.errorsByLog
-            if let first = validation.errorsByLog.keys.min() { openCards.insert(first) }
+        if let first = editing.validate(drafts) {
+            openCards.insert(first)
             app.notice = ValidationText.reviewMarked
             return
         }
@@ -141,6 +139,6 @@ extension HistoryModel {
         guard var drafts, drafts.indices.contains(index) else { return }
         change(&drafts[index])
         self.drafts = drafts
-        editing.validationErrors[index] = nil
+        editing.clearErrors(at: index)
     }
 }

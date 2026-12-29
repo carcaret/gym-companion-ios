@@ -42,7 +42,7 @@ struct ExerciseListView: View {
                     .minimumScaleFactor(0.7)
                     .accessibilityLabel("\(exercise.weight), \(exercise.spokenReps)")
             }
-            .opacity(exercise.isSkipped ? Theme.skippedOpacity : 1)
+            .opacity(exercise.isSkipped ? WatchOpacity.skipped : 1)
             if let status = exercise.status {
                 Text(status)
                     .font(.footnote.weight(.semibold))

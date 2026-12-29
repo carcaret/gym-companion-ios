@@ -11,10 +11,7 @@ import Presentation
 @Observable
 public final class SettingsModel {
     // Al cambiar un campo, el resultado de la última prueba ya no dice nada de lo escrito.
-    public var repository = "" { didSet { connectionResult = nil } }
-    public var branch = "" { didSet { connectionResult = nil } }
-    public var path = "" { didSet { connectionResult = nil } }
-    public var token = "" { didSet { connectionResult = nil } }
+    public var form = SyncForm() { didSet { connectionResult = nil } }
     /// Confirmación de «Sustituir por los datos de GitHub» (sobreescribe lo local).
     public var isDownloadConfirmationPresented = false
     /// La X con algo escrito sin guardar: «Descartar cambios» o seguir.
@@ -37,7 +34,7 @@ public final class SettingsModel {
     private let repositoryActor: TrainingRepository
     private var savedLocation: SyncLocation?
     /// Lo que tenían los campos al abrir, para saber si hay algo escrito sin guardar.
-    private var loadedFields: [String] = ["", "", "", ""]
+    private var loadedForm = SyncForm()
 
     public init(sync: SyncModel, repository: TrainingRepository, version: AppVersion, health: HealthModel? = nil) {
         self.sync = sync
@@ -50,7 +47,7 @@ public final class SettingsModel {
 
     /// Algo cambiado, con repo y token escritos, y nada en marcha.
     public var canSave: Bool {
-        activity == nil && hasUnsavedChanges && SyncModel.isComplete(repository: repository, token: token)
+        activity == nil && hasUnsavedChanges && form.target != nil
     }
     /// Descargar trabaja con lo guardado.
     public var canDownload: Bool { activity == nil && savedLocation != nil }
@@ -61,20 +58,13 @@ public final class SettingsModel {
     public func load() async {
         let configuration = await repositoryActor.configuration
         savedLocation = configuration.location
-        if let location = configuration.location {
-            repository = location.repository
-            branch = location.branch
-            path = location.path
-        }
-        token = configuration.token ?? ""
-        loadedFields = fields
+        form = SyncForm(location: configuration.location, token: configuration.token)
+        loadedForm = form
     }
 
     /// Algo escrito y sin guardar: deslizar la hoja hacia abajo no la cierra, para no perderlo
     /// (cerrarla con su botón sí lo descarta, y al volver a abrirla salen los campos guardados).
-    public var hasUnsavedChanges: Bool { fields != loadedFields }
-
-    private var fields: [String] { [repository, branch, path, token] }
+    public var hasUnsavedChanges: Bool { form != loadedForm }
 
     /// La ✓: prueba lo escrito y, si va bien, lo guarda y cierra la hoja; si no, dice por qué
     /// debajo de los campos y no guarda nada. Rama y ruta vacías toman las de siempre.
@@ -83,12 +73,12 @@ public final class SettingsModel {
         connectionResult = nil
         await run(.saving) {
             // Lo que no conecta es un error; conectar, un éxito (no se compara el texto).
-            let result = await sync.testConnection(repository: repository, branch: branch, path: path, token: token)
+            let result = await sync.testConnection(form)
             guard let result, result.kind == .success else {
                 connectionResult = result
                 return
             }
-            let saved = await sync.configure(repository: repository, branch: branch, path: path, token: token)
+            let saved = await sync.configure(form)
             await load()
             if saved { sync.isSettingsPresented = false }
         }

@@ -6,8 +6,9 @@ import Presentation
 /// La pestaña Entrenar (`views/hoy.js` de la PWA): ver lo que toca, entrenar y terminar. Todo
 /// lo que pinta la vista sale de aquí ya calculado; las reglas son del dominio
 /// (`TrainingData+Workout`) y los textos, de `TodayText`. Va en cuatro ficheros: los tipos, este (el
-/// día que se ve y empezar), el entreno en curso (`+Workout`) y el selector de ejercicios
-/// (`+Picker`). El estado es `internal` para que lo vean las extensiones de los otros ficheros.
+/// día que se ve y empezar), el entreno en curso (`+Workout`) y meter en él lo elegido en el selector
+/// (`+Exercises`), que tiene su modelo (`ExercisePickerModel`). El estado es `internal` para que lo vean
+/// las extensiones de los otros ficheros.
 @MainActor
 @Observable
 public final class TodayModel {
@@ -26,28 +27,18 @@ public final class TodayModel {
     /// Si lo último elegido es del reloj (o aquí están todos cerrados).
     var isWatchFollowed = true
     var editing = LogEditing()
-    var pickerPurpose: PickerPurpose?
-    public var pickerQuery = ""
-    /// Solo hoy o siempre, en el selector abierto.
-    public var pickerScope = ExerciseScope.today
-    public var isCreatePresented = false
-    public var createName = ""
-    /// El grupo del ejercicio nuevo, en su pantalla (como en el editor del catálogo).
-    public var createGroup: MuscleGroup?
-    /// El mensaje de la pantalla de crear: por qué se ha vuelto a abrir (`TodayText.alreadyExists`).
-    public internal(set) var createMessage: String?
     public internal(set) var replacePrompt: ReplacePrompt?
     public internal(set) var removalPrompt: RemovalPrompt?
     /// El globo de «Finalizar entreno».
     public internal(set) var isFinishPromptPresented = false
     public internal(set) var reciprocalOffer: ReciprocalOffer?
+    /// El selector de ejercicios (añadir o cambiar) y la pantalla de crear uno.
+    public let picker: ExercisePickerModel
+
     /// Cuándo empezó el entreno, en el tiempo de `uptime` (`elapsed`).
     var workoutStart: Duration?
     /// Un tiempo que solo avanza, como el del descanso (`RestModel`).
-    var uptime: @MainActor () -> Duration = {
-        let start = ContinuousClock.now
-        return { start.duration(to: .now) }
-    }()
+    var uptime = Uptime.sinceNow()
 
     /// El último día en que se ha mirado la pantalla (`refreshDay`).
     private var shownDate: LocalDate
@@ -62,6 +53,9 @@ public final class TodayModel {
         self.clock = clock
         self.watchLauncher = watchLauncher
         shownDate = clock.today()
+        picker = ExercisePickerModel(app: app, clock: clock)
+        picker.commitTyping = { [weak self] in await self?.commitTyping() }
+        picker.place = { [weak self] in await self?.place($0, for: $1, in: $2) }
     }
 
     var data: TrainingData { app.current }
@@ -105,7 +99,7 @@ public final class TodayModel {
         guard app.data != nil, let id = shownRoutine, let routine = data.routines.routine(id) else { return nil }
         let planned = data.plannedExercises(of: id, on: today)
         let logs = planned.map(plannedLog)
-        return Day(id: id, name: RoutineText.shortName(routine.name), tint: RoutineTint.of(id, in: data.routines.map(\.id)),
+        return Day(id: id, name: RoutineText.shortName(routine.name), tint: data.routines.tint(of: id),
                    overline: id == data.dueRoutine(on: today) ? TodayText.dueToday : data.history.lastWorkout(of: id).map { TodayText.lastDone($0.date) },
                    contents: TodayText.contents(exercises: logs.count, series: logs.reduce(0) { $0 + $1.series }),
                    pendingNote: planned == routine.exerciseIDs || activeSession?.routineID == id ? nil : pendingNote(of: id),

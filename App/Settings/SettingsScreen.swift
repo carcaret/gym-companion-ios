@@ -5,6 +5,7 @@ import ViewModels
 /// Los ajustes de sincronización, un formulario de iOS en la hoja que abre el indicador: GitHub y
 /// versión de la app. Solo pinta `SettingsModel`.
 struct SettingsScreen: View {
+    @Environment(\.look) private var look
     @Bindable var model: SettingsModel
     /// La tecla de retorno pasa al campo siguiente, como en un formulario de iOS; en el último
     /// cierra el teclado.
@@ -20,13 +21,13 @@ struct SettingsScreen: View {
             Section(SettingsText.githubSection) {
                 LabeledContent(SettingsText.status, value: model.statusText)
                 field(SettingsText.repository, .repository) {
-                    TextField(SettingsText.repository, text: $model.repository, prompt: Text(SettingsText.repositoryPlaceholder))
+                    TextField(SettingsText.repository, text: $model.form.repository, prompt: Text(SettingsText.repositoryPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsRepository)
                 }
                 field(SettingsText.token, .token) {
                     // Sin `textContentType(.password)`: no es una contraseña, y iOS ofrecía
                     // guardarla en Contraseñas (2026-10-27).
-                    SecureField(SettingsText.token, text: $model.token, prompt: Text(SettingsText.tokenPlaceholder))
+                    SecureField(SettingsText.token, text: $model.form.token, prompt: Text(SettingsText.tokenPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsToken)
                 }
                 // Por qué no se guardó (la conexión falló), debajo de los campos.
@@ -34,7 +35,7 @@ struct SettingsScreen: View {
                     NoticeLabel(notice: result)
                 }
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Color(look.surface))
             // Lo de Salud que se sube junto al db.json (#104): cómo fue la última vez.
             if let health = model.health {
                 Section {
@@ -44,15 +45,15 @@ struct SettingsScreen: View {
                 } footer: {
                     Text(HealthText.explanation)
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color(look.surface))
             }
             Section {
                 field(SettingsText.branch, .branch) {
-                    TextField(SettingsText.branch, text: $model.branch, prompt: Text(SettingsText.branchPlaceholder))
+                    TextField(SettingsText.branch, text: $model.form.branch, prompt: Text(SettingsText.branchPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsBranch)
                 }
                 field(SettingsText.path, .path) {
-                    TextField(SettingsText.path, text: $model.path, prompt: Text(SettingsText.pathPlaceholder))
+                    TextField(SettingsText.path, text: $model.form.path, prompt: Text(SettingsText.pathPlaceholder))
                         .accessibilityIdentifier(AccessibilityID.settingsPath)
                 }
                 Button(role: .destructive) { model.requestDownload() } label: {
@@ -63,14 +64,7 @@ struct SettingsScreen: View {
                     }
                 }
                 .disabled(!model.canDownload)
-                // Colgado del botón: en iOS 26 el diálogo sale como globo que apunta a su vista.
-                .confirmationDialog(SyncText.downloadTitle, isPresented: $model.isDownloadConfirmationPresented,
-                                    titleVisibility: .visible) {
-                    Button(SyncText.downloadConfirm, role: .destructive) { Task { await model.confirmDownload() } }
-                    Button(FormText.cancel, role: .cancel) {}
-                } message: {
-                    Text(SyncText.downloadWarning)
-                }
+                .downloadDialog(isPresented: $model.isDownloadConfirmationPresented) { Task { await model.confirmDownload() } }
             } header: {
                 Text(SettingsText.advancedSection)
             } footer: {
@@ -79,7 +73,7 @@ struct SettingsScreen: View {
                     .padding(.top, 8)
                     .accessibilityIdentifier(AccessibilityID.settingsVersion)
             }
-            .listRowBackground(Theme.surface)
+            .listRowBackground(Color(look.surface))
         }
         .navigationTitle(SettingsText.title)
         .navigationBarTitleDisplayMode(.inline)

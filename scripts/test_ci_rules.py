@@ -27,7 +27,7 @@ class JobsForFilesTests(unittest.TestCase):
         self.assertEqual(rules.jobs_for(["App/Today/TodayView.swift", "Watch/RestView.swift"]), EVERYTHING)
 
     def test_lo_que_comparten_pide_todo(self):
-        for path in ("App/Shared/Theme.swift", "App/Assets.xcassets/AppIcon.appiconset/Contents.json", "UITests/Waiting.swift"):
+        for path in ("App/Shared/LookEnvironment.swift", "App/Assets.xcassets/AppIcon.appiconset/Contents.json", "UITests/Waiting.swift"):
             self.assertEqual(rules.jobs_for([path]), EVERYTHING, path)
 
     def test_paquete_proyecto_ci_y_desconocido_piden_todo(self):

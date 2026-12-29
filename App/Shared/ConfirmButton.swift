@@ -1,3 +1,4 @@
+import Presentation
 import SwiftUI
 
 /// La ✓ de una hoja: la acción principal, la única de la barra con color. `role: .confirm` la pinta
@@ -9,6 +10,6 @@ struct ConfirmButton: View {
 
     var body: some View {
         Button(role: .confirm, action: action)
-            .tint(Theme.actionBlue)
+            .tint(Color(Palette.actionBlue))
     }
 }

@@ -7,7 +7,7 @@ enum DayHeaderSize {
     case large
     /// Un nombre más largo (la ficha de un ejercicio).
     case medium
-    /// Una sola fila, con la flecha de volver delante (el entreno en curso).
+    /// Una sola fila (el entreno en curso).
     case small
 
     var titleFont: CGFloat {
@@ -28,21 +28,17 @@ enum DayHeaderSize {
 /// de deslizar para volver. La pantalla le quita solo el título (`dayHeaderNavigation`).
 struct DayHeader<Top: View, Trailing: View, Action: View>: View {
     @Environment(\.look) private var look
-    @Environment(\.dismiss) private var dismiss
     private let title: String
     private let overline: String?
     private let subtitle: String?
     private let day: RoutineTint?
     private let size: DayHeaderSize
-    private let showsBack: Bool
     private let top: Top
     private let trailing: Trailing
     private let action: Action
 
-    /// `overline`: la línea de encima del título («Te toca hoy»). `showsBack`: la flecha de volver, para
-    /// una pantalla sin la de iOS (en una pila saldrían las dos).
+    /// `overline`: la línea de encima del título («Te toca hoy»).
     init(_ title: String, overline: String? = nil, subtitle: String? = nil, day: RoutineTint?, size: DayHeaderSize = .large,
-         showsBack: Bool = false,
          @ViewBuilder top: () -> Top = { EmptyView() },
          @ViewBuilder trailing: () -> Trailing = { EmptyView() },
          @ViewBuilder action: () -> Action = { EmptyView() }) {
@@ -51,7 +47,6 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         self.subtitle = subtitle
         self.day = day
         self.size = size
-        self.showsBack = showsBack
         self.top = top()
         self.trailing = trailing()
         self.action = action()
@@ -59,10 +54,8 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if showsBack, size != .small { backButton }
             top
             HStack(alignment: size == .small ? .center : .bottom, spacing: 8) {
-                if showsBack, size == .small { backButton }
                 titles
                 trailing
             }
@@ -96,17 +89,6 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         Text(text)
             .scaledFont(14, .medium)
             .foregroundStyle(Color(look.headerSubtitle(day)))
-    }
-
-    private var backButton: some View {
-        Button { dismiss() } label: {
-            Image(systemName: "chevron.backward")
-                .scaledFont(20, .semibold)
-                .frame(minWidth: TouchTarget.minimum, minHeight: TouchTarget.minimum, alignment: .leading)
-                .contentShape(.rect)
-        }
-        .buttonStyle(DimmedButtonStyle())
-        .accessibilityLabel(HeaderText.back)
     }
 
     /// Sigue hacia arriba, fuera de la cabecera: así llena la barra de estado, también dentro de un

@@ -17,7 +17,7 @@ struct RestCount: View {
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .opacity(isDimmed ? Theme.wristDownOpacity : 1)
+            .opacity(isDimmed ? WatchOpacity.wristDown : 1)
             .accessibilityHidden(true)
     }
 }
@@ -36,7 +36,7 @@ struct RestingExercise: View {
             content.dynamicTypeSize(...DynamicTypeSize.medium)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .opacity(isDimmed ? Theme.wristDownOpacity : 1)
+        .opacity(isDimmed ? WatchOpacity.wristDown : 1)
     }
 
     private var content: some View {
@@ -100,7 +100,7 @@ struct RestRing: View {
             .animation(isDimmed || reduceMotion ? nil : .snappy(duration: 0.3), value: progress)
         }
         .padding(Self.inset)
-        .opacity(isDimmed ? Theme.wristDownOpacity : 1)
+        .opacity(isDimmed ? WatchOpacity.wristDown : 1)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

@@ -40,18 +40,12 @@ struct TodayScreen: View {
     }
 
     private func dayPicker(_ day: TodayModel.Day) -> some View {
-        // Con letra grande no caben a lo ancho.
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(model.dayOptions) { option in
-                    Button { model.select(option.id) } label: { Text(option.name) }
-                        .buttonStyle(.dayPill(.small(isProminent: option.isSelected), day.tint))
-                        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
-                        .accessibilityIdentifier(AccessibilityID.routine(option.id.rawValue))
-                }
+        PillRow {
+            ForEach(model.dayOptions) { option in
+                ChoicePill(title: option.name, isSelected: option.isSelected, day: day.tint) { model.select(option.id) }
+                    .accessibilityIdentifier(AccessibilityID.routine(option.id.rawValue))
             }
         }
-        .scrollIndicators(.hidden)
     }
 
     /// «Empezar» o, con un entreno en curso, «Seguir con el entreno», también si es de otro día.
@@ -73,20 +67,10 @@ struct TodayScreen: View {
 
     private func plan(_ day: TodayModel.Day) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(TodayText.planTitle)
-                    .scaledFont(20, .bold)
-                    .foregroundStyle(Color(look.text))
-                Text(TodayText.planDetail)
-                    .scaledFont(14)
-                    .foregroundStyle(Color(look.secondaryText))
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 4)
+            SectionTitle(title: TodayText.planTitle, detail: TodayText.planDetail).padding(.bottom, 4)
             // Por posición: un cambio pendiente puede dejar un ejercicio repetido (`PendingSwap.consume`).
             ForEach(Array(day.exercises.enumerated()), id: \.offset) { index, exercise in
-                if index > 0 { Rectangle().fill(Color(look.line)).frame(height: 1) }
+                if index > 0 { RowLine() }
                 NavigationLink(value: AppRoute.exercise(exercise.exerciseID, from: day.id)) {
                     PlannedExerciseRow(exercise: exercise, day: day.tint)
                 }
@@ -96,16 +80,5 @@ struct TodayScreen: View {
             }
         }
         .padding(.horizontal, 16)
-    }
-}
-
-/// El entreno en curso, empujado sobre Entrenar: se vuelve con la flecha de la barra o deslizando desde
-/// el borde, como en cualquier app de iOS. Volver no lo termina: se sigue desde Entrenar.
-struct WorkoutPushedScreen: View {
-    let model: TodayModel
-    let rest: RestModel
-
-    var body: some View {
-        ActiveWorkoutView(model: model, rest: rest).navigationTitle(model.title)
     }
 }

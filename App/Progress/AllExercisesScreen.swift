@@ -43,20 +43,13 @@ struct AllExercisesScreen: View {
         .keyboardDismissal()
     }
 
-    /// En una línea que se desplaza: con letra grande no caben los cuatro.
     private var filters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(model.filters) { option in
-                    Button(option.title) { model.toggle(option.filter) }
-                        .buttonStyle(.dayPill(.small(isProminent: option.isSelected), option.day))
-                        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
-                        .accessibilityIdentifier(AccessibilityID.allExercisesFilter(option.title))
-                }
+        PillRow(spacing: 8, inset: 16) {
+            ForEach(model.filters) { option in
+                ChoicePill(title: option.title, isSelected: option.isSelected, day: option.day) { model.toggle(option.filter) }
+                    .accessibilityIdentifier(AccessibilityID.allExercisesFilter(option.title))
             }
-            .padding(.horizontal, 16)
         }
-        .scrollIndicators(.hidden)
     }
 
     /// Cuántos se ven y el catálogo, que tiene también los que no se han hecho nunca (#137; hasta el
@@ -95,14 +88,7 @@ private struct AllExercisesRow: View {
 
     var body: some View {
         ExerciseLinkRow(route: row.route, name: row.name, group: row.group, day: row.day) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                if let weight = row.weight {
-                    Text(weight).scaledNumber(14, .semibold).foregroundStyle(Color(look.color(row.day))).fixedSize()
-                    Text(verbatim: "·").scaledNumber(14, .regular)
-                }
-                Text(row.reps).scaledNumber(14, .regular)
-            }
-            .foregroundStyle(Color(look.secondaryText))
+            WeightAndReps(weight: row.weight, reps: row.reps, day: row.day)
             if let lastTime = row.lastTime {
                 Text(lastTime).scaledFont(13).foregroundStyle(Color(look.secondaryText))
             }

@@ -133,6 +133,42 @@ struct WorkoutCardTests {
         #expect(today.model.activeCards[0].cells.map(\.hasError) == [false, false])
     }
 
+    // Antes iba por el puesto (2026-12-29): al subir otro, se marcaba el que quedaba en su sitio.
+    @Test("lo marcado sigue en su ejercicio al arrastrarlo, y se va al cambiarlo por otro")
+    func errorsFollowTheirExercise() async {
+        let today = await TodayHarness.started()
+        let marked = today.model.activeCards[0].exerciseID
+        await today.model.set(.reps(series: 0), text: "", at: 0)
+        await today.model.requestFinish()
+        #expect(withErrors(today) == [marked])
+        await today.model.reorder(from: 0, to: 1)
+        #expect(today.model.activeCards[1].exerciseID == marked)
+        #expect(withErrors(today) == [marked])
+        await today.model.reorder(from: 0, to: 2)
+        #expect(withErrors(today) == [marked])
+        today.model.picker.openToSwap(at: 0)
+        await today.model.picker.choose("sentadilla")
+        #expect(withErrors(today).isEmpty)
+    }
+
+    @Test("quitar un ejercicio no quita lo marcado en los demás")
+    func errorsStayWhenRemovingAnother() async {
+        let today = await TodayHarness.started()
+        let removed = today.model.activeCards[0].exerciseID
+        let marked = today.model.activeCards[1].exerciseID
+        await today.model.set(.reps(series: 0), text: "", at: 0)
+        await today.model.set(.reps(series: 0), text: "", at: 1)
+        await today.model.requestFinish()
+        #expect(withErrors(today) == [removed, marked])
+        await today.model.requestRemoval(at: 0)
+        if let prompt = today.model.removalPrompt { await today.model.confirmRemoval(prompt) }
+        #expect(withErrors(today) == [marked])
+    }
+
+    private func withErrors(_ today: TodayHarness) -> [ExerciseID] {
+        today.model.activeCards.filter { !$0.errors.isEmpty }.map(\.exerciseID)
+    }
+
     // MARK: - La vez anterior
 
     @Test("cada serie dice lo de la vez anterior, y la que no había, que es nueva")

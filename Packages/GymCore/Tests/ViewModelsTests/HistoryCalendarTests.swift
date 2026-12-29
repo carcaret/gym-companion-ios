@@ -27,30 +27,30 @@ struct HistoryCalendarTests {
 
     private func month(_ iso: String) -> YearMonth { YearMonth(of: SyncFixtures.day(iso)) }
 
-    private func trained(_ model: HistoryModel) -> [HistoryModel.DayCell] {
-        model.calendarWeeks.joined().compactMap(\.self).filter(\.isTrained)
+    private func trained(_ model: HistoryModel) -> [TrainingCalendarModel.DayCell] {
+        model.calendar.weeks.joined().compactMap(\.self).filter(\.isTrained)
     }
 
     @Test("las dos cifras: las semanas seguidas y los entrenos de este año")
     func figures() async {
         let model = await make([done("2025-12-30"), done("2026-10-13"), done("2026-10-20"), done("2026-10-23", "DIA2")])
-        #expect(model.weekStreak.value == "2")
-        #expect(model.weekStreak.label == "semanas seguidas")
-        #expect(model.weekStreak.phrase == "2 semanas seguidas")
-        #expect(model.yearWorkouts.value == "3")
-        #expect(model.yearWorkouts.phrase == "3 entrenos en 2026")
+        #expect(model.calendar.weekStreak.value == "2")
+        #expect(model.calendar.weekStreak.label == "semanas seguidas")
+        #expect(model.calendar.weekStreak.phrase == "2 semanas seguidas")
+        #expect(model.calendar.yearWorkouts.value == "3")
+        #expect(model.calendar.yearWorkouts.phrase == "3 entrenos en 2026")
     }
 
     @Test("arranca en el mes de hoy, con cada día entrenado del color de su rutina y hoy marcado")
     func currentMonth() async throws {
         let model = await make([done("2026-09-30"), done("2026-10-05"), done("2026-10-07", "DIA2"), done("2026-10-09", "VIEJA")])
-        #expect(model.calendarSpan == .month)
-        #expect(model.calendarTitle == "Octubre de 2026")
-        #expect(model.calendarWorkouts == "3 entrenos")
+        #expect(model.calendar.span == .month)
+        #expect(model.calendar.title == "Octubre de 2026")
+        #expect(model.calendar.workouts == "3 entrenos")
         #expect(trained(model).map(\.number) == ["5", "7", "9"])
         #expect(trained(model).map(\.tint) == [.day1, .day2, nil], "La que ya no existe, sin color")
         #expect(trained(model).first?.trainedLabel == "5 de octubre, Día 1")
-        let days = model.calendarWeeks.joined().compactMap(\.self)
+        let days = model.calendar.weeks.joined().compactMap(\.self)
         let today = try #require(days.first { $0.isToday })
         #expect(today.number == "25")
         #expect(!today.isTrained)
@@ -59,50 +59,50 @@ struct HistoryCalendarTests {
     @Test("la leyenda, solo las rutinas de ahora")
     func legend() async {
         let model = await make([done("2026-10-09", "VIEJA")])
-        #expect(model.legend.map(\.name) == ["Día 1", "Día 2", "Día 3"])
-        #expect(model.legend.map(\.tint) == [.day1, .day2, .day3])
+        #expect(model.calendar.legend.map(\.name) == ["Día 1", "Día 2", "Día 3"])
+        #expect(model.calendar.legend.map(\.tint) == [.day1, .day2, .day3])
     }
 
     @Test("se pasa de mes entre el del primer entreno y el de hoy")
     func months() async {
         let model = await make([done("2026-08-31"), done("2026-10-05")])
-        #expect(!model.canShowNext)
-        model.showNext()
-        #expect(model.calendarTitle == "Octubre de 2026")
-        model.showPrevious()
-        model.showPrevious()
-        #expect(model.calendarTitle == "Agosto de 2026")
+        #expect(!model.calendar.canShowNext)
+        model.calendar.showNext()
+        #expect(model.calendar.title == "Octubre de 2026")
+        model.calendar.showPrevious()
+        model.calendar.showPrevious()
+        #expect(model.calendar.title == "Agosto de 2026")
         #expect(trained(model).map(\.number) == ["31"])
-        #expect(!model.canShowPrevious)
-        model.showPrevious()
-        #expect(model.calendarTitle == "Agosto de 2026")
-        model.showNext()
-        #expect(model.calendarTitle == "Septiembre de 2026")
+        #expect(!model.calendar.canShowPrevious)
+        model.calendar.showPrevious()
+        #expect(model.calendar.title == "Agosto de 2026")
+        model.calendar.showNext()
+        #expect(model.calendar.title == "Septiembre de 2026")
     }
 
     @Test("y de año, también si el primero no tiene ese mes")
     func years() async {
         let model = await make([done("2024-12-20"), done("2025-03-04"), done("2026-10-05")])
-        model.calendarSpan = .year
-        #expect(model.calendarTitle == "2026")
-        #expect(!model.canShowNext)
-        model.showPrevious()
-        #expect(model.calendarTitle == "2025")
-        #expect(model.calendarWorkouts == "1 entreno")
-        model.showPrevious()
-        #expect(model.calendarTitle == "2024")
-        #expect(!model.canShowPrevious)
-        model.showNext()
-        model.showNext()
-        #expect(model.calendarTitle == "2026")
+        model.calendar.span = .year
+        #expect(model.calendar.title == "2026")
+        #expect(!model.calendar.canShowNext)
+        model.calendar.showPrevious()
+        #expect(model.calendar.title == "2025")
+        #expect(model.calendar.workouts == "1 entreno")
+        model.calendar.showPrevious()
+        #expect(model.calendar.title == "2024")
+        #expect(!model.calendar.canShowPrevious)
+        model.calendar.showNext()
+        model.calendar.showNext()
+        #expect(model.calendar.title == "2026")
     }
 
     @Test("el año, resumido por meses; se tocan los que hay entre el primer entreno y hoy")
     func yearMonths() async {
         let model = await make([done("2026-03-04"), done("2026-03-06"), done("2026-10-05")])
-        model.calendarSpan = .year
-        #expect(model.calendarWeeks.count == 53)
-        let months = model.yearMonths
+        model.calendar.span = .year
+        #expect(model.calendar.weeks.count == 53)
+        let months = model.calendar.yearMonths
         #expect(months.count == 12)
         #expect(months[2].title == "mar")
         #expect(months[2].count == "2")
@@ -113,35 +113,35 @@ struct HistoryCalendarTests {
     @Test("tocar un mes del año pasa a él")
     func showMonth() async {
         let model = await make([done("2026-03-04"), done("2026-10-05")])
-        model.calendarSpan = .year
-        model.showMonth(month("2026-11-01"))
-        #expect(model.calendarSpan == .year, "Aún no ha llegado")
-        model.showMonth(month("2026-03-01"))
-        #expect(model.calendarSpan == .month)
-        #expect(model.calendarTitle == "Marzo de 2026")
+        model.calendar.span = .year
+        model.calendar.showMonth(month("2026-11-01"))
+        #expect(model.calendar.span == .year, "Aún no ha llegado")
+        model.calendar.showMonth(month("2026-03-01"))
+        #expect(model.calendar.span == .month)
+        #expect(model.calendar.title == "Marzo de 2026")
     }
 
     @Test("al volver a abrir la app, Mes o Año como se dejó, sin pisar lo elegido después")
     func restoreSpan() async {
         let model = await make([done("2026-10-05")])
-        model.restoreCalendarSpan(nil)
-        model.restoreCalendarSpan("otro")
-        #expect(model.calendarSpan == .month)
-        model.restoreCalendarSpan("year")
-        #expect(model.calendarSpan == .year)
-        model.calendarSpan = .month
-        model.restoreCalendarSpan("year")
-        #expect(model.calendarSpan == .month)
+        model.calendar.restoreSpan(nil)
+        model.calendar.restoreSpan("otro")
+        #expect(model.calendar.span == .month)
+        model.calendar.restoreSpan("year")
+        #expect(model.calendar.span == .year)
+        model.calendar.span = .month
+        model.calendar.restoreSpan("year")
+        #expect(model.calendar.span == .month)
     }
 
     @Test("tocar un día abre su sesión, y al volver el calendario sigue en su mes")
     func openDay() async throws {
         let model = await make([done("2026-09-30", "DIA2"), done("2026-10-05")])
-        model.showPrevious()
+        model.calendar.showPrevious()
         try model.open(#require(trained(model).first).date)
         #expect(model.detailTitle == "Día 2")
         model.back()
-        #expect(model.calendarTitle == "Septiembre de 2026")
+        #expect(model.calendar.title == "Septiembre de 2026")
     }
 
     // Desde la ficha de un ejercicio.
@@ -156,19 +156,19 @@ struct HistoryCalendarTests {
     @Test("al borrar una sesión, el calendario, las cifras y los récords se ponen al día")
     func delete() async throws {
         let model = await make([done("2026-08-03", weight: 50), done("2026-10-14", weight: 60), done("2026-10-21", weight: 62.5)])
-        model.showPrevious()
-        model.showPrevious()
-        #expect(model.calendarTitle == "Agosto de 2026")
+        model.calendar.showPrevious()
+        model.calendar.showPrevious()
+        #expect(model.calendar.title == "Agosto de 2026")
         for day in ["2026-08-03", "2026-10-21"] {
             await model.requestDelete(SyncFixtures.day(day))
             try await model.confirmDelete(#require(model.deletePrompt))
         }
-        #expect(model.calendarTitle == "Octubre de 2026", "Ya no hay nada en agosto")
+        #expect(model.calendar.title == "Octubre de 2026", "Ya no hay nada en agosto")
         #expect(trained(model).map(\.number) == ["14"])
-        #expect(model.weekStreak.value == "1")
-        #expect(model.yearWorkouts.value == "1")
+        #expect(model.calendar.weekStreak.value == "1")
+        #expect(model.calendar.yearWorkouts.value == "1")
         #expect(model.rows.map(\.records) == [nil], "La primera vez no es un récord")
-        #expect(!model.canShowPrevious)
+        #expect(!model.calendar.canShowPrevious)
     }
 }
 

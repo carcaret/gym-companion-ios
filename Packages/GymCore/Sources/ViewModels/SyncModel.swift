@@ -202,8 +202,8 @@ public final class SyncModel {
 
     /// Probar la conexión con lo que hay escrito, sin guardar nada. El resultado no es un aviso: va
     /// debajo de los campos. Sin repo o sin token no hay nada que probar (la ✓ está apagada).
-    public func testConnection(repository name: String, branch: String, path: String, token: String) async -> Notice? {
-        guard let location = Self.location(name, branch, path), let token = Self.trimmed(token) else { return nil }
+    public func testConnection(_ form: SyncForm) async -> Notice? {
+        guard let (location, token) = form.target else { return nil }
         return switch await repository.testConnection(location, token: token) {
         case nil: SyncText.connected
         case .unauthorized: SyncText.tokenRejected
@@ -216,12 +216,10 @@ public final class SyncModel {
         }
     }
 
-    /// La ✓ de los ajustes: rama y ruta vacías toman las de siempre (`master`, `db.json`). Sin repo o sin
-    /// token no guarda (el botón está desactivado).
-    /// Devuelve si se guardó.
+    /// La ✓ de los ajustes. Sin repo o sin token no guarda (el botón está desactivado). Devuelve si se guardó.
     @discardableResult
-    public func configure(repository name: String, branch: String, path: String, token: String) async -> Bool {
-        guard let location = Self.location(name, branch, path), let token = Self.trimmed(token) else { return false }
+    public func configure(_ form: SyncForm) async -> Bool {
+        guard let (location, token) = form.target else { return false }
         do {
             switch try await repository.configure(location, token: token) {
             case .downloaded(let remote):
@@ -240,21 +238,5 @@ public final class SyncModel {
         }
         await refresh()
         return true
-    }
-
-    /// Repo y token escritos, sin contar los espacios: lo mínimo para guardar o probar.
-    public static func isComplete(repository name: String, token: String) -> Bool {
-        trimmed(name) != nil && trimmed(token) != nil
-    }
-
-    private static func location(_ name: String, _ branch: String, _ path: String) -> SyncLocation? {
-        guard let name = trimmed(name) else { return nil }
-        return SyncLocation(repository: name, branch: trimmed(branch) ?? SyncLocation.defaultBranch,
-                            path: trimmed(path) ?? SyncLocation.defaultPath)
-    }
-
-    private static func trimmed(_ text: String) -> String? {
-        let result = text.trimmingWhitespace()
-        return result.isEmpty ? nil : result
     }
 }

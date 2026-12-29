@@ -1,3 +1,4 @@
+import Presentation
 import SwiftUI
 import ViewModels
 
@@ -14,12 +15,7 @@ extension EnvironmentValues {
 extension View {
     /// El aspecto del bocadillo que sale al tocar una barra o un punto de una gráfica.
     func chartBubble() -> some View {
-        monospacedDigit()
-            .fixedSize()
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Theme.surface2, in: .rect(cornerRadius: Theme.radiusSmall))
-            .shadow(color: .black.opacity(0.45), radius: 9, y: 4)
+        modifier(ChartBubble())
     }
 
     /// El bocadillo de `selection` se va solo a los 3 s (`bubbleDuration`), desde que se levanta el dedo. Cancelado por otro
@@ -27,6 +23,20 @@ extension View {
     /// el nuevo).
     func expiringBubble<Value: Hashable & Sendable>(_ selection: Binding<TapSelection<Value>>) -> some View {
         modifier(ExpiringBubble(selection: selection))
+    }
+}
+
+private struct ChartBubble: ViewModifier {
+    @Environment(\.look) private var look
+
+    func body(content: Content) -> some View {
+        content
+            .monospacedDigit()
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Color(look.surface2), in: .rect(cornerRadius: CGFloat(look.innerRadius)))
+            .shadow(color: .black.opacity(0.45), radius: 9, y: 4)
     }
 }
 

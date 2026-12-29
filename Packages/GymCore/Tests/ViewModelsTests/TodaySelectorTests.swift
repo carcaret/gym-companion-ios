@@ -157,9 +157,9 @@ struct RoutineManagementTests {
         let today = await TodayHarness.make()
         await today.start()
         let before = try #require(await today.saved?.routines[0].exerciseIDs.count)
-        today.model.openAddPicker()
-        let first = try #require(today.model.picker?.exercises.first)
-        await today.model.choose(first.id)
+        today.model.picker.openToAdd()
+        let first = try #require(today.model.picker.content?.exercises.first)
+        await today.model.picker.choose(first.id)
         #expect(await today.saved?.routines[0].exerciseIDs.count == before + 1)
     }
 
@@ -168,10 +168,10 @@ struct RoutineManagementTests {
         let today = await TodayHarness.make()
         await today.start()
         let before = try #require(await today.saved?.routines[0].exerciseIDs.count)
-        today.model.openAddPicker()
-        today.model.isCreatePresented = true
-        today.model.createName = "Press Arnold"
-        await today.model.createExercise()
+        today.model.picker.openToAdd()
+        today.model.picker.isCreatePresented = true
+        today.model.picker.createName = "Press Arnold"
+        await today.model.picker.createExercise()
         let saved = try #require(await today.saved)
         #expect(saved.routines[0].exerciseIDs.count == before + 1)
         #expect(saved.catalog["press_arnold"] != nil)
@@ -184,15 +184,15 @@ struct RoutineManagementTests {
     func createFromSearch() async throws {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        #expect(today.model.picker?.searchCreateLabel == nil, "Sin búsqueda, la fila de siempre")
-        #expect(today.model.picker?.offersNewExercise == true)
-        today.model.pickerQuery = "  Press Arnold "
-        #expect(today.model.picker?.searchCreateLabel == "Crear «Press Arnold»")
-        #expect(today.model.picker?.offersNewExercise == false)
-        await today.model.createFromSearch()
-        #expect(today.model.picker == nil)
-        #expect(!today.model.isCreatePresented)
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.content?.searchCreateLabel == nil, "Sin búsqueda, la fila de siempre")
+        #expect(today.model.picker.content?.offersNewExercise == true)
+        today.model.picker.query = "  Press Arnold "
+        #expect(today.model.picker.content?.searchCreateLabel == "Crear «Press Arnold»")
+        #expect(today.model.picker.content?.offersNewExercise == false)
+        await today.model.picker.createFromSearch()
+        #expect(today.model.picker.content == nil)
+        #expect(!today.model.picker.isCreatePresented)
         let saved = try #require(await today.saved)
         #expect(saved.catalog["press_arnold"]?.name == "Press Arnold")
         #expect(saved.routines[0].exerciseIDs.last == "press_arnold")
@@ -203,48 +203,48 @@ struct RoutineManagementTests {
     func searchExisting() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.pickerQuery = "press banca"
-        #expect(today.model.picker?.searchCreateLabel == nil)
-        #expect(today.model.picker?.offersNewExercise == false)
+        today.model.picker.openToAdd()
+        today.model.picker.query = "press banca"
+        #expect(today.model.picker.content?.searchCreateLabel == nil)
+        #expect(today.model.picker.content?.offersNewExercise == false)
     }
 
     @Test("crear ejercicio con nombre duplicado muestra warning y modal sigue abierto")
     func duplicate() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.isCreatePresented = true
-        today.model.createName = "Press Banca"
-        await today.model.createExercise()
+        today.model.picker.openToAdd()
+        today.model.picker.isCreatePresented = true
+        today.model.picker.createName = "Press Banca"
+        await today.model.picker.createExercise()
         // Cambiado con la aprobación del usuario (2026-10-27): el aviso va en el mensaje de la
         // alerta, que se vuelve a abrir (un aviso quedaba debajo de ella).
-        #expect(today.model.createMessage == TodayText.alreadyExists)
+        #expect(today.model.picker.createMessage == TodayText.alreadyExists)
         #expect(today.app.notice == nil)
-        #expect(today.model.isCreatePresented)
-        #expect(today.model.createName == "Press Banca")
+        #expect(today.model.picker.isCreatePresented)
+        #expect(today.model.picker.createName == "Press Banca")
     }
 
     @Test("crear ejercicio nuevo cierra el modal tras éxito")
     func createCloses() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.isCreatePresented = true
-        today.model.createName = "Ejercicio Único XYZ"
-        await today.model.createExercise()
-        #expect(!today.model.isCreatePresented)
-        #expect(today.model.picker == nil)
+        today.model.picker.openToAdd()
+        today.model.picker.isCreatePresented = true
+        today.model.picker.createName = "Ejercicio Único XYZ"
+        await today.model.picker.createExercise()
+        #expect(!today.model.picker.isCreatePresented)
+        #expect(today.model.picker.content == nil)
     }
 
     @Test("buscar ejercicio en modal filtra correctamente")
     func search() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.pickerQuery = "sentad"
-        #expect((today.model.picker?.exercises.count ?? 0) >= 1)
-        #expect(today.model.picker?.exercises.allSatisfy { $0.name.searchFolded.contains("sentad") } == true)
+        today.model.picker.openToAdd()
+        today.model.picker.query = "sentad"
+        #expect((today.model.picker.content?.exercises.count ?? 0) >= 1)
+        #expect(today.model.picker.content?.exercises.allSatisfy { $0.name.searchFolded.contains("sentad") } == true)
     }
 
     @Test("añadir ejercicio durante entreno activo aparece como card")
@@ -252,9 +252,9 @@ struct RoutineManagementTests {
         let today = await TodayHarness.make()
         await today.start()
         let before = today.model.activeCards.count
-        today.model.openAddPicker()
-        let first = try #require(today.model.picker?.exercises.first)
-        await today.model.choose(first.id)
+        today.model.picker.openToAdd()
+        let first = try #require(today.model.picker.content?.exercises.first)
+        await today.model.picker.choose(first.id)
         #expect(today.model.activeCards.count == before + 1)
     }
 
@@ -263,10 +263,10 @@ struct RoutineManagementTests {
         let today = await TodayHarness.make()
         await today.start()
         let before = today.model.activeCards.count
-        today.model.openAddPicker()
-        today.model.isCreatePresented = true
-        today.model.createName = "Ejercicio Mid Entreno"
-        await today.model.createExercise()
+        today.model.picker.openToAdd()
+        today.model.picker.isCreatePresented = true
+        today.model.picker.createName = "Ejercicio Mid Entreno"
+        await today.model.picker.createExercise()
         #expect(today.model.activeCards.count == before + 1)
         let saved = try #require(await today.saved)
         #expect(saved.routines[0].exerciseIDs.contains("ejercicio_mid_entreno"))
@@ -280,10 +280,10 @@ struct RoutineManagementTests {
     func createdIsCard() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.isCreatePresented = true
-        today.model.createName = "Hammer Curl Unicornio"
-        await today.model.createExercise()
+        today.model.picker.openToAdd()
+        today.model.picker.isCreatePresented = true
+        today.model.picker.createName = "Hammer Curl Unicornio"
+        await today.model.picker.createExercise()
         #expect(today.model.activeCards.contains { $0.title == "Hammer Curl Unicornio" })
     }
 }
@@ -368,8 +368,8 @@ struct BestRecentPreloadTests {
     func addMidWorkout() async throws {
         let today = await TodayHarness.make(data())
         await today.start()
-        today.model.openAddPicker()
-        await today.model.choose("curl_biceps")
+        today.model.picker.openToAdd()
+        await today.model.picker.choose("curl_biceps")
         let log = try #require(await today.savedToday?.logs.first { $0.exerciseID == "curl_biceps" })
         #expect(log.weight == 20)
         #expect(log.actualReps == [10, 10, 10])
@@ -385,11 +385,11 @@ struct CreateExerciseScreenTests {
     func withGroup() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.openCreate()
-        today.model.createName = "Press Arnold"
-        today.model.createGroup = .hombros
-        await today.model.createExercise()
+        today.model.picker.openToAdd()
+        today.model.picker.openCreate()
+        today.model.picker.createName = "Press Arnold"
+        today.model.picker.createGroup = .hombros
+        await today.model.picker.createExercise()
         #expect(today.app.data?.catalog[ExerciseID(ExerciseID.slug(from: "Press Arnold"))]?.group == .hombros)
     }
 
@@ -397,13 +397,13 @@ struct CreateExerciseScreenTests {
     func startsEmpty() async {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openAddPicker()
-        today.model.openCreate()
-        today.model.createName = "Algo"
-        today.model.createGroup = .pecho
-        today.model.isCreatePresented = false
-        today.model.openCreate()
-        #expect(today.model.createName.isEmpty)
-        #expect(today.model.createGroup == nil)
+        today.model.picker.openToAdd()
+        today.model.picker.openCreate()
+        today.model.picker.createName = "Algo"
+        today.model.picker.createGroup = .pecho
+        today.model.picker.isCreatePresented = false
+        today.model.picker.openCreate()
+        #expect(today.model.picker.createName.isEmpty)
+        #expect(today.model.picker.createGroup == nil)
     }
 }

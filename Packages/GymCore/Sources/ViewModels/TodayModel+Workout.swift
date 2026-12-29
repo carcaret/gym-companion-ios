@@ -28,8 +28,8 @@ extension TodayModel {
     /// «Día 1», su color, cuántos ejercicios y si ya hay un récord. `nil` sin entreno en curso.
     public var workoutHeader: WorkoutHeader? {
         guard let session = activeSession else { return nil }
-        return WorkoutHeader(title: RoutineText.shortName(data.routines.name(of: session.routineID)),
-                             day: RoutineTint.of(session.routineID, in: data.routines.map(\.id)),
+        return WorkoutHeader(title: data.routines.shortName(of: session.routineID),
+                             day: data.routines.tint(of: session.routineID),
                              exercises: session.logs.count, hasRecord: hasRecord)
     }
 
@@ -54,9 +54,6 @@ extension TodayModel {
             card(for: log, index: index, isOpen: log.exerciseID == openExercise, editable: true, anchor: session.date)
         }
     }
-
-    /// Las tarjetas se pueden arrastrar solo con un entreno en curso (no en la vista previa).
-    public var canReorder: Bool { stage == .active }
 
     /// La insignia de récord del título.
     public var hasRecord: Bool { activeCards.contains(where: \.hasRecord) }
@@ -143,7 +140,7 @@ extension TodayModel {
         await commitTyping()
         var data = data
         guard data.reorderWorkout(from: source, to: destination, on: today) else { return }
-        editing.unfocus()
+        editing.moveLog(from: source, to: destination)
         await app.update(data)
     }
 
@@ -212,7 +209,7 @@ extension TodayModel {
         if day == today {
             isFinishPromptPresented = false
             editing.unfocus()
-            editing.validationErrors = [:]
+            editing.clearErrors()
             storedStage = .selector
             openExercise = nil
             workoutStart = nil
@@ -226,14 +223,10 @@ extension TodayModel {
     /// Marca los errores del entreno en curso y avisa con `notice`; devuelve si se puede terminar.
     private func validateForFinish(notice: Notice = ValidationText.reviewMarked) -> Bool {
         guard let session = activeSession else { return false }
-        let validation = session.validation
-        editing.validationErrors = validation.errorsByLog
-        guard validation.isValid else {
-            if let first = validation.errorsByLog.keys.min() { openExercise = session.logs[first].exerciseID }
-            app.notice = notice
-            return false
-        }
-        return true
+        guard let first = editing.validate(session.logs) else { return true }
+        openExercise = session.logs[first].exerciseID
+        app.notice = notice
+        return false
     }
 
     // MARK: - Quitar
@@ -265,12 +258,11 @@ extension TodayModel {
     }
 
     private func remove(_ exercise: ExerciseID, alsoFromRoutine: Bool) async {
-        guard activeSession != nil else { return }
+        guard let session = activeSession else { return }
         var data = data
         data.removeFromWorkout(exercise, alsoFromRoutine: alsoFromRoutine, on: today)
         if openExercise == exercise { openExercise = nil }
-        editing.unfocus()
-        editing.validationErrors = [:]
+        editing.arrangeLogs(session.logs.indices.filter { session.logs[$0].exerciseID != exercise })
         await app.update(data)
     }
 

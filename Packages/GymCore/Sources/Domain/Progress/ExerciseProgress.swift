@@ -15,8 +15,6 @@ public struct ExerciseProgress: Hashable, Sendable {
     public var weight: Double
     /// Las 3 últimas sesiones, la más antigua primero.
     public var recentSessions: [RecentSession]
-    /// Sus reps.
-    public var recentReps: [[Int]] { recentSessions.map(\.reps) }
     public var status: ProgressStatus
     /// Sesiones al peso actual después del último récord de reps, las que no lo han superado (0 si
     /// la última lo batió). También en los que progresan sin llegar al umbral del estancado.

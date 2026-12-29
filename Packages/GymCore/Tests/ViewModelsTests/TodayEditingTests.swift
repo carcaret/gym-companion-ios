@@ -11,8 +11,8 @@ import ViewModels
 @MainActor
 private func swap(_ today: TodayHarness, at index: Int, to exercise: ExerciseID) async {
     today.model.toggleCard(today.model.activeCards[index].exerciseID)
-    today.model.openSwapPicker(at: index)
-    await today.model.choose(exercise)
+    today.model.picker.openToSwap(at: index)
+    await today.model.picker.choose(exercise)
 }
 
 // tests/e2e/workout-swap.spec.js
@@ -62,14 +62,14 @@ struct WorkoutSwapTests {
     func noSwapCandidates() async {
         let today = await TodayHarness.make()
         await today.start()
-        #expect(today.model.canSwap)
+        #expect(today.model.picker.canSwap)
         var data = today.app.data!
         let inWorkout = Set(data.history.session(on: today.today)!.logs.map(\.exerciseID))
         data.catalog = Catalog(data.catalog.all.filter { inWorkout.contains($0.id) })
         await today.app.update(data)
-        #expect(!today.model.canSwap)
-        today.model.openSwapPicker(at: 0)
-        #expect(today.model.picker == nil)
+        #expect(!today.model.picker.canSwap)
+        today.model.picker.openToSwap(at: 0)
+        #expect(today.model.picker.content == nil)
         #expect(today.app.notice == nil)
     }
 
@@ -77,8 +77,8 @@ struct WorkoutSwapTests {
     func excludesPresent() async throws {
         let today = await TodayHarness.make()
         await today.start()
-        today.model.openSwapPicker(at: 0)
-        let names = try #require(today.model.picker?.exercises.map(\.name))
+        today.model.picker.openToSwap(at: 0)
+        let names = try #require(today.model.picker.content?.exercises.map(\.name))
         #expect(!names.contains("Press Banca"))
         #expect(!names.contains("Curl Bíceps"))
         #expect(names.contains("Sentadilla"))
@@ -90,8 +90,8 @@ struct WorkoutSwapTests {
         await today.start()
         await swap(today, at: 0, to: "sentadilla")
         #expect(await today.savedToday?.logs[0].swappedFrom == "press_banca")
-        today.model.openSwapPicker(at: 0)
-        await today.model.choose("press_banca")
+        today.model.picker.openToSwap(at: 0)
+        await today.model.picker.choose("press_banca")
         let log = try #require(await today.savedToday?.logs[0])
         #expect(log.exerciseID == "press_banca")
         #expect(log.swappedFrom == nil)
@@ -116,9 +116,9 @@ struct WorkoutSwapTests {
         let today = await TodayHarness.make()
         await today.start()
         await swap(today, at: 0, to: "sentadilla")
-        today.model.openAddPicker()
-        #expect(today.model.picker?.title.contains("Añadir") == true)
-        #expect(today.model.picker?.exercises.contains { $0.name == "Sentadilla" } == false)
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.content?.title.contains("Añadir") == true)
+        #expect(today.model.picker.content?.exercises.contains { $0.name == "Sentadilla" } == false)
     }
 }
 
@@ -148,12 +148,12 @@ struct WorkoutSwapOrderTests {
         let today = await TodayHarness.make(data())
         await today.start()
         today.model.toggleCard("press_banca")
-        today.model.openSwapPicker(at: 0)
+        today.model.picker.openToSwap(at: 0)
         return today
     }
 
     private func names(_ today: TodayHarness) -> [String] {
-        today.model.picker?.exercises.map(\.name) ?? []
+        today.model.picker.content?.exercises.map(\.name) ?? []
     }
 
     @Test("1 — ejercicios de la rutina activa (DIA1) no aparecen en el modal")
@@ -188,14 +188,14 @@ struct WorkoutSwapOrderTests {
     @Test("8 — se puede seleccionar un ejercicio de cualquier tier y el swap funciona")
     func anyTier() async {
         let today = await openSwap()
-        await today.model.choose("sentadilla")
+        await today.model.picker.choose("sentadilla")
         #expect(today.model.activeCards[0].title == "Sentadilla")
     }
 
     @Test("9 — tras swap, la rutina DIA1 sigue intacta en localStorage")
     func routineIntact() async throws {
         let today = await openSwap()
-        await today.model.choose("apertura")
+        await today.model.picker.choose("apertura")
         let routine = try #require(await today.saved?.routines[0].exerciseIDs)
         #expect(routine.contains("press_banca"))
         #expect(!routine.contains("apertura"))
@@ -204,8 +204,8 @@ struct WorkoutSwapOrderTests {
     @Test("10 — búsqueda filtra: con \"press\" solo queda visible Press Inclinado")
     func search() async {
         let today = await openSwap()
-        today.model.pickerQuery = "press"
-        #expect(today.model.picker?.exercises.map(\.id) == ["press_inclinado"])
+        today.model.picker.query = "press"
+        #expect(today.model.picker.content?.exercises.map(\.id) == ["press_inclinado"])
     }
 }
 
@@ -216,11 +216,11 @@ struct PermanentSwapTests {
     @Test("arranca en solo hoy; para siempre cambia la rutina y no ofrece el cambio recíproco")
     func always() async {
         let today = await TodayHarness.started(routine: "DIA2")
-        today.model.openSwapPicker(at: 0)
-        #expect(today.model.picker?.offersScope == true)
-        #expect(today.model.pickerScope == .today)
-        today.model.pickerScope = .always
-        await today.model.choose("curl_biceps")
+        today.model.picker.openToSwap(at: 0)
+        #expect(today.model.picker.content?.offersScope == true)
+        #expect(today.model.picker.scope == .today)
+        today.model.picker.scope = .always
+        await today.model.picker.choose("curl_biceps")
         #expect(today.model.activeCards[0].title == "Curl Bíceps")
         #expect(await today.saved?.routines[1].exerciseIDs.first == "curl_biceps")
         #expect(today.model.reciprocalOffer == nil)
@@ -229,29 +229,29 @@ struct PermanentSwapTests {
     @Test("cada selector se abre con lo suyo, sin recordar lo elegido antes")
     func resets() async {
         let today = await TodayHarness.started()
-        today.model.openSwapPicker(at: 0)
-        today.model.pickerScope = .always
-        today.model.closePicker()
-        today.model.openSwapPicker(at: 0)
-        #expect(today.model.pickerScope == .today)
-        today.model.openAddPicker()
-        #expect(today.model.pickerScope == .always)
+        today.model.picker.openToSwap(at: 0)
+        today.model.picker.scope = .always
+        today.model.picker.close()
+        today.model.picker.openToSwap(at: 0)
+        #expect(today.model.picker.scope == .today)
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.scope == .always)
     }
 
     @Test("uno ya cambiado por hoy se puede dejar para siempre; buscando, no estorba")
     func keep() async throws {
         let today = await TodayHarness.started()
         await swap(today, at: 0, to: "sentadilla")
-        today.model.openSwapPicker(at: 0)
-        #expect(today.model.picker?.keptSwap == nil, "Solo hoy ya lo está")
-        today.model.pickerScope = .always
-        let kept = try #require(today.model.picker?.keptSwap)
+        today.model.picker.openToSwap(at: 0)
+        #expect(today.model.picker.content?.keptSwap == nil, "Solo hoy ya lo está")
+        today.model.picker.scope = .always
+        let kept = try #require(today.model.picker.content?.keptSwap)
         #expect(kept.label == "Dejar Sentadilla para siempre")
-        today.model.pickerQuery = "press"
-        #expect(today.model.picker?.keptSwap == nil)
-        today.model.pickerQuery = ""
-        await today.model.choose(kept.exercise)
-        #expect(today.model.picker == nil)
+        today.model.picker.query = "press"
+        #expect(today.model.picker.content?.keptSwap == nil)
+        today.model.picker.query = ""
+        await today.model.picker.choose(kept.exercise)
+        #expect(today.model.picker.content == nil)
         #expect(await today.savedToday?.logs[0].swappedFrom == nil)
         #expect(await today.saved?.routines[0].exerciseIDs == ["sentadilla", "curl_biceps", "ejercicio_sin_historial"])
     }
@@ -261,21 +261,21 @@ struct PermanentSwapTests {
         var data = PWATestDB.data
         data.catalog = Catalog(data.catalog.all + [Exercise(id: "abdominales", name: "Abdominales", group: .core)])
         let today = await TodayHarness.started(data)
-        today.model.openSwapPicker(at: 1)
-        #expect(today.model.picker?.exercises.map(\.id) == ["sentadilla", "abdominales"])
-        today.model.pickerScope = .always
-        #expect(today.model.picker?.exercises.map(\.id) == ["abdominales", "sentadilla"])
+        today.model.picker.openToSwap(at: 1)
+        #expect(today.model.picker.content?.exercises.map(\.id) == ["sentadilla", "abdominales"])
+        today.model.picker.scope = .always
+        #expect(today.model.picker.content?.exercises.map(\.id) == ["abdominales", "sentadilla"])
     }
 
     @Test("un ejercicio nuevo se puede crear al cambiar, solo hoy o para siempre")
     func create() async {
         for scope in ExerciseScope.allCases {
             let today = await TodayHarness.started()
-            today.model.openSwapPicker(at: 0)
-            #expect(today.model.picker?.offersNewExercise == true)
-            today.model.pickerScope = scope
-            today.model.pickerQuery = "Press Arnold"
-            await today.model.createFromSearch()
+            today.model.picker.openToSwap(at: 0)
+            #expect(today.model.picker.content?.offersNewExercise == true)
+            today.model.picker.scope = scope
+            today.model.picker.query = "Press Arnold"
+            await today.model.picker.createFromSearch()
             #expect(await today.saved?.catalog["press_arnold"] != nil)
             #expect(today.model.activeCards.map(\.title) == ["Press Arnold", "Curl Bíceps", "Ejercicio Sin Historial"])
             #expect(await today.saved?.routines[0].exerciseIDs.first == (scope == .always ? "press_arnold" : "press_banca"))
@@ -285,10 +285,10 @@ struct PermanentSwapTests {
     @Test("crear al añadir solo hoy no toca la rutina")
     func createOneOff() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        today.model.pickerQuery = "Press Arnold"
-        await today.model.createFromSearch()
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        today.model.picker.query = "Press Arnold"
+        await today.model.picker.createFromSearch()
         #expect(await today.savedToday?.logs.last?.oneOff == true)
         #expect(await today.saved?.routines[0].exerciseIDs == ["press_banca", "curl_biceps", "ejercicio_sin_historial"])
     }
@@ -298,12 +298,12 @@ struct PermanentSwapTests {
         var data = PWATestDB.data
         data.catalog = Catalog(data.catalog.all + [Exercise(id: "abdominales", name: "Abdominales", group: .core)])
         let today = await TodayHarness.started(data)
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        await today.model.choose("sentadilla")
-        today.model.openSwapPicker(at: 3)
-        #expect(today.model.picker != nil)
-        #expect(today.model.picker?.offersScope == false)
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        await today.model.picker.choose("sentadilla")
+        today.model.picker.openToSwap(at: 3)
+        #expect(today.model.picker.content != nil)
+        #expect(today.model.picker.content?.offersScope == false)
     }
 }
 
@@ -407,8 +407,8 @@ struct ReciprocalSwapTests {
         let first = try #require(await today.saved?.pendingSwaps["DIA1"])
         #expect(first.from == "curl_biceps")
         #expect(first.to == "sentadilla")
-        today.model.openSwapPicker(at: 0)
-        await today.model.choose("sentadilla")
+        today.model.picker.openToSwap(at: 0)
+        await today.model.picker.choose("sentadilla")
         #expect(today.model.activeCards[0].title == "Sentadilla")
         #expect(today.model.reciprocalOffer == nil)
         #expect(await today.saved?.pendingSwaps["DIA1"] == first)
@@ -573,17 +573,17 @@ struct OneOffExerciseTests {
     @Test("1 — el chip aparece en el modal y arranca apagado")
     func chipOff() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
+        today.model.picker.openToAdd()
         // Dos opciones en vez del chip (decisión del usuario, 2026-12-25): «Siempre» es el chip apagado.
-        #expect(today.model.picker?.offersScope == true)
-        #expect(today.model.pickerScope == .always)
+        #expect(today.model.picker.content?.offersScope == true)
+        #expect(today.model.picker.scope == .always)
     }
 
     @Test("2 — chip apagado: el ejercicio entra en la rutina (comportamiento de siempre)")
     func off() async throws {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        await today.model.picker.choose("sentadilla")
         #expect(await today.saved?.routines[0].exerciseIDs.contains("sentadilla") == true)
         let logs = try #require(await today.savedToday?.logs)
         #expect(logs.count == 4)
@@ -594,9 +594,9 @@ struct OneOffExerciseTests {
     @Test("3 — chip encendido: entra en el entreno pero NO en la rutina")
     func on() async throws {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        await today.model.picker.choose("sentadilla")
         // Sin aviso: la tarjeta nueva ya se ve, y «Solo esta sesión» lo eligió el usuario (quitado con la aprobación del usuario, 2026-10-26).
         #expect(today.app.notice == nil)
         #expect(today.model.activeCards.count == 4)
@@ -609,19 +609,19 @@ struct OneOffExerciseTests {
     @Test("4 — chip encendido oculta \"Crear nuevo ejercicio\"; apagarlo lo devuelve")
     func createHidden() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        #expect(today.model.picker?.offersNewExercise == true)
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.content?.offersNewExercise == true)
         // Cambiado con la aprobación del usuario (2026-12-25): solo hoy también se puede crear.
-        today.model.pickerScope = .today
-        #expect(today.model.picker?.offersNewExercise == true)
+        today.model.picker.scope = .today
+        #expect(today.model.picker.content?.offersNewExercise == true)
     }
 
     @Test("5 — la card puntual dice \"Quitar\" y se borra sin modal ni tocar la rutina")
     func removeOneOff() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        await today.model.picker.choose("sentadilla")
         #expect(today.model.activeCards[3].removeLabel == "Quitar")
         await today.model.requestRemoval(at: 3)
         #expect(today.model.removalPrompt == nil)
@@ -632,9 +632,9 @@ struct OneOffExerciseTests {
     @Test("6 — reordenar con un puntual presente no mete el puntual en la rutina")
     func reorderWithOneOff() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        await today.model.picker.choose("sentadilla")
         await today.model.reorder(from: 0, to: 1)
         // Sin aviso: la tarjeta ya se ve en su sitio (quitado con la aprobación del usuario, 2026-10-26).
         #expect(today.app.notice == nil)
@@ -645,9 +645,9 @@ struct OneOffExerciseTests {
     @Test("7 — al finalizar, el puntual queda en el historial y la rutina sigue limpia")
     func finish() async {
         let today = await TodayHarness.started()
-        today.model.openAddPicker()
-        today.model.pickerScope = .today
-        await today.model.choose("sentadilla")
+        today.model.picker.openToAdd()
+        today.model.picker.scope = .today
+        await today.model.picker.choose("sentadilla")
         await today.finish()
         #expect(today.model.stage == .selector)
         #expect(await today.savedToday?.logs.map(\.exerciseID).contains("sentadilla") == true)
@@ -833,7 +833,7 @@ struct CompletedViewTests {
     func notEditable() async {
         let today = await completed()
         #expect(today.model.activeCards.isEmpty)
-        #expect(!today.model.canReorder)
+        #expect(!today.model.hasActiveWorkout)
     }
 
     @Test("el subtitle muestra peso, series y reps formateados")
@@ -923,8 +923,8 @@ struct TodayNavigationButtonsTests {
     func noAddInPreview() async {
         let today = await TodayHarness.make()
         today.model.select("DIA1")
-        today.model.openAddPicker()
-        #expect(today.model.picker == nil)
+        today.model.picker.openToAdd()
+        #expect(today.model.picker.content == nil)
     }
 
     @Test("routine preview: botón Volver vuelve al selector de rutinas")

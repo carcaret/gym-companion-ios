@@ -17,6 +17,15 @@ public struct RestTimer: Hashable, Sendable {
         case resting(Duration)
         /// Cumplido: sigue contando hasta `resetAfter`.
         case overdue(Duration)
+
+        /// Cuánto se ha cumplido, 0…1.
+        public var progress: Double {
+            switch self {
+            case .idle: 0
+            case .resting(let elapsed): elapsed / RestTimer.alertAfter
+            case .overdue: 1
+            }
+        }
     }
 
     /// En qué momento del entreno empezó, si se ha tocado.

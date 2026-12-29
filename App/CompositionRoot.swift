@@ -33,8 +33,8 @@ struct CompositionRoot {
     let settings: SettingsModel
     /// Lo de Salud que se sube a GitHub (fuera de la demo).
     let health: HealthModel?
-    /// Lo que envía el reloj (fuera de la demo).
-    private let watchPublisher: WatchConnectivityPublisher?
+    /// El reloj: lo que se le manda y lo que llega de él (fuera de la demo).
+    let watch: WatchConnectivityPublisher?
     private let clock: SystemClock
 
     init(bundle: Bundle = .main, demo: DemoEnvironment = DemoEnvironment()) {
@@ -45,6 +45,9 @@ struct CompositionRoot {
         let clock = SystemClock()
         self.clock = clock
         self.demo = demo
+        // En la demo no hay reloj, ni Salud, ni nada que vibre o se quede en la pantalla de bloqueo: los
+        // datos de ejemplo no son los del usuario.
+        func unlessDemo<Service>(_ make: () -> Service) -> Service? { demo.isDemo ? nil : make() }
         // El `db.json` y el `salud.json` van al mismo repo: sus subidas, de una en una.
         let uploads = GitHubUploadQueue()
         repository = TrainingRepository(
@@ -55,32 +58,33 @@ struct CompositionRoot {
             clock: clock,
             background: UIKitBackgroundActivity()
         )
-        // Con `-demo` el reloj no recibe nada: los datos de ejemplo no son los del usuario.
-        let watchPublisher = demo.isDemo ? nil : WatchConnectivityPublisher()
-        self.watchPublisher = watchPublisher
-        // El descanso es el mismo en el reloj (en la demo no: no hay reloj, ni nada que vibre).
-        rest = RestModel(clock: clock, publisher: demo.isDemo ? nil : WatchConnectivityRestPublisher(),
-                         alert: demo.isDemo ? nil : VibrationRestAlert())
-        model = AppModel(repository: repository, watch: watchPublisher.map { WatchRelay(publisher: $0, clock: clock) }, rest: rest)
+        let watch = unlessDemo { WatchConnectivityPublisher() }
+        self.watch = watch
+        // El descanso es el mismo en el reloj.
+        rest = RestModel(clock: clock, publisher: unlessDemo { WatchConnectivityRestPublisher() }, alert: unlessDemo { VibrationRestAlert() })
+        model = AppModel(repository: repository, watch: watch.map { WatchRelay(publisher: $0, clock: clock) }, rest: rest)
         sync = SyncModel(repository: repository, app: model, noticeDuration: demo.noticeDuration)
         bubbleDuration = demo.bubbleDuration
         navigation = NavigationModel()
-        // Empezar el entreno abre el reloj para que lo mida (en la demo no: no hay reloj).
-        today = TodayModel(app: model, clock: clock, watchLauncher: demo.isDemo ? nil : HealthKitWatchLauncher())
-        // En la demo no: el entreno de mentira se quedaría en la pantalla de bloqueo.
-        activity = demo.isDemo ? nil : WorkoutActivityModel(app: model, today: today, rest: rest, clock: clock, activity: LiveWorkoutActivity())
+        // Empezar el entreno abre el reloj para que lo mida.
+        today = TodayModel(app: model, clock: clock, watchLauncher: unlessDemo { HealthKitWatchLauncher() })
+        activity = unlessDemo { [model, today, rest] in
+            WorkoutActivityModel(app: model, today: today, rest: rest, clock: clock, activity: LiveWorkoutActivity())
+        }
         // Borrar una sesión borra también su entreno de Fitness: lo busca el iPhone y lo borra el
-        // reloj, que lo guardó (en la demo no: no toca Salud).
-        history = HistoryModel(app: model, clock: clock, healthWorkouts: watchPublisher.map {
+        // reloj, que lo guardó.
+        history = HistoryModel(app: model, clock: clock, healthWorkouts: watch.map {
             WatchConnectivityWorkoutDeleter(finder: HealthKitWorkoutStore(), publisher: $0)
         })
         progress = ProgressModel(app: model, clock: clock)
         monthSummary = MonthSummaryModel(app: model, clock: clock)
         catalog = CatalogModel(app: model)
-        // Lo de Salud va al `salud.json`, junto al `db.json` (en la demo no: no toca Salud ni GitHub).
-        health = demo.isDemo ? nil : HealthModel(export: HealthExport(
-            source: HealthKitSampleSource(), remote: GitHubHealthRecordStore(uploads: uploads), repository: repository, clock: clock
-        ))
+        // Lo de Salud va al `salud.json`, junto al `db.json`.
+        health = unlessDemo { [repository] in
+            HealthModel(export: HealthExport(
+                source: HealthKitSampleSource(), remote: GitHubHealthRecordStore(uploads: uploads), repository: repository, clock: clock
+            ))
+        }
         settings = SettingsModel(sync: sync, repository: repository, version: appVersion, health: health)
     }
 
@@ -104,26 +108,6 @@ struct CompositionRoot {
     /// El resumen de un mes concreto.
     func monthSummary(of month: YearMonth) -> MonthSummaryModel {
         MonthSummaryModel(month: month, app: model, clock: clock)
-    }
-
-    /// Cada día cuyo entreno se ha terminado en el reloj; en la demo, ninguno.
-    func finishedOnWatch() -> AsyncStream<LocalDate> {
-        watchPublisher?.finishedOnWatch ?? AsyncStream { $0.finish() }
-    }
-
-    /// Cada entreno empezado en el reloj; en la demo, ninguno.
-    func startedOnWatch() -> AsyncStream<PhoneWorkoutStart> {
-        watchPublisher?.startedOnWatch ?? AsyncStream { $0.finish() }
-    }
-
-    /// Cada cambio del descanso hecho en el reloj; en la demo, ninguno.
-    func restOnWatch() -> AsyncStream<RestChange> {
-        watchPublisher?.restOnWatch ?? AsyncStream { $0.finish() }
-    }
-
-    /// Cada cambio del ejercicio en el que se está en el reloj; en la demo, ninguno.
-    func exerciseOnWatch() -> AsyncStream<ExerciseOnWatch> {
-        watchPublisher?.exerciseOnWatch ?? AsyncStream { $0.finish() }
     }
 
     /// Cada vez que vuelve la red.

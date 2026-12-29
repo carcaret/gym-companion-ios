@@ -34,13 +34,3 @@ struct ListCard<Content: View>: View {
             .background(Color(look.surface), in: .rect(cornerRadius: CGFloat(look.cardRadius)))
     }
 }
-
-/// La línea fina entre dos filas de una sección, con su sangría a la izquierda, como en iOS.
-struct ListSeparator: View {
-    @Environment(\.look) private var look
-    let inset: CGFloat
-
-    var body: some View {
-        Rectangle().fill(Color(look.line)).frame(height: 0.5).padding(.leading, inset)
-    }
-}

@@ -90,7 +90,6 @@ targets:
       - App/Shared/LaunchArgument.swift
       - App/Shared/LookEnvironment.swift
       - App/Shared/ScaledFont.swift
-      - App/Shared/Theme.swift
       - App/Shared/TouchTarget.swift
     dependencies:
       - package: GymCore
@@ -138,7 +137,6 @@ targets:
       - App/Shared/LaunchArgument.swift
       - App/Shared/AccessibilityID.swift
       - App/Shared/PresentationBinding.swift
-      - App/Shared/Theme.swift
       - App/Shared/LookEnvironment.swift
       - App/Shared/ScaledFont.swift
       - App/Shared/BodyFigure.swift

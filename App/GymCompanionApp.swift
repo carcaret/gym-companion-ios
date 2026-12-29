@@ -14,36 +14,22 @@ struct GymCompanionApp: App {
     /// escuchan desde que arranca la app, no desde la pantalla: pueden despertarla en segundo plano, sin
     /// escena.
     init() {
-        let lifecycle = lifecycle
-        let finished = root.finishedOnWatch()
-        Task {
-            for await day in finished {
-                await lifecycle.workoutFinishedOnWatch(on: day)
-            }
-        }
-        let started = root.startedOnWatch()
-        Task {
-            for await request in started {
-                await lifecycle.workoutStartedOnWatch(request)
-            }
-        }
-        let exercises = root.exerciseOnWatch()
-        Task {
-            for await exercise in exercises {
-                await lifecycle.exerciseChangedOnWatch(exercise)
-            }
-        }
-        let rest = root.rest
-        let restChanges = root.restOnWatch()
-        Task {
-            for await change in restChanges {
-                rest.receive(change)
-            }
+        if let watch = root.watch {
+            let (lifecycle, rest) = (lifecycle, root.rest)
+            Self.listen(watch.finishedOnWatch) { await lifecycle.workoutFinishedOnWatch(on: $0) }
+            Self.listen(watch.startedOnWatch) { await lifecycle.workoutStartedOnWatch($0) }
+            Self.listen(watch.exerciseOnWatch) { await lifecycle.exerciseChangedOnWatch($0) }
+            Self.listen(watch.restOnWatch) { rest.receive($0) }
         }
         if let activity = root.activity {
             activity.observe()
             RestIntent.setResting = { await activity.setResting($0) }
         }
+    }
+
+    /// Cada lista de avisos, por su lado: terminar un entreno espera a que se suba y no frena el descanso.
+    private static func listen<Event: Sendable>(_ events: AsyncStream<Event>, _ handle: @escaping @MainActor (Event) async -> Void) {
+        Task { for await event in events { await handle(event) } }
     }
 
     @ViewBuilder private var content: some View {

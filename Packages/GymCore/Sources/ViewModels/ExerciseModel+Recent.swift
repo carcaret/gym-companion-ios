@@ -76,7 +76,7 @@ extension ExerciseModel {
             let result = ExerciseText.seriesResult(reps, target: log.targetReps)
             return SeriesResult(reps: LogText.reps([reps]), result: result,
                                 meetsTarget: reps.map { RepOutcome(reps: $0, target: log.targetReps).meetsTarget },
-                                spoken: [CardAccessibilityText.seriesLabel(index), reps.map(String.init) ?? "sin completar", result]
+                                spoken: [CardAccessibilityText.seriesLabel(index), LogText.spokenReps(reps), result]
                                     .filter { !$0.isEmpty }.joined(separator: ", "))
         }
     }

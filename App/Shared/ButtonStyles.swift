@@ -1,15 +1,17 @@
+import Presentation
 import SwiftUI
 
 /// El botón principal dentro del contenido: una píldora de color con el texto oscuro.
 struct PillButtonStyle: ButtonStyle {
+    @Environment(\.look) private var look
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaledFont(15, .semibold)
             .padding(.vertical, 10)
             .padding(.horizontal, 16)
             .frame(minHeight: TouchTarget.minimum)  // medía 40 (repaso de la HIG, 2026-10-28)
-            .foregroundStyle(Theme.onAccent)
-            .background(Theme.accent, in: .capsule)
+            .foregroundStyle(Color(look.ink))
+            .background(Color(look.accent), in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .contentShape(.capsule)
     }
@@ -19,18 +21,13 @@ extension ButtonStyle where Self == PillButtonStyle {
     static var pill: PillButtonStyle { PillButtonStyle() }
 }
 
-/// Las píldoras que flotan sobre el contenido (los botones fijos de abajo, `BottomActions`): de
-/// cristal, como la barra de pestañas que tienen debajo, con los colores del aspecto. La principal,
-/// teñida de azul y con el texto oscuro (el blanco que pone iOS no gustaba, decisión del usuario,
-/// 2026-10-27); la secundaria, cristal sin teñir con el texto en azul claro. `interactive()`: al
-/// tocarla reacciona como los botones de cristal de iOS. Miden 50 pt de alto como poco, los
-/// botones grandes de iOS (repaso de la HIG, 2026-10-28: medían 40, menos que los 44 de una zona
-/// de toque; `Look.buttonHeight`), y crecen con la letra.
+/// La píldora que flota sobre el contenido (el botón fijo de abajo, `BottomAction`): de cristal, como la
+/// barra de pestañas que tiene debajo, teñida del color de acento y con el texto oscuro (el blanco que pone
+/// iOS no gustaba, decisión del usuario, 2026-10-27). `interactive()`: al tocarla reacciona como los botones
+/// de cristal de iOS. Mide como poco lo que los botones grandes de iOS (`Look.buttonHeight`) y crece con la
+/// letra.
 struct GlassPillButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary }
-
     @Environment(\.look) private var look
-    let kind: Kind
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -38,14 +35,14 @@ struct GlassPillButtonStyle: ButtonStyle {
             .padding(.vertical, 10)
             .padding(.horizontal, 16)
             .frame(minHeight: CGFloat(look.buttonHeight))
-            .foregroundStyle(kind == .primary ? Theme.onAccent : Theme.accentLight)
+            .foregroundStyle(Color(look.ink))
             .contentShape(.capsule)
-            .glassEffect(kind == .primary ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .capsule)
+            .glassEffect(.regular.tint(Color(look.accent)).interactive(), in: .capsule)
     }
 }
 
 extension ButtonStyle where Self == GlassPillButtonStyle {
-    static func glassPill(_ kind: GlassPillButtonStyle.Kind = .primary) -> GlassPillButtonStyle { GlassPillButtonStyle(kind: kind) }
+    static var glassPill: GlassPillButtonStyle { GlassPillButtonStyle() }
 }
 
 /// Una tarjeta que se toca entera (rutinas de Hoy, sesiones del Historial): mientras el dedo está

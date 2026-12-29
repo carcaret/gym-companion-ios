@@ -6,7 +6,7 @@ import SwiftUI
 
 extension Look {
     /// El de esta app desde que arranca: el que se usa o, con `-demo`, el de `-aspecto`. El único sitio
-    /// donde se elige: de aquí salen el entorno y `Theme`, que tienen que ser el mismo.
+    /// donde se elige.
     static let inUse: Look = {
         let arguments = ProcessInfo.processInfo.arguments
         let requested = LaunchArgument.demo.isPresent(in: arguments) ? LaunchArgument.look.value(in: arguments) : nil
@@ -28,6 +28,10 @@ extension EnvironmentValues {
 }
 
 extension Color {
+    init(_ rgb: RGB) {
+        self.init(red: Double(rgb.r) / 255, green: Double(rgb.g) / 255, blue: Double(rgb.b) / 255)
+    }
+
     init(_ tone: Tone) {
         self = Color(tone.rgb).opacity(tone.opacity)
     }

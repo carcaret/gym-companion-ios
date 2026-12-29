@@ -55,6 +55,7 @@ struct HeaderAction: Identifiable {
 /// La cabecera de `CardDisclosure`, también suelta para lo que al abrirse enseña más de lo mismo
 /// en vez de algo escondido (la lista de ejercicios de Progreso).
 struct DisclosureHeader<Label: View>: View {
+    @Environment(\.look) private var look
     let isExpanded: Bool
     var chevronSize: CGFloat = 13
     var identifier: String?
@@ -85,7 +86,7 @@ struct DisclosureHeader<Label: View>: View {
                     // Solo el giro: con `.animation(_:value:)` también se animaba su posición, y en
                     // la `List` la flecha se quedaba a medio camino, lejos de la cabecera.
                     .animation(animates || reduceMotion ? nil : .snappy) { $0.rotationEffect(.degrees(isExpanded ? 90 : 0)) }
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Color(look.secondaryText))
             }
             .padding(padding)
             .frame(minHeight: minHeight)

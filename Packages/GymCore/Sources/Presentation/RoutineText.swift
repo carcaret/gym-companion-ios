@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Cómo se escribe una rutina.
@@ -8,4 +9,12 @@ public enum RoutineText {
         let short = name[separator.upperBound...].trimmingCharacters(in: .whitespaces)
         return short.isEmpty ? name : short
     }
+}
+
+public extension [Routine] {
+    /// El nombre corto de una rutina; de una que ya no existe, su id.
+    func shortName(of routine: RoutineID) -> String { RoutineText.shortName(name(of: routine)) }
+
+    /// El color de una rutina, por su posición entre estas (`RoutineTint.of`).
+    func tint(of routine: RoutineID) -> RoutineTint? { RoutineTint.of(routine, in: map(\.id)) }
 }

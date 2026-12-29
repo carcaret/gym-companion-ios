@@ -29,11 +29,12 @@ struct NoticeView: View {
 /// El icono y el texto de un aviso, con el color de su tipo: en el aviso que flota y, en los
 /// ajustes, debajo de los campos.
 struct NoticeLabel: View {
+    @Environment(\.look) private var look
     let notice: Notice
 
     var body: some View {
         Label {
-            Text(notice.text).foregroundStyle(Theme.text)
+            Text(notice.text).foregroundStyle(Color(look.text))
         } icon: {
             Image(systemName: symbol).foregroundStyle(color)
         }
@@ -41,10 +42,10 @@ struct NoticeLabel: View {
 
     private var color: Color {
         switch notice.kind {
-        case .info: Theme.textSecondary
-        case .success: Theme.green
-        case .warning: Theme.gold
-        case .error: Theme.red
+        case .info: Color(look.secondaryText)
+        case .success: Color(look.success)
+        case .warning: Color(look.warning)
+        case .error: Color(look.error)
         }
     }
 

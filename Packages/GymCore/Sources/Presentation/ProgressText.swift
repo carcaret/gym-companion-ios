@@ -9,7 +9,6 @@ public enum ProgressText {
     public static let allExercises = "Todos los ejercicios"
     /// Las barras de los grupos, con su unidad en el título (#137; antes, «Grupos musculares»).
     public static let groupsTitle = "Series por semana"
-    public static let recentSessions = "Últimas sesiones"
     /// Sin nada que comparar (repaso de la HIG, 2026-10-28).
     public static let emptyTitle = "Aún no hay progreso"
     public static let emptyMessage = "Termina un par de entrenos y aquí verás qué avanza y qué se estanca."

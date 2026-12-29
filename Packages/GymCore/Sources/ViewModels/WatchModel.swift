@@ -155,13 +155,13 @@ public final class WatchModel {
     public var time: Time {
         let now = recorder.elapsed()
         let state = rest.state(at: now)
-        let (resting, restPhase, progress): (Duration, RestPhase, Double) = switch state {
-        case .idle: (.zero, .idle, 0)
-        case .resting(let elapsed): (elapsed, .resting, elapsed / RestTimer.alertAfter)
-        case .overdue(let elapsed): (elapsed, .overdue, 1)
+        let (resting, restPhase): (Duration, RestPhase) = switch state {
+        case .idle: (.zero, .idle)
+        case .resting(let elapsed): (elapsed, .resting)
+        case .overdue(let elapsed): (elapsed, .overdue)
         }
         return Time(elapsed: WatchText.duration(now), rest: WatchText.duration(resting), restLabel: WatchText.restLabel(state),
-                    restHint: WatchText.restHint(state), restPhase: restPhase, restProgress: progress)
+                    restHint: WatchText.restHint(state), restPhase: restPhase, restProgress: state.progress)
     }
 
     /// Lo último del iPhone. Si se estaba midiendo y el entreno ha terminado allí, se termina aquí;

@@ -48,7 +48,7 @@ struct ExerciseCardView: View {
     }
 
     private var background: Color {
-        if card.isSkipped { return Theme.skipTint }
+        if card.isSkipped { return Color(look.skippedBackground) }
         return card.isOpen ? Color(look.surface) : .clear
     }
 

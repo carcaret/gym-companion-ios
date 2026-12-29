@@ -24,8 +24,7 @@ public final class RestModel {
         self.clock = clock
         self.publisher = publisher
         self.alert = alert
-        let start = ContinuousClock.now
-        self.now = now ?? { start.duration(to: .now) }
+        self.now = now ?? Uptime.sinceNow()
     }
 
     public var state: RestTimer.State { rest.state(at: now()) }
@@ -34,13 +33,7 @@ public final class RestModel {
     var startedAt: Moment? { rest.startedAt(at: now()) }
 
     /// Lo que lleva del descanso, 0…1: lleno al cumplirse.
-    public var progress: Double {
-        switch state {
-        case .idle: 0
-        case .resting(let elapsed): elapsed / RestTimer.alertAfter
-        case .overdue: 1
-        }
-    }
+    public var progress: Double { state.progress }
 
     /// A cero, empieza; contando, se para y vuelve a cero.
     public func tap() {

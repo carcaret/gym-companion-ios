@@ -37,7 +37,7 @@ public enum WorkoutText {
         switch state {
         case .idle: restHint
         case .resting: "de \(WatchText.duration(RestTimer.alertAfter))"
-        case .overdue: "A por la siguiente"
+        case .overdue: WatchText.restOverdue
         }
     }
     /// Lo que lleva descansando, o "Descanso" a cero.
