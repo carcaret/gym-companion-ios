@@ -83,6 +83,17 @@ struct ChartValueRangeTests {
         #expect(chart([70]).marks == [DateAxis.Mark(date: day("2026-10-01"), label: "1 oct")])
     }
 
+    @Test("la fecha resaltada quita las del eje que pisaría")
+    func coveredMarks() {
+        let points = [day("2026-08-20"), day("2026-10-20")].map { ChartPoint(date: $0, value: 50) }
+        let chart = ExerciseChart(measure: .weight, points: points, today: SyncFixtures.today)
+        func covered(by date: String) -> [String] { chart.marks.filter { chart.isCovered($0, by: day(date)) }.map(\.label) }
+        #expect(chart.marks.map(\.label) == ["sept", "oct"])
+        #expect(covered(by: "2026-10-05") == ["oct"])
+        #expect(covered(by: "2026-10-20").isEmpty)
+        #expect(chart.markedDay(day("2026-10-20")) == "20/10")
+    }
+
     @Test("con muchas sesiones, los puntos se tocarían: solo la línea")
     func manyPoints() {
         func chart(_ count: Int) -> ExerciseChart {

@@ -16,8 +16,6 @@ struct CompositionRoot {
     let repository: TrainingRepository
     let model: AppModel
     let sync: SyncModel
-    /// Lo que dura el bocadillo de una gráfica (más con `-bocadillos-largos`).
-    let bubbleDuration: Duration
     /// Lo que cambia con `-demo`: la muestra de las piezas y la pantalla en la que se abre.
     let demo: DemoEnvironment
     let navigation: NavigationModel
@@ -64,7 +62,6 @@ struct CompositionRoot {
         rest = RestModel(clock: clock, publisher: unlessDemo { WatchConnectivityRestPublisher() }, alert: unlessDemo { VibrationRestAlert() })
         model = AppModel(repository: repository, watch: watch.map { WatchRelay(publisher: $0, clock: clock) }, rest: rest)
         sync = SyncModel(repository: repository, app: model, noticeDuration: demo.noticeDuration)
-        bubbleDuration = demo.bubbleDuration
         navigation = NavigationModel()
         // Empezar el entreno abre el reloj para que lo mida.
         today = TodayModel(app: model, clock: clock, watchLauncher: unlessDemo { HealthKitWatchLauncher() })

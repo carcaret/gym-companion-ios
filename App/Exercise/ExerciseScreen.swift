@@ -3,12 +3,14 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, las barras de las últimas sesiones
-/// o la gráfica de toda su historia en una medida, su mejor marca y sus últimas sesiones, que se abren
-/// encima (`AppRoute.session`). Solo pinta `ExerciseModel`.
+/// La ficha de un ejercicio (`AppRoute.exercise`): dónde trabaja, la sesión que se mira con las barras de
+/// las últimas o la gráfica de toda su historia en una medida, y sus últimas sesiones, que se abren encima
+/// (`AppRoute.session`). Solo pinta `ExerciseModel`.
 struct ExerciseScreen: View {
     @Environment(\.look) private var look
     @State private var model: ExerciseModel
+
+    private static let stripHeight: CGFloat = 110
 
     /// El modelo es de esta pantalla: se queda el primero, aunque la pila la vuelva a construir.
     init(model: ExerciseModel) {
@@ -26,7 +28,6 @@ struct ExerciseScreen: View {
                     tabPicker
                     tabContent.padding(.horizontal, 16)
                     VStack(alignment: .leading, spacing: 14) {
-                        FigureTiles(figures: model.figures)
                         if let lookBack = model.lookBack {
                             section(ExerciseText.lookBackTitle, [lookBack])
                         }
@@ -49,27 +50,14 @@ struct ExerciseScreen: View {
     // MARK: - Las barras y la gráfica
 
     @ViewBuilder private var tabContent: some View {
-        if let recent = model.recent {
-            RecentCard(recent: recent, day: model.day) { touch in
-                switch touch {
-                case .tap(let bar), .drag(let bar): model.selectBar(bar)
-                case .end: break
+        if let shown = model.shown {
+            SessionCard(session: shown, day: model.day) {
+                if let strip = model.strip {
+                    StripChart(bars: strip.bars, day: model.day, height: Self.stripHeight, selected: strip.selectedBar) { model.selectBar($0) }
+                } else if let chart = model.chart, let label = model.chartLabel {
+                    ProgressChart(chart: chart, day: model.day, label: label, selected: shown) { model.selectPoint(near: $0) }
                 }
             }
-        } else if let chart = model.chart, let label = model.chartLabel {
-            ProgressChart(chart: chart, day: model.day, label: label, selected: model.selectedPoint) { touched($0) }
-                .expiringBubble($model.selection)
-                // Al cambiar de medida, el punto elegido sigue y el bocadillo dura otra vez lo suyo.
-                .id(chart.measure)
-                .card()
-        }
-    }
-
-    private func touched(_ touch: ChartTouch<LocalDate>) {
-        switch touch {
-        case .tap(let day): model.tap(near: day)
-        case .drag(let day): model.drag(near: day)
-        case .end: model.selection.endDrag()
         }
     }
 

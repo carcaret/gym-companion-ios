@@ -58,12 +58,19 @@ public enum ExerciseText {
 
     private static let unfinished = "Con series sin apuntar"
 
-    /// "32 kg · objetivo 9"; sin peso, "objetivo 9".
-    public static func load(_ log: ExerciseLog) -> String {
-        [log.weight > 0 ? LogText.weight(log.weight) : nil, "objetivo \(log.targetReps)"].compactMap(\.self).joined(separator: " · ")
+    /// El valor de una sesión en la medida que se mira: "e1RM 70,2 kg" o "28 reps". El peso no: ya está al lado.
+    public static func result(_ measure: ExerciseMeasure, value: Double) -> String? {
+        switch measure {
+        case .weight: nil
+        case .totalReps: amount(measure, value)
+        case .e1RM: "\(Self.measure(measure)) \(amount(measure, value))"
+        }
     }
 
-    /// Debajo de las reps de una serie: "cumple", "falta 1" o "faltan 3"; sin apuntar, nada.
+    /// El día y el objetivo de la sesión que se mira, para VoiceOver: "10 oct, objetivo 10".
+    public static func spokenDetail(day: String, target: Int) -> String { "\(day), objetivo \(target)" }
+
+    /// Lo que dice el color de las reps de una serie, para VoiceOver: "cumple", "falta 1" o "faltan 3"; sin apuntar, nada.
     public static func seriesResult(_ reps: Int?, target: Int) -> String {
         guard let reps else { return "" }
         let missing = target - reps
@@ -93,14 +100,9 @@ public enum ExerciseText {
         date.year == today.year ? DateText.dayMonth(date) : "\(DateText.dayMonth(date)) \(date.year)"
     }
 
-    /// La segunda línea del bocadillo de un punto, debajo de lo hecho ese día: el día y el valor de la
-    /// medida, menos el peso, que ya está arriba. "21 dic · e1RM: 70,2 kg".
-    public static func bubbleDetail(_ measure: ExerciseMeasure, value: Double, day: String) -> String {
-        switch measure {
-        case .weight: day
-        case .totalReps: "\(day) · \(amount(measure, value))"
-        case .e1RM: "\(day) · \(Self.measure(measure)): \(amount(measure, value))"
-        }
+    /// La fecha resaltada debajo de la gráfica, como la de las barras: "6/9" o, si no es de este año, "6/9/25".
+    public static func markedDay(_ date: LocalDate, today: LocalDate) -> String {
+        date.year == today.year ? DateText.short(date) : "\(DateText.short(date))/\(date.year % 100)"
     }
 
     /// La gráfica en una frase, para VoiceOver: "Gráfica de peso: de 50 kg el 8 ene a 60 kg el 21 dic".
@@ -121,13 +123,6 @@ public enum ExerciseText {
         case .weight, .e1RM: LogText.weight(value)
         case .totalReps: Plural.reps(Int(value))
         }
-    }
-
-    // La mejor marca: la cifra en grande y esto debajo.
-    public static let bestWeightLabel = "tu peso más alto"
-    /// "reps con ese peso (10·10·8)"; sin peso, "reps en tu mejor sesión (10·8)".
-    public static func bestRepsLabel(_ log: ExerciseLog) -> String {
-        "\(log.weight > 0 ? "reps con ese peso" : "reps en tu mejor sesión") (\(LogText.reps(log.seriesReps)))"
     }
 
     /// Una sesión, para VoiceOver: "21 dic, 60 kg, 10, 10, 8 repeticiones, récord de peso".
