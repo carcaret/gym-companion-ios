@@ -62,6 +62,7 @@ final class WatchScreenshotTests: XCTestCase {
         let finish = app.buttons[AccessibilityID.watchFinish]
         XCTAssertTrue(finish.appears(timeout: 5))
         assertCentered(finish, in: app)
+        XCTAssertLessThanOrEqual(finish.frame.maxY, screen.maxY - 12, "«Terminar» no cabe: \(finish.frame), pantalla \(screen)")
         capture(app, "74-reloj-controles")
 
         // Pregunta antes de terminar (decisión del usuario, 2026-10-31).
@@ -73,9 +74,13 @@ final class WatchScreenshotTests: XCTestCase {
         XCTAssertTrue(confirm.appears(timeout: 5), "La alerta no tiene el botón «Terminar»")
         capture(app, "75-reloj-terminar")
         confirm.tap()
-        XCTAssertTrue(app.staticTexts["Entreno terminado"].appears(timeout: 10))
+        // El resumen entero se toca para cerrarlo; sin desplazar, con los récords.
         let done = app.buttons[AccessibilityID.watchDone]
+        XCTAssertTrue(done.appears(timeout: 10))
         assertCentered(done, in: app)
+        for text in ["Entreno terminado", "412 kcal · 118 ppm", "3 récords"] {
+            XCTAssertTrue(done.label.contains(text), "Falta «\(text)» en el resumen: \(done.label)")
+        }
         capture(app, "76-reloj-resumen")
 
         // En la demo no hay iPhone que lo termine: el entreno sigue ahí y se puede volver a empezar.

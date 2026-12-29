@@ -44,6 +44,8 @@ public final class WatchModel {
     private var waiting = true
     /// Qué entreno se ve: si cambia, se vuelve al primer ejercicio.
     private var shownWorkout: WorkoutKey?
+    /// Los récords que lleva, según lo último del iPhone.
+    private var records = 0
     private var startError: String?
     private var rest = SharedRest()
     /// Lo último del descanso del iPhone, si llega sin estar midiendo: cuenta si se empieza a medir
@@ -173,12 +175,13 @@ public final class WatchModel {
         let today = clock.today()
         guard let workout = snapshot.workout, workout.date == today else {
             if startedHere == today, phase == .recording { return }
-            let hadWorkout = shownWorkout != nil
+            let finished = finishedWorkout(completedRecords: snapshot.start?.date == today ? snapshot.start?.completedRecords : nil)
             shownWorkout = nil
             workoutTint = nil
+            records = 0
             exercises = []
             exerciseIndex = 0
-            if hadWorkout { await finish() }
+            if let finished { await finish(finished) }
             return
         }
         // Con un entreno en curso (empezado aquí o allí), ya no se elige rutina.
@@ -196,6 +199,7 @@ public final class WatchModel {
             closeExerciseList()
         }
         workoutTint = workout.routineID.flatMap { RoutineTint.of($0, in: workout.routineOrder) }
+        records = workout.records
         let count = workout.exercises.count
         exercises = workout.exercises.enumerated().map { index, exercise in
             Exercise(
@@ -405,6 +409,15 @@ public final class WatchModel {
     /// Lo confirmado en el reloj, o el entreno terminado en el iPhone (sin preguntar): deja de
     /// medir, lo guarda en Salud y enseña el resumen.
     public func finish() async {
+        await finish(finishedWorkout())
+    }
+
+    /// El entreno que se ve, para el resumen. `completedRecords`, los del iPhone al terminarlo allí.
+    private func finishedWorkout(completedRecords: Int? = nil) -> FinishedWorkout? {
+        shownWorkout.map { FinishedWorkout(routineName: $0.routineName, tint: workoutTint, records: completedRecords ?? records) }
+    }
+
+    private func finish(_ workout: FinishedWorkout?) async {
         isFinishPromptPresented = false
         guard phase == .recording else { return }
         phase = .ending
@@ -414,13 +427,13 @@ public final class WatchModel {
         peek.end()
         closeExerciseList()
         if let summary = try? await recorder.end() {
-            phase = .summary(Summary(summary))
+            phase = .summary(Summary(summary, of: workout))
         } else {
             phase = .idle
         }
     }
 
-    /// «Listo» en el resumen.
+    /// Tocar el resumen.
     public func dismissSummary() {
         guard case .summary = phase else { return }
         phase = .idle

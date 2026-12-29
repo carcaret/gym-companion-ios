@@ -2,43 +2,80 @@ import Presentation
 import SwiftUI
 import ViewModels
 
-/// La página de la izquierda mientras se mide: el pulso y las kcal, y «Terminar», que pregunta antes.
+/// La página de la izquierda mientras se mide: el pulso en la fila de la hora, como en la del entreno;
+/// las kcal en dos fichas y «Terminar», que pregunta antes. Con el color del día y no en rojo: el rojo es
+/// para lo que borra. Con letra grande, si no cabe, se desplaza.
 struct ControlsPage: View {
     @Environment(\.look) private var look
     let model: WatchModel
 
+    /// Lo que ocupan los puntos de las páginas.
+    private static let pageDotsHeight: CGFloat = 12
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 2) {
-                metric(model.metrics.heartRate, unit: WatchText.heartRateUnit, color: Color(look.error))
-                metric(model.metrics.activeEnergy, unit: WatchText.activeEnergyUnit, color: Color(look.text))
-                metric(model.metrics.totalEnergy, unit: WatchText.totalEnergyUnit, color: Color(look.text))
-                Button(role: .destructive) {
-                    model.requestFinish()
-                } label: {
-                    Label(WatchText.finish, systemImage: "xmark")
-                        .frame(maxWidth: .infinity)
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                HeartRateLabel(heartRate: model.metrics.heartRate)
+                    .inClockRow(height: proxy.safeAreaInsets.top)
+                ViewThatFits(in: .vertical) {
+                    content
+                    ScrollView { content }
                 }
-                .accessibilityIdentifier(AccessibilityID.watchFinish)
-                .centeredInRow()
-                .padding(.top, 8)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.bottom, Self.pageDotsHeight)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .ignoresSafeArea(edges: [.top, .bottom])
         }
+        .tint(Color(look.color(model.workoutTint)))
         .alert(WatchText.finishTitle, isPresented: Binding(presentedWhile: { model.isFinishPromptPresented }, onDismiss: { model.cancelFinish() })) {
-            Button(WatchText.finish, role: .destructive) { Task { await model.confirmFinish() } }
-            Button(FormText.cancel, role: .cancel) { model.cancelFinish() }
+            Button(WatchText.finish) { Task { await model.confirmFinish() } }
+                .keyboardShortcut(.defaultAction)
+            Button(WatchText.keepTraining, role: .cancel) { model.cancelFinish() }
+        } message: {
+            Text(model.time.elapsed)
         }
     }
 
-    private func metric(_ value: String, unit: String, color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(value)
-                .font(.title2.weight(.semibold).monospacedDigit())
-            Text(unit)
-                .font(.caption2)
+    private var content: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 4) {
+                EnergyTile(value: model.metrics.activeEnergy, label: WatchText.activeEnergy)
+                EnergyTile(value: model.metrics.totalEnergy, label: WatchText.totalEnergy)
+            }
+            Button {
+                model.requestFinish()
+            } label: {
+                Text(WatchText.finish)
+                    .frame(maxWidth: .infinity)
+            }
+            .dayProminent(model.workoutTint)
+            .accessibilityIdentifier(AccessibilityID.watchFinish)
+            .centeredInRow()
         }
-        .foregroundStyle(color)
+    }
+}
+
+/// Una cifra en su ficha, como las del iPhone (`FigureTiles`).
+private struct EnergyTile: View {
+    @Environment(\.look) private var look
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value)
+                .scaledNumber(27)
+                .foregroundStyle(Color(look.text))
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Color(look.secondaryText))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(look.surface), in: .rect(cornerRadius: CGFloat(look.cardRadius), style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

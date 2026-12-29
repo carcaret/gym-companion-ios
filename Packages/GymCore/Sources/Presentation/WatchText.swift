@@ -15,24 +15,19 @@ public enum WatchText {
     public static let restIdle = "toca para descansar"
     public static let resting = "Descanso"
     public static let restOverdue = "A por la siguiente"
-    // Las unidades, en mayúsculas mientras se mide (como en Entreno de Apple); en el resumen son
-    // etiquetas («Kcal activas», «ppm»).
-    public static let heartRateUnit = "PPM"
-    public static let activeEnergyUnit = "KCAL ACTIVAS"
-    public static let totalEnergyUnit = "KCAL TOTALES"
+    // Las fichas de la página de «Terminar».
+    public static let activeEnergy = "kcal activas"
+    public static let totalEnergy = "totales"
     public static let finish = "Terminar"
     /// La alerta que confirma «Terminar» (decisión del usuario, 2026-10-31).
     public static let finishTitle = "¿Terminar el entreno?"
+    /// En esa alerta, no terminar.
+    public static let keepTraining = "Seguir"
     public static let finished = "Entreno terminado"
-    public static let activity = "Fuerza tradicional"
-    public static let savedToHealth = "Guardado en Salud"
-    public static let done = "Listo"
-    public static let duration = "Tiempo"
+    /// Lo que dice VoiceOver que hace tocar el resumen.
+    public static let closeSummaryHint = "Cierra el resumen"
     /// Lo que dice VoiceOver delante del tiempo pequeño del descanso.
     public static let workoutTime = "Tiempo del entreno"
-    public static let activeEnergy = "Kcal activas"
-    public static let totalEnergy = "Kcal totales"
-    public static let averageHeartRate = "Pulso medio"
     /// Sin medida aún (el pulso).
     public static let noMeasure = "—"
     public static let bodyweight = "Peso corporal"
@@ -144,9 +139,11 @@ public enum WatchText {
         "\(Int(kilocalories.rounded()))"
     }
 
-    /// "128 ppm", o "—" sin medidas: el pulso medio del resumen.
-    public static func averageHeartRate(_ beatsPerMinute: Double?) -> String {
-        beatsPerMinute.map { "\(heartRate($0)) ppm" } ?? noMeasure
+    /// "412 kcal · 118 ppm": las activas y el pulso medio del entreno; sin ninguna medida del pulso, solo
+    /// las kcal.
+    public static func measured(_ summary: WorkoutSummary) -> String {
+        ["\(energy(summary.activeEnergy)) kcal", summary.averageHeartRate.map { "\(heartRate($0)) ppm" }]
+            .compactMap(\.self).joined(separator: " · ")
     }
 
     private static func twoDigits(_ value: Int) -> String {

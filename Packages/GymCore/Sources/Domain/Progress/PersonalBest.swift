@@ -56,6 +56,11 @@ extension Collection where Element == Session {
         return best
     }
 
+    /// En cuántos ejercicios de `session`, terminada o no, se ha batido lo de los días anteriores.
+    public func recordCount(in session: Session) -> Int {
+        session.logs.count { $0.record(beating: personalBest(of: $0.exerciseID, before: session.date)) != nil }
+    }
+
     /// Todos los récords de los entrenos terminados, del más antiguo al más reciente, en una sola
     /// pasada por el historial: quien pinta una lista de sesiones los pide una vez, no uno por fila.
     public func exerciseRecords() -> [ExerciseRecord] {

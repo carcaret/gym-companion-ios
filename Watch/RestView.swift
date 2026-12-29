@@ -58,7 +58,7 @@ struct RestingExercise: View {
     }
 }
 
-/// El borde de la pantalla, que se llena hasta cumplir el descanso. Avanza a pasos, uno por segundo:
+/// El borde de la pantalla, que se llena hasta cumplir el descanso (y, lleno, el del entreno terminado). Avanza a pasos, uno por segundo:
 /// una animación continua gastaría batería, y con la muñeca bajada no se anima nada. Se corta al pasar por el
 /// pulso y la hora (`RestRingOutline`).
 struct RestRing: View {

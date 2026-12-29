@@ -44,8 +44,9 @@ struct WorkoutPage: View {
     private func page(_ time: WatchModel.Time, clockRowHeight: CGFloat) -> some View {
         let isResting = time.restPhase != .idle
         return VStack(alignment: .leading, spacing: 0) {
-            heartRate
-                .frame(height: clockRowHeight)
+            HeartRateLabel(heartRate: model.metrics.heartRate)
+                .accessibilityIdentifier(AccessibilityID.watchHeartRate)
+                .inClockRow(height: clockRowHeight)
                 .padding(.bottom, -Self.clockRowOverlap)
             Button {
                 model.tapRest()
@@ -131,19 +132,6 @@ struct WorkoutPage: View {
             top().frame(maxHeight: .infinity)
             bottom().frame(maxHeight: .infinity)
         }
-    }
-
-    private var heartRate: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "heart.fill")
-            Text(model.metrics.heartRate)
-        }
-        .font(.footnote.monospacedDigit())
-        .foregroundStyle(Color(look.error))
-        // Tan lejos del borde como la hora del suyo: pegado, la esquina redonda lo cortaba.
-        .padding(.leading, 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityID.watchHeartRate)
     }
 
     /// El ejercicio a la vista es el del modelo: si un entreno nuevo vuelve al primero, o se deja de

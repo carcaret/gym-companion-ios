@@ -132,22 +132,36 @@ extension WatchModel {
         }
     }
 
-    public struct Summary: Hashable, Sendable {
-        public let duration: String
-        public let activeEnergy: String
-        public let totalEnergy: String
-        public let averageHeartRate: String
+    /// El entreno que se termina, como se dice en el resumen.
+    struct FinishedWorkout: Hashable {
+        let routineName: String
+        let tint: RoutineTint?
+        let records: Int
+    }
 
-        public init(duration: String, activeEnergy: String, totalEnergy: String, averageHeartRate: String) {
+    public struct Summary: Hashable, Sendable {
+        /// "Día 1"; `nil` si se midió sin llegar a recibir el entreno del iPhone.
+        public let routine: String?
+        /// El color de la rutina; sin él, el del texto.
+        public let tint: RoutineTint?
+        public let duration: String
+        /// "412 kcal · 118 ppm".
+        public let measured: String
+        /// "3 récords"; sin ninguno, nada.
+        public let records: String?
+
+        public init(routine: String?, tint: RoutineTint?, duration: String, measured: String, records: String?) {
+            self.routine = routine
+            self.tint = tint
             self.duration = duration
-            self.activeEnergy = activeEnergy
-            self.totalEnergy = totalEnergy
-            self.averageHeartRate = averageHeartRate
+            self.measured = measured
+            self.records = records
         }
 
-        init(_ summary: WorkoutSummary) {
-            self.init(duration: WatchText.duration(summary.duration), activeEnergy: WatchText.energy(summary.activeEnergy),
-                      totalEnergy: WatchText.energy(summary.totalEnergy), averageHeartRate: WatchText.averageHeartRate(summary.averageHeartRate))
+        init(_ summary: WorkoutSummary, of workout: FinishedWorkout?) {
+            self.init(routine: workout.map { RoutineText.shortName($0.routineName) }, tint: workout?.tint,
+                      duration: WatchText.duration(summary.duration), measured: WatchText.measured(summary),
+                      records: workout.flatMap { HistoryText.records($0.records) })
         }
     }
 }

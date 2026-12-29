@@ -11,7 +11,6 @@ struct ReadyView: View {
     let start: () -> Void
 
     var body: some View {
-        let button = look.primaryButton(ready.tint, in: .content)
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ready.routine)
@@ -29,9 +28,7 @@ struct ReadyView: View {
                     Label(WatchText.start, systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(button.background))
-                .foregroundStyle(Color(button.text))
+                .dayProminent(ready.tint)
                 .disabled(ready.isStarting)
                 .accessibilityIdentifier(AccessibilityID.watchStart)
                 .centeredInRow()

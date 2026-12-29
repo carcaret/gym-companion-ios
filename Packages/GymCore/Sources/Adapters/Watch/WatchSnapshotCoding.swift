@@ -7,8 +7,8 @@ public enum WatchSnapshotCoding {
     /// 2: el plan de hoy y las sesiones de referencia en vez de las reps de hoy y las anteriores.
     /// Lo añadido después es opcional, sin cambiar de versión: un reloj con la app de antes no lo
     /// lee, y lo de un iPhone de antes llega sin ello. Son las rutinas para empezar en el reloj
-    /// (`start`), por dónde va su rotación (`rotation`), la rutina del entreno (`routineID`) y cuál es
-    /// cada ejercicio (`id`).
+    /// (`start`), por dónde va su rotación (`rotation`), la rutina del entreno (`routineID`), cuál es
+    /// cada ejercicio (`id`) y los récords (`records`, `completedRecords`).
     static let currentVersion = 2
 
     /// Por qué no se puede leer lo recibido.
@@ -35,6 +35,7 @@ private struct Payload: Codable {
         var exercises: [Exercise]
         var routineID: String?
         var routineOrder: [String]?
+        var records: Int?
     }
 
     struct Exercise: Codable {
@@ -58,6 +59,7 @@ private struct Payload: Codable {
         var date: String
         var routines: [Routine]
         var completedRoutineName: String?
+        var completedRecords: Int?
         var rotation: Rotation?
     }
 
@@ -81,7 +83,8 @@ private struct Payload: Codable {
         workout = snapshot.workout.map(Workout.init)
         start = snapshot.start.map { start in
             Start(date: start.date.iso, routines: start.routines.map { Routine(id: $0.id.rawValue, plan: Workout($0.plan)) },
-                  completedRoutineName: start.completedRoutineName, rotation: start.rotation.map(Rotation.init))
+                  completedRoutineName: start.completedRoutineName, completedRecords: start.completedRecords,
+                  rotation: start.rotation.map(Rotation.init))
         }
     }
 
@@ -91,7 +94,8 @@ private struct Payload: Codable {
             start: start.map { start in
                 try WatchSnapshot.Start(date: Self.date(start.date), routines: start.routines.map { routine in
                     try WatchSnapshot.Routine(id: RoutineID(routine.id), plan: routine.plan.workout())
-                }, completedRoutineName: start.completedRoutineName, rotation: start.rotation.map { try $0.rotation() })
+                }, completedRoutineName: start.completedRoutineName, completedRecords: start.completedRecords,
+                   rotation: start.rotation.map { try $0.rotation() })
             }
         )
     }
@@ -107,7 +111,7 @@ private extension Payload.Workout {
         self.init(date: workout.date.iso, routineName: workout.routineName, exercises: workout.exercises.map { exercise in
             Payload.Exercise(id: exercise.id?.rawValue, name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
                              skipped: exercise.skipped, best: exercise.best.map(Payload.Reference.init), last: exercise.last.map(Payload.Reference.init))
-        }, routineID: workout.routineID?.rawValue, routineOrder: workout.routineOrder.map(\.rawValue))
+        }, routineID: workout.routineID?.rawValue, routineOrder: workout.routineOrder.map(\.rawValue), records: workout.records)
     }
 
     func workout() throws -> WatchSnapshot.Workout {
@@ -115,7 +119,7 @@ private extension Payload.Workout {
             try WatchSnapshot.Exercise(id: exercise.id.map { ExerciseID($0) }, name: exercise.name, weight: exercise.weight, series: exercise.series, targetReps: exercise.targetReps,
                                        skipped: exercise.skipped, best: exercise.best.map { try $0.reference() },
                                        last: exercise.last.map { try $0.reference() })
-        }, routineID: routineID.map { RoutineID($0) }, routineOrder: (routineOrder ?? []).map { RoutineID($0) })
+        }, routineID: routineID.map { RoutineID($0) }, routineOrder: (routineOrder ?? []).map { RoutineID($0) }, records: records ?? 0)
     }
 }
 

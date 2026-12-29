@@ -485,7 +485,71 @@ struct WatchModelTests {
         await watch.model.finish()
         #expect(watch.recorder.ends == 1)
         #expect(watch.alert.cancellations == 1)
-        #expect(watch.model.screen == .summary(WatchModel.Summary(duration: "50:00", activeEnergy: "412", totalEnergy: "520", averageHeartRate: "118 ppm")))
+        #expect(watch.model.screen == .summary(WatchModel.Summary(
+            routine: "Día 1", tint: nil, duration: "50:00", measured: "412 kcal · 118 ppm", records: nil
+        )))
+    }
+
+    private func withRecords(_ records: Int) -> WatchSnapshot {
+        WatchSnapshot(workout: WatchSnapshot.Workout(
+            date: today, routineName: "Full Body - Día 2", exercises: [exercise("Remo")],
+            routineID: "DIA2", routineOrder: ["DIA1", "DIA2"], records: records
+        ))
+    }
+
+    private func completed(on day: LocalDate, records: Int?) -> WatchSnapshot {
+        WatchSnapshot(workout: nil, start: WatchSnapshot.Start(
+            date: day, routines: [], completedRoutineName: "Full Body - Día 2", completedRecords: records
+        ))
+    }
+
+    private func summary(_ watch: WatchHarness) throws -> WatchModel.Summary {
+        guard case .summary(let summary) = watch.model.screen else { throw MissingSummary() }
+        return summary
+    }
+
+    private struct MissingSummary: Error {}
+
+    @Test("el resumen lleva el día, su color y los récords que se llevaban")
+    func summaryWithRecords() async throws {
+        let watch = await WatchHarness.recording(withRecords(1), today: today)
+        await watch.model.receive(withRecords(3))
+        watch.model.requestFinish()
+        await watch.model.confirmFinish()
+        let summary = try summary(watch)
+        #expect(summary.routine == "Día 2")
+        #expect(summary.tint == .day2)
+        #expect(summary.records == "3 récords")
+    }
+
+    @Test("terminado en el iPhone, el mismo día y color, con los récords que diga al terminarlo")
+    func summaryFinishedOnPhone() async throws {
+        let watch = await WatchHarness.recording(withRecords(1), today: today)
+        await watch.model.receive(completed(on: today, records: 2))
+        let summary = try summary(watch)
+        #expect(summary.routine == "Día 2")
+        #expect(summary.tint == .day2)
+        #expect(summary.records == "2 récords")
+    }
+
+    @Test("sin los récords del iPhone al terminar, o si son de otro día, los últimos que mandó")
+    func summaryWithoutCompletedRecords() async throws {
+        for snapshot in [completed(on: today, records: nil), completed(on: date("2026-10-24"), records: 5)] {
+            let watch = await WatchHarness.recording(withRecords(1), today: today)
+            await watch.model.receive(snapshot)
+            #expect(try summary(watch).records == "1 récord")
+        }
+    }
+
+    @Test("los récords de un entreno no pasan al siguiente")
+    func recordsAreReset() async throws {
+        let watch = await WatchHarness.recording(withRecords(3), today: today)
+        await watch.model.receive(WatchSnapshot(workout: nil))
+        await watch.model.start()
+        await watch.model.finish()
+        let summary = try summary(watch)
+        #expect(summary.records == nil)
+        #expect(summary.routine == nil)
     }
 
     @Test("«Terminar» pregunta antes y no termina hasta confirmar")

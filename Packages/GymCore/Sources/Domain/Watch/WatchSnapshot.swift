@@ -11,13 +11,17 @@ public struct WatchSnapshot: Hashable, Sendable {
         /// iPhone con la app de antes.
         public let routineID: RoutineID?
         public let routineOrder: [RoutineID]
+        /// Los récords de lo apuntado hasta ahora, para el resumen de «Terminar»; 0, de un iPhone con la
+        /// app de antes.
+        public let records: Int
 
-        public init(date: LocalDate, routineName: String, exercises: [Exercise], routineID: RoutineID? = nil, routineOrder: [RoutineID] = []) {
+        public init(date: LocalDate, routineName: String, exercises: [Exercise], routineID: RoutineID? = nil, routineOrder: [RoutineID] = [], records: Int = 0) {
             self.date = date
             self.routineName = routineName
             self.exercises = exercises
             self.routineID = routineID
             self.routineOrder = routineOrder
+            self.records = records
         }
     }
 
@@ -74,13 +78,17 @@ public struct WatchSnapshot: Hashable, Sendable {
         public let routines: [Routine]
         /// La rutina del entreno de ese día, si ya está terminado: empezar otra lo sustituye.
         public let completedRoutineName: String?
+        /// Los récords de ese entreno terminado: con las reps apuntadas justo antes de terminarlo en el
+        /// iPhone, que el reloj puede no haber recibido. `nil` sin él, o de un iPhone con la app de antes.
+        public let completedRecords: Int?
         /// `nil` = de un iPhone con la app de antes.
         public let rotation: Rotation?
 
-        public init(date: LocalDate, routines: [Routine], completedRoutineName: String?, rotation: Rotation? = nil) {
+        public init(date: LocalDate, routines: [Routine], completedRoutineName: String?, completedRecords: Int? = nil, rotation: Rotation? = nil) {
             self.date = date
             self.routines = routines
             self.completedRoutineName = completedRoutineName
+            self.completedRecords = completedRecords
             self.rotation = rotation
         }
     }
@@ -162,6 +170,7 @@ extension TrainingData {
             return WatchSnapshot.Routine(id: routine.id, plan: started.watchWorkout(session, today: today))
         }
         return WatchSnapshot.Start(date: today, routines: routines, completedRoutineName: done.map { self.routines.name(of: $0.routineID) },
+                                   completedRecords: done.map { history.recordCount(in: $0) },
                                    rotation: watchRotation(today: today))
     }
 
@@ -191,7 +200,8 @@ extension TrainingData {
                 )
             },
             routineID: session.routineID,
-            routineOrder: routines.map(\.id)
+            routineOrder: routines.map(\.id),
+            records: history.recordCount(in: session)
         )
     }
 }

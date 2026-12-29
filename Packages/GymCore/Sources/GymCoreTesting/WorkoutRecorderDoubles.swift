@@ -11,7 +11,7 @@ public final class FakeWorkoutRecorder: WorkoutRecorder {
     /// El tiempo de entreno que devuelve `elapsed()` mientras mide.
     public var elapsedTime: Duration = .zero
     /// Lo que devuelve `end()`.
-    public var summary = WorkoutSummary(duration: .seconds(3000), activeEnergy: 412, totalEnergy: 520, averageHeartRate: 118)
+    public var summary = WorkoutSummary(duration: .seconds(3000), activeEnergy: 412, averageHeartRate: 118)
     /// Lo medido que llega mientras arranca, como puede pasar con Salud.
     public var metricsOnStart: WorkoutMetrics?
     public var failsToStart = false

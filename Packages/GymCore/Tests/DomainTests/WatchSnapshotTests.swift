@@ -230,6 +230,24 @@ struct WatchStartTests {
         #expect(try #require(data.watchSnapshot(today: today).start).completedRoutineName == "Día 2")
     }
 
+    @Test("los récords del entreno de hoy, en curso y ya terminado: solo lo que bate lo de antes")
+    func records() throws {
+        func data(completed: Bool) -> TrainingData {
+            self.data(history: [
+                makeSession("2026-10-21", completed: true, logs: [
+                    makeLog("press_banca", weight: 60, actual: [10, 10, 8]), makeLog("remo", weight: 50, actual: [10, 10, 10]),
+                ]),
+                makeSession(today, completed: completed, logs: [
+                    makeLog("press_banca", weight: 60, actual: [10, 10, 9]), makeLog("remo", weight: 50, actual: [10, 10, 10]),
+                    makeLog("sentadilla", weight: 80, actual: [10, 10, 10]),
+                ]),
+            ])
+        }
+        #expect(try #require(data(completed: false).watchSnapshot(today: today).workout).records == 1)
+        #expect(try #require(data(completed: true).watchSnapshot(today: today).start).completedRecords == 1)
+        #expect(try #require(self.data().watchSnapshot(today: today).start).completedRecords == nil)
+    }
+
     @Test("la rutina que toca y cuándo se hizo cada una por última vez; la nunca hecha, sin fecha")
     func rotation() throws {
         let data = data(history: [
