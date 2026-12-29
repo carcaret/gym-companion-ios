@@ -1,5 +1,4 @@
 import Domain
-import GymCoreTesting
 import Testing
 
 // Cambiar en el reloj las reps de una serie (#156).
@@ -78,7 +77,7 @@ struct RepsDraftTests {
 @Suite("Las reps que el iPhone aún no ha devuelto")
 struct UnconfirmedRepsTests {
     private let moment = Moment(millisecondsSinceEpoch: 1_000)
-    private let today = SyncFixtures.today
+    private let today: LocalDate = "2026-10-25"
 
     @Test("espera mientras llega lo de antes; con lo suyo o con otra cosa, manda el iPhone")
     func awaiting() {
@@ -122,7 +121,7 @@ struct UnconfirmedRepsTests {
 
 @Suite("Aplicar en el iPhone las reps cambiadas en el reloj")
 struct RepsChangeTests {
-    private let day = SyncFixtures.today
+    private let day: LocalDate = "2026-10-25"
 
     private func data(_ reps: [Int?], completed: Bool = false) -> TrainingData {
         var data = TrainingData()
