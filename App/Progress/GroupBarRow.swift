@@ -20,8 +20,11 @@ struct GroupBarRow: View {
     /// iPhone, 2026-12-28).
     @ScaledMetric(relativeTo: .callout) private var nameWidth: CGFloat = 132
     @ScaledMetric(relativeTo: .body) private var totalWidth: CGFloat = 42
-    /// El sitio del mínimo, encima de la fila.
+    /// El sitio del mínimo, encima de la barra.
     @ScaledMetric(relativeTo: .caption) private var referenceHeight: CGFloat = 16
+
+    /// Con letra grande, a los lados del nombre y del número no cabe la barra, y va debajo.
+    private var isStacked: Bool { typeSize > .xLarge }
 
     var body: some View {
         NavigationLink(value: group.route) {
@@ -34,7 +37,7 @@ struct GroupBarRow: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 13)
             .frame(minHeight: 52)
-            .padding(.top, showsReference ? referenceHeight : 0)
+            .padding(.top, showsReference && !isStacked ? referenceHeight : 0)
             .contentShape(.rect)
         }
         .buttonStyle(DimmedButtonStyle())
@@ -42,10 +45,9 @@ struct GroupBarRow: View {
         .accessibilityIdentifier(AccessibilityID.statsGroup(group.name))
     }
 
-    /// Con letra grande, a los lados del nombre y del número no cabe la barra.
     @ViewBuilder private var content: some View {
-        if typeSize > .xLarge {
-            VStack(alignment: .leading, spacing: showsReference ? referenceHeight : 6) {
+        if isStacked {
+            VStack(alignment: .leading, spacing: showsReference ? referenceHeight + 6 : 6) {
                 HStack(spacing: 10) {
                     name
                     Spacer(minLength: 0)
