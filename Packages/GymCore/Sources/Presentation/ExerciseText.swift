@@ -63,17 +63,6 @@ public enum ExerciseText {
         [log.weight > 0 ? LogText.weight(log.weight) : nil, "objetivo \(log.targetReps)"].compactMap(\.self).joined(separator: " · ")
     }
 
-    /// De dónde sale lo que toca. `raisedTarget`: el objetivo, si después se ha ido a por más reps.
-    public static func planOrigin(day: String, isLatest: Bool, raisedTarget: Int?) -> String {
-        let origin = isLatest ? "Tu última vez, el \(day)." : "El plan sale de tu mejor sesión reciente, el \(day)."
-        return raisedTarget.map { "\(origin) Desde entonces vas a por \($0)." } ?? origin
-    }
-
-    /// Una sesión que no es la del plan.
-    public static func otherSession(day: String, isLatest: Bool) -> String {
-        isLatest ? "Tu última vez, el \(day)." : "Sesión del \(day)."
-    }
-
     /// Debajo de las reps de una serie: "cumple", "falta 1" o "faltan 3"; sin apuntar, nada.
     public static func seriesResult(_ reps: Int?, target: Int) -> String {
         guard let reps else { return "" }

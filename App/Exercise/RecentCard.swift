@@ -16,22 +16,17 @@ struct RecentCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                // Con letra grande, el peso y el objetivo debajo.
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-                layout {
-                    Text(recent.title)
-                        .scaledFont(20, .bold)
-                        .foregroundStyle(Color(recent.isBelowTarget ? look.belowTarget : look.color(day)))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier(AccessibilityID.exerciseRecentTitle)
-                    Text(recent.load).scaledNumber(14, .regular).foregroundStyle(Color(look.secondaryText))
-                }
-                Text(recent.origin)
-                    .scaledFont(14)
-                    .foregroundStyle(Color(look.secondaryText))
-                    .fixedSize(horizontal: false, vertical: true)
+            // Con letra grande, el peso y el objetivo debajo.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            layout {
+                Text(recent.title)
+                    .scaledFont(20, .bold)
+                    .foregroundStyle(Color(recent.isBelowTarget ? look.belowTarget : look.color(day)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityValue(recent.day)
+                    .accessibilityIdentifier(AccessibilityID.exerciseRecentTitle)
+                Text(recent.load).scaledNumber(14, .regular).foregroundStyle(Color(look.secondaryText))
             }
             SeriesGrid(count: recent.series.count) { box(recent.series[$0]) }
             StripChart(bars: recent.bars, day: day, height: Self.chartHeight, selection: .date, selected: recent.selectedBar, touch: touch)
