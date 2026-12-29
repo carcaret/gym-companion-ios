@@ -59,8 +59,8 @@ struct SessionDetail: View {
     }
 }
 
-/// La cabecera del detalle: el día en su círculo, la rutina, la fecha y los récords. Es su propia vista
-/// para no volver a contarlos con cada tarjeta que se abre.
+/// La cabecera del detalle: el día en su círculo, la rutina, la fecha y si está sin terminar. Los
+/// récords los dice cada tarjeta. Es su propia vista para no rehacer la fila con cada una que se abre.
 private struct SessionHeader: View {
     @Environment(\.look) private var look
     let model: HistoryModel
@@ -77,7 +77,7 @@ private struct SessionHeader: View {
                     Text(model.detailSubtitle).scaledFont(14).foregroundStyle(Color(look.secondaryText))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SessionTag(row: row)
+                if row.isIncomplete { IncompleteTag() }
             }
             .padding(.bottom, 4)
         }

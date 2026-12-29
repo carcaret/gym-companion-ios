@@ -164,7 +164,7 @@ public final class HistoryModel {
         return data.routines.shortName(of: session.routineID)
     }
 
-    /// La sesión abierta como en su fila, para la cabecera: el círculo del día y los récords.
+    /// La sesión abierta como en su fila, para la cabecera: el círculo del día y si está sin terminar.
     public var detailRow: Row? {
         selectedDate.flatMap { date in rows.first { $0.date == date } }
     }
@@ -182,7 +182,7 @@ public final class HistoryModel {
         guard let session else { return [] }
         return session.logs.enumerated().map { index, log in
             ExerciseCard(log: log, data: data, isOpen: openCards.contains(index), isEditable: false, anchor: session.date,
-                         focusedSeries: nil, errors: [], showsRecords: false)
+                         focusedSeries: nil, errors: [], showsRecords: true)
         }
     }
 
