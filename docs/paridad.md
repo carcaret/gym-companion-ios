@@ -858,4 +858,4 @@ las series que siguen teniendo sentido pasan a duplicar y quitar. Lo anota cada 
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 7 — quitar de rutina sobre log swapped: log desaparece, plantilla DIA1 intacta | `TodayEditingTests.swift` |  |
 | `e2e/workout-swap.spec.js` › swap puntual de ejercicio en entreno activo › 8 — tras swap A→B, "+ Ejercicio" no ofrece B (fix bug duplicado) | `TodayEditingTests.swift` |  |
 
-**Total:** 647 portados, 182 no aplican, 0 sin portar, de 829.
+**Total:** 646 portados, 183 no aplican, 0 sin portar, de 829.
