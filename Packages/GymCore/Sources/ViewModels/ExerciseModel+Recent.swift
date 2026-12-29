@@ -3,7 +3,8 @@ import Presentation
 
 /// «Últimas» en la ficha de un ejercicio (decisión del usuario, 2026-12-28): lo que falta para el objetivo
 /// y en qué series. Se entra desde «+1 rep» en Entrenar, así que empieza en la sesión de la que sale el plan,
-/// serie a serie, con las barras de las últimas debajo; tocar una enseña la suya.
+/// serie a serie, con las barras de las últimas debajo; tocar una enseña la suya. Desde el Historial empieza en
+/// la sesión que se estaba viendo (decisión del usuario, 2026-12-29).
 extension ExerciseModel {
     public struct Recent: Hashable, Sendable {
         /// "Te falta 1 rep"; de otra sesión, "Faltaron 7 reps".
@@ -29,9 +30,17 @@ extension ExerciseModel {
         public let spoken: String
     }
 
-    /// Las seis últimas con reps, la más antigua primero, aunque sean de hace meses.
+    /// Las seis últimas con reps, la más antigua primero, aunque sean de hace meses. Si se abre desde una
+    /// anterior, las seis que acaban en ella.
     var recentSessions: [ExerciseSession] {
-        data.history.filter { $0.log(of: exercise)?.isDone == true }.lastSessions(for: exercise, limit: RecentWindow.maxSessions).reversed()
+        let done = data.history.filter { $0.log(of: exercise)?.isDone == true }
+        let latest = lastSessions(of: done)
+        guard let openedDay, !latest.contains(where: { $0.date == openedDay }), done.session(on: openedDay) != nil else { return latest }
+        return lastSessions(of: done.filter { $0.date <= openedDay })
+    }
+
+    private func lastSessions(of history: [Session]) -> [ExerciseSession] {
+        history.lastSessions(for: exercise, limit: RecentWindow.maxSessions).reversed()
     }
 
     /// `nil` si «Últimas» no es lo que se ve.

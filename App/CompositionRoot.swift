@@ -89,8 +89,8 @@ struct CompositionRoot {
     }
 
     /// La ficha de un ejercicio: un modelo por pantalla empujada.
-    func exercise(_ exercise: ExerciseID, from routine: RoutineID?) -> ExerciseModel {
-        ExerciseModel(exercise: exercise, from: routine, app: model, clock: clock)
+    func exercise(_ exercise: ExerciseID, from routine: RoutineID?, on day: LocalDate?) -> ExerciseModel {
+        ExerciseModel(exercise: exercise, from: routine, on: day, app: model, clock: clock)
     }
 
     /// Una sesión abierta: un modelo por pantalla empujada.

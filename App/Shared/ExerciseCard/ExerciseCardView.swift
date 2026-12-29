@@ -4,7 +4,7 @@ import SwiftUI
 import ViewModels
 
 /// Un ejercicio: cerrado, una fila; abierto, una tarjeta con la nota, el peso, las series, un solo − / + y
-/// la tira de las últimas sesiones. En el historial sin editar es de solo lectura; en el entreno y al
+/// el enlace a su ficha. En el historial sin editar es de solo lectura; en el entreno y al
 /// editar el historial, `actions` trae lo que se puede editar en ella (cambiarla, saltarla y quitarla son
 /// gestos de la lista del entreno).
 struct ExerciseCardView: View {
@@ -64,9 +64,6 @@ struct ExerciseCardView: View {
             }
             if let actions {
                 StepperButtons(parameter: card.selected, adjust: actions.adjust)
-            }
-            if let strip = card.strip {
-                HistoryStripView(strip: strip, day: card.day).padding(.top, 4)
             }
             if let openExercise {
                 exerciseLink(openExercise)

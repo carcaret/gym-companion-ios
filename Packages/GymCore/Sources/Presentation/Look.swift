@@ -53,7 +53,7 @@ public struct Look: Hashable, Sendable {
     /// Un error, o lo que borra.
     public let error = Palette.error
     public let line = Tone(Palette.white, opacity: 0.09)
-    /// La que separa sesiones de distinto peso en la tira.
+    /// La que separa las barras de sesiones de distinto peso.
     public let strongLine = Tone(Palette.white, opacity: 0.16)
     /// El fondo de la tarjeta de un ejercicio saltado.
     public var skippedBackground: Tone { Tone(error, opacity: 0.06) }

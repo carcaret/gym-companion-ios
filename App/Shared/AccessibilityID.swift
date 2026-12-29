@@ -31,8 +31,7 @@ enum AccessibilityID {
     static let cardPrefix = "card-"
     static func card(_ exercise: String) -> String { cardPrefix + exercise }
     static func series(_ index: Int) -> String { "series-\(index)" }
-    static let stripBarPrefix = "strip-bar-"
-    static func stripBar(_ index: Int) -> String { stripBarPrefix + "\(index)" }
+    static func stripBar(_ index: Int) -> String { "strip-bar-\(index)" }
 
     /// Peso, series y objetivo, y cada parte de su fila: `weight-plus`, `series-field`…
     enum Parameter: String, CaseIterable {
