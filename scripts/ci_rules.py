@@ -1,5 +1,5 @@
 """Las reglas del CI: qué jobs le tocan a cada cambio, qué run da por probado un commit, cuándo hay que
-renovar las cachés de master y cuándo se repite un run que se quedó sin máquina.
+renovar las cachés de master y cuándo se repite un run en el que no llegaron a correr los tests.
 
 Aquí solo se decide, sin hablar con nadie: quien pregunta a git y a GitHub son `ci_changes.py` (el job
 `changes` de build.yml) y `ci_rerun.py` (rerun.yml). Casos en `test_ci_rules.py`.
@@ -172,8 +172,8 @@ def covers(needed, run_jobs):
 # renuevan antes.
 CACHE_MAX_AGE = timedelta(days=5)
 
-# La caché de la compilación de cada job (acaba en el commit) y la de su simulador (acaba en la versión de Xcode).
-# El reloj y la release se compilan en un Mac Intel, sin caché del simulador.
+# El job que renueva cada caché: las de la compilación (acaban en el commit) y la del simulador del iPhone
+# (acaba en la versión de Xcode). El reloj y la release se compilan en un Mac Intel, sin caché del simulador.
 BUILD_CACHES = {APP: "app-debug-", WATCH: "watch-debug-intel-", RELEASE: "app-release-intel-"}
 SIMULATOR_CACHES = {APP: "sim-iphone-"}
 
@@ -191,11 +191,9 @@ MASTER = "refs/heads/master"
 def stale_caches(caches, now, changed_since):
     """Los jobs cuya caché de master hay que renovar. `caches` son las del repositorio (`key`, `ref`,
     `created_at`); `changed_since(commit)`, los ficheros que han cambiado desde un commit o `None`."""
-    return frozenset(
-        job
-        for job, prefix in BUILD_CACHES.items()
-        if _stale_build(caches, prefix, now, changed_since) or _stale_simulator(caches, SIMULATOR_CACHES.get(job))
-    )
+    builds = {job for job, prefix in BUILD_CACHES.items() if _stale_build(caches, prefix, now, changed_since)}
+    simulators = {job for job, prefix in SIMULATOR_CACHES.items() if _stale_simulator(caches, prefix)}
+    return frozenset(builds | simulators)
 
 
 def _stale_build(caches, prefix, now, changed_since):
@@ -209,8 +207,6 @@ def _stale_build(caches, prefix, now, changed_since):
 def _stale_simulator(caches, prefix):
     """El último simulador guardado lo deja quien no lo encuentra: si es de una PR y master no lo tiene, el
     runner ha cambiado de Xcode."""
-    if prefix is None:
-        return False
     simulators = [cache for cache in caches if cache["key"].startswith(prefix)]
     newest = _newest(simulators)
     return newest is None or all(cache["key"] != newest["key"] for cache in simulators if cache["ref"] == MASTER)
@@ -224,10 +220,12 @@ def _date(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-# --- Repetir un run sin máquina --------------------------------------------------------------------
+# --- Repetir un run en el que no llegaron a correr los tests ---------------------------------------
 
 MAX_ATTEMPTS = 4
 NO_MACHINE = "The job was not acquired by Runner of type hosted"
+# Lo anota ci-xcodebuild.sh cuando el simulador no responde y no ha corrido ningún test.
+TESTS_NOT_STARTED = "Los tests no han llegado a empezar"
 # Los que solo recogen lo de otros: si no llegan a empezar, es por ellos.
 DEPENDENT_JOBS = frozenset({"capturas", "publish", "publish-tested", "publish-from-pr"})
 
@@ -254,21 +252,26 @@ class Job:
         )
 
     @property
+    def without_tests(self):
+        return self.conclusion == "failure" and any(TESTS_NOT_STARTED in text for text in self.annotations)
+
+    @property
     def dragged(self):
         return self.name in DEPENDENT_JOBS and self.conclusion == "cancelled" and not self.started and not self.annotations
 
 
 def rerun_decision(attempt, is_current, jobs):
-    """¿Se repiten los jobs caídos? Devuelve (sí o no, el motivo). Solo si todos se quedaron sin máquina: un
-    test que falla, un job que agota su tiempo o un run cancelado por un push nuevo no se repiten."""
+    """¿Se repiten los jobs caídos? Devuelve (sí o no, el motivo). Solo si todos se quedaron sin
+    máquina o sin que el simulador empezara los tests: un test que falla, un job que agota su tiempo o un run
+    cancelado por un push nuevo no se repiten."""
     if attempt >= MAX_ATTEMPTS:
         return False, f"ya van {attempt} intentos (el tope es {MAX_ATTEMPTS})"
     if not is_current:
         return False, "ya no es el último commit de su rama, o su PR está cerrada"
-    lost = [job.name for job in jobs if job.without_machine]
-    others = [job.name for job in jobs if job.fell and not job.without_machine and not job.dragged]
+    lost = [job.name for job in jobs if job.without_machine or job.without_tests]
+    others = [job.name for job in jobs if job.fell and job.name not in lost and not job.dragged]
     if others:
-        return False, f"no es solo falta de máquina: {', '.join(others)}"
+        return False, f"no es solo falta de máquina o de simulador: {', '.join(others)}"
     if not lost:
-        return False, "ningún job se ha quedado sin máquina"
-    return True, f"sin máquina: {', '.join(lost)} (intento {attempt} de {MAX_ATTEMPTS})"
+        return False, "a ningún job le ha faltado la máquina o el simulador"
+    return True, f"sin máquina o sin simulador: {', '.join(lost)} (intento {attempt} de {MAX_ATTEMPTS})"

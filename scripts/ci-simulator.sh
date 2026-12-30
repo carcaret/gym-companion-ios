@@ -9,10 +9,12 @@
 #
 #   ci-simulator.sh pick <iphone|watch>
 #       elige el tipo de aparato y el runtime y deja en $GITHUB_OUTPUT devtype, runtime y key (la
-#       clave de la caché: cambia con el runtime y con Xcode)
-#   ci-simulator.sh start <tipo de aparato> <runtime>
+#       clave de la caché: cambia con el runtime y con Xcode). Solo lleva caché el del iPhone en ARM; en
+#       los Mac Intel, donde también va el reloj, la clave queda vacía: el nuevo está listo antes de
+#       acabar de compilar y con caché no se ganaba tiempo (medido el 2026-12-30)
+#   ci-simulator.sh start <tipo de aparato> <runtime> <clave>
 #       registra el de la caché (si está) o crea uno nuevo, lo arranca en segundo plano y deja
-#       SIM_UDID y SIM_CACHED (1 si venía de la caché) en $GITHUB_ENV
+#       SIM_UDID y SIM_CACHED (1 si venía de la caché) en $GITHUB_ENV. Sin clave, no lo copia
 #   ci-simulator.sh wait
 #       espera a que haya arrancado y enseña cómo ha ido
 set -euo pipefail
@@ -49,16 +51,20 @@ case "$1" in
         # La versión de Xcode, del fichero: `xcodebuild -version` tarda en arrancar la primera vez.
         xcode=$(/usr/libexec/PlistBuddy -c 'Print :ProductBuildVersion' "$(xcode-select -p)/../version.plist" 2> /dev/null \
                 || xcodebuild -version | awk '/Build version/ { print $3 }')
+        key=""
+        if [ "$2" = iphone ] && [ "$(uname -m)" = arm64 ]; then
+            key="sim-iphone-${devtype##*.}-$build-$xcode-v1"
+        fi
         echo "Aparato: $(jq -r .name <<< "$device") · $runtime ($build) · Xcode $xcode"
         {
             echo "devtype=$devtype"
             echo "runtime=$runtime"
-            echo "key=sim-$2-${devtype##*.}-$build-$xcode-v1"
+            echo "key=$key"
         } >> "$GITHUB_OUTPUT"
         ;;
 
     start)
-        devtype=$2 runtime=$3
+        devtype=$2 runtime=$3 key=$4
         mkdir -p "$state"
         cached=0
         if [ -f "$cache/udid" ] && [ -d "$cache/device" ]; then
@@ -82,15 +88,15 @@ case "$1" in
         echo "Simulador: $udid (de la caché: $cached)"
         echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
         echo "SIM_CACHED=$cached" >> "$GITHUB_ENV"
-        nohup "$0" boot "$udid" "$cached" > "$state/boot.log" 2>&1 &
+        nohup "$0" boot "$udid" "$cached" "$key" > "$state/boot.log" 2>&1 &
         ;;
 
     boot)   # en segundo plano, desde start
-        udid=$2 cached=$3
+        udid=$2 cached=$3 key=$4
         mark "arranque del simulador"
         xcrun simctl boot "$udid"
         xcrun simctl bootstatus "$udid" -b
-        if [ "$cached" = 0 ]; then
+        if [ "$cached" = 0 ] && [ -n "$key" ]; then
             mark "simulador migrado"
             xcrun simctl shutdown "$udid"
             rm -rf "$cache"
@@ -124,7 +130,7 @@ case "$1" in
         ;;
 
     *)
-        echo "uso: $0 pick <iphone|watch> | start <tipo> <runtime> | wait" >&2
+        echo "uso: $0 pick <iphone|watch> | start <tipo> <runtime> <clave> | wait" >&2
         exit 2
         ;;
 esac

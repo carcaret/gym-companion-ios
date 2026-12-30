@@ -195,6 +195,7 @@ class StaleCachesTests(unittest.TestCase):
 
     def test_la_que_falta(self):
         self.assertEqual(self.stale(self.caches(release=None)), {RELEASE})
+        self.assertEqual(self.stale(self.caches(iphone=None)), {APP})
         self.assertEqual(self.stale([]), EVERYTHING)
 
     def test_las_de_una_pr_no_sirven_a_master(self):
@@ -243,6 +244,8 @@ TIMEOUT = (
 )
 FAILED = ("Process completed with exit code 65.", LOST[1])
 
+NOT_STARTED = ("Los tests no han llegado a empezar: el simulador no ha respondido a tiempo", FAILED[0])
+
 OK = Job("core-linux", "success", True)
 SKIPPED = Job("publish", "skipped", False)
 
@@ -257,6 +260,16 @@ class RerunTests(unittest.TestCase):
 
     def test_sin_maquina_se_repite(self):
         self.assertTrue(self.rerun(OK, SKIPPED, lost("watch"), lost("release-build")))
+
+    def test_sin_simulador_se_repite(self):
+        stuck = Job("app (1)", "failure", True, NOT_STARTED)
+        self.assertTrue(self.rerun(OK, stuck))
+        self.assertTrue(self.rerun(OK, stuck, lost("app (2)")))
+        self.assertFalse(self.rerun(OK, stuck, Job("app (2)", "failure", True, FAILED)))
+
+    def test_la_anotacion_es_la_que_deja_el_script(self):
+        script = (ROOT / "scripts/ci-xcodebuild.sh").read_text(encoding="utf-8")
+        self.assertIn(f"::error::{rules.TESTS_NOT_STARTED}", script)
 
     def test_un_test_caido_nunca(self):
         failed = Job("app (1)", "failure", True, FAILED)

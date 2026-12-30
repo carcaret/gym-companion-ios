@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Repite los jobs caídos de un run de build.yml si se quedaron sin máquina (`ci_rules.rerun_decision`).
+"""Repite los jobs caídos de un run de build.yml si se quedaron sin máquina o sin simulador
+(`ci_rules.rerun_decision`).
 Lo llama rerun.yml al acabar mal un run, con RUN_ID."""
 
 import os

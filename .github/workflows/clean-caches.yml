@@ -1,0 +1,29 @@
+# Borra las cachés de una PR al cerrarla, fusionada o no: solo las usa ella, y entre todas llenaban los 10 GB que
+# GitHub da a cada repositorio (al pasarse, borra las que llevan más tiempo sin usarse, también las de master).
+# Se dejan las de simulador (`sim-`), que las PR solo guardan al estrenar otro Xcode: son las que le dicen a
+# master que renueve la suya (`stale_caches`, scripts/ci_rules.py). GitHub las borra a los 7 días.
+name: clean-caches
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write   # borrar cachés
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Borrar las cachés de la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          gh cache list --ref "$REF" --limit 100 --json id,key,sizeInBytes \
+            --jq '.[] | select(.key | startswith("sim-") | not) | "\(.id) \(.key) \(.sizeInBytes / 1000000 | floor) MB"' \
+            | while read -r id description; do
+                gh cache delete "$id"
+                echo "Borrada: $description"
+              done

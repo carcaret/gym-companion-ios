@@ -216,8 +216,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.watch == 'true'
     # Siempre en un Mac Intel, que no tiene cola (decisión del usuario, 2026-12-29): es corto, y aunque tarde
-    # el doble acaba antes que los del iPhone. Sus cachés son de Intel y van con otra clave. El
-    # simulador no la necesita: nuevo, está listo en menos de 5 min, antes de acabar de compilar.
+    # el doble acaba antes que los del iPhone. Sus cachés son de Intel y van con otra clave.
     runs-on: macos-26-intel
     # Un test colgado falla en lugar de dejar el CI horas esperando; sin caché son unos 25 min.
     timeout-minutes: 60
