@@ -51,7 +51,6 @@ jobs:
       classes: ${{ steps.plan.outputs.classes }}
       watch: ${{ steps.plan.outputs.watch }}
       release: ${{ steps.plan.outputs.release }}
-      intel_simulator: ${{ steps.plan.outputs.intel_simulator }}
       publish: ${{ steps.plan.outputs.publish }}
       ipa_run: ${{ steps.plan.outputs.ipa_run }}
       ipa_build: ${{ steps.plan.outputs.ipa_build }}
@@ -316,31 +315,6 @@ jobs:
           # ya habían pasado, que no corren otra vez.
           pattern: capturas-*
         continue-on-error: true   # sin capturas (falló la compilación) no hay nada que juntar
-
-  intel-simulator:
-    # Solo en master, si falta: el simulador del iPhone ya migrado para los Mac Intel, a donde van los tests de
-    # la app desde el segundo intento. Recién creado ocupa la máquina más de media hora, y una vez los
-    # tests no llegaron a empezar (2026-12-29).
-    needs: changes
-    if: needs.changes.outputs.intel_simulator == 'true'
-    runs-on: macos-26-intel
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - name: Inicio
-        run: scripts/ci-start.sh
-      - name: Simulador
-        id: sim
-        uses: ./.github/actions/simulator-start
-        with:
-          kind: iphone
-      - name: Esperar al simulador
-        run: scripts/ci-simulator.sh wait
-      - uses: actions/cache/save@v4
-        if: env.SIM_CACHED == '0'
-        with:
-          path: ~/sim-cache
-          key: ${{ steps.sim.outputs.key }}
 
   release-build:
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que

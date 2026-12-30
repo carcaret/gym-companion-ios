@@ -13,8 +13,6 @@ from datetime import datetime, timedelta
 
 APP, WATCH, RELEASE = "app", "watch", "release"
 EVERYTHING = frozenset({APP, WATCH, RELEASE})
-# Solo en master: prepara el simulador del iPhone que usan los tests cuando van a un Mac Intel.
-INTEL_SIMULATOR = "intel_simulator"
 
 # Las partes de los tests de UI del iPhone (ci-ui-selection.sh).
 PARTS = ("1", "2", "3")
@@ -109,7 +107,6 @@ class Plan:
             "app": _flag(APP in self.jobs),
             "watch": _flag(WATCH in self.jobs),
             "release": _flag(RELEASE in self.jobs),
-            "intel_simulator": _flag(INTEL_SIMULATOR in self.jobs),
             "parts": "[" + ", ".join(f'"{part}"' for part in self.parts) + "]",
             "classes": " ".join(self.classes),
             "publish": self.publish,
@@ -175,11 +172,10 @@ def covers(needed, run_jobs):
 # renuevan antes.
 CACHE_MAX_AGE = timedelta(days=5)
 
-# El job que renueva cada caché: las de la compilación (acaban en el commit) y las del simulador del iPhone
-# (acaban en la versión de Xcode). El reloj y la release se compilan en un Mac Intel; el simulador del reloj no
-# lleva caché.
+# El job que renueva cada caché: las de la compilación (acaban en el commit) y la del simulador del iPhone
+# (acaba en la versión de Xcode). El reloj y la release se compilan en un Mac Intel, sin caché del simulador.
 BUILD_CACHES = {APP: "app-debug-", WATCH: "watch-debug-intel-", RELEASE: "app-release-intel-"}
-SIMULATOR_CACHES = {APP: "sim-iphone-", INTEL_SIMULATOR: "sim-intel-iphone-"}
+SIMULATOR_CACHES = {APP: "sim-iphone-"}
 
 # Lo que, si cambia, deja sin valor lo compilado.
 BUILD_FILES = frozenset({

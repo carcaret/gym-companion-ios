@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ci_rules as rules
-from ci_rules import APP, EVERYTHING, INTEL_SIMULATOR, RELEASE, WATCH, Job, Proof
+from ci_rules import APP, EVERYTHING, RELEASE, WATCH, Job, Proof
 
 ROOT = Path(__file__).parent.parent
 WORKFLOW = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
@@ -129,11 +129,6 @@ class PushPlanTests(unittest.TestCase):
         plan = rules.plan_push(EVERYTHING, self.PROOF, {APP, WATCH})
         self.assertEqual((plan.jobs, plan.parts, plan.publish, plan.tests), ({APP, WATCH}, ("cache",), "pr", False))
 
-    def test_el_simulador_de_intel_se_prepara_sin_compilar_la_app(self):
-        plan = rules.plan_push(EVERYTHING, self.PROOF, {INTEL_SIMULATOR})
-        self.assertEqual((plan.outputs()["intel_simulator"], plan.outputs()["app"], plan.parts), ("true", "false", ()))
-        self.assertEqual(rules.plan_push(EVERYTHING, None, set()).outputs()["intel_simulator"], "false")
-
     def test_solo_docs_ni_mac_ni_publica(self):
         plan = rules.plan_push(frozenset(), self.PROOF, set())
         self.assertEqual((plan.jobs, plan.publish, plan.tests), (set(), "", False))
@@ -189,7 +184,6 @@ class StaleCachesTests(unittest.TestCase):
             "watch": ("watch-debug-intel-bbb", "refs/heads/master", "2026-12-25T13:36:23.448072Z"),
             "release": ("app-release-intel-bbb", "refs/heads/master", "2026-12-25T13:25:03.517518Z"),
             "iphone": ("sim-iphone-iPhone-17-Pro-23E254a-17F113-v1", "refs/heads/master", "2026-12-22T22:46:34.583497Z"),
-            "intel": ("sim-intel-iphone-iPhone-17-Pro-23E254a-17F113-v1", "refs/heads/master", "2026-12-23T10:00:00Z"),
         } | changes
         return [dict(zip(("key", "ref", "created_at"), cache)) for cache in base.values() if cache]
 
@@ -202,8 +196,7 @@ class StaleCachesTests(unittest.TestCase):
     def test_la_que_falta(self):
         self.assertEqual(self.stale(self.caches(release=None)), {RELEASE})
         self.assertEqual(self.stale(self.caches(iphone=None)), {APP})
-        self.assertEqual(self.stale(self.caches(intel=None)), {INTEL_SIMULATOR})
-        self.assertEqual(self.stale([]), EVERYTHING | {INTEL_SIMULATOR})
+        self.assertEqual(self.stale([]), EVERYTHING)
 
     def test_las_de_una_pr_no_sirven_a_master(self):
         pr = ("watch-debug-intel-ccc", "refs/pull/127/merge", "2026-12-27T10:00:00Z")
@@ -233,8 +226,6 @@ class StaleCachesTests(unittest.TestCase):
         new = {"key": "sim-iphone-iPhone-17-Pro-23F1-17G1-v1", "ref": "refs/pull/130/merge", "created_at": "2026-12-27T09:00:00Z"}
         self.assertEqual(self.stale(self.caches() + [new]), {APP})
         self.assertEqual(self.stale(self.caches() + [new, new | {"ref": "refs/heads/master"}]), set())
-        intel = new | {"key": "sim-intel-iphone-iPhone-17-Pro-23F1-17G1-v1"}
-        self.assertEqual(self.stale(self.caches() + [intel]), {INTEL_SIMULATOR})
 
 
 # Anotaciones de runs de diciembre de 2026, tal como las da GitHub.

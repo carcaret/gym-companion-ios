@@ -9,8 +9,9 @@
 #
 #   ci-simulator.sh pick <iphone|watch>
 #       elige el tipo de aparato y el runtime y deja en $GITHUB_OUTPUT devtype, runtime y key (la
-#       clave de la caché: cambia con el runtime, con Xcode y entre ARM e Intel). La del reloj va vacía:
-#       no lleva caché, porque nuevo está listo en menos de 5 minutos, antes de acabar de compilar
+#       clave de la caché: cambia con el runtime y con Xcode). Solo lleva caché el del iPhone en ARM; en
+#       los Mac Intel, donde también va el reloj, la clave queda vacía: el nuevo está listo antes de
+#       acabar de compilar y con caché no se ganaba tiempo (medido el 2026-12-30)
 #   ci-simulator.sh start <tipo de aparato> <runtime> <clave>
 #       registra el de la caché (si está) o crea uno nuevo, lo arranca en segundo plano y deja
 #       SIM_UDID y SIM_CACHED (1 si venía de la caché) en $GITHUB_ENV. Sin clave, no lo copia
@@ -51,9 +52,8 @@ case "$1" in
         xcode=$(/usr/libexec/PlistBuddy -c 'Print :ProductBuildVersion' "$(xcode-select -p)/../version.plist" 2> /dev/null \
                 || xcodebuild -version | awk '/Build version/ { print $3 }')
         key=""
-        if [ "$2" = iphone ]; then
-            [ "$(uname -m)" = x86_64 ] && kind=intel-iphone || kind=iphone
-            key="sim-$kind-${devtype##*.}-$build-$xcode-v1"
+        if [ "$2" = iphone ] && [ "$(uname -m)" = arm64 ]; then
+            key="sim-iphone-${devtype##*.}-$build-$xcode-v1"
         fi
         echo "Aparato: $(jq -r .name <<< "$device") · $runtime ($build) · Xcode $xcode"
         {
