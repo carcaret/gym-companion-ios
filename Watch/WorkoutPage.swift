@@ -1,3 +1,4 @@
+import Domain
 import Presentation
 import SwiftUI
 import ViewModels
@@ -8,7 +9,9 @@ import ViewModels
 /// el pulso en su esquina, y un toque en cualquier sitio lo termina.
 /// Con la muñeca bajada, lo mismo atenuado.
 ///
-/// Los ejercicios son las páginas de un `ScrollView`, que la corona (o el dedo) pasa sola. Es el mismo
+/// Los ejercicios son las páginas de un `ScrollView`. Descansando, la corona (o el dedo) las pasa sola;
+/// durante la serie está bloqueado, porque la corona se giraba sin querer con la muñeca, y se pasa
+/// deslizando el dedo (`swipe`): SwiftUI no deja bloquear solo la corona. Es el mismo
 /// y mide lo mismo en la serie y en el descanso, donde solo cambia lo que pinta cada página: si fuera
 /// otro o cambiara de alto, al recolocarse podría dar por visto un ejercicio que no es.
 ///
@@ -99,6 +102,8 @@ struct WorkoutPage: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: exercisePosition)
+        .scrollDisabled(!isResting)
+        .highPriorityGesture(swipe, including: isResting ? .subviews : .all)
         .clipShape(Rectangle())
         .accessibilityIdentifier(AccessibilityID.watchExercises)
         .overlay {
@@ -117,6 +122,16 @@ struct WorkoutPage: View {
                 .allowsHitTesting(false)
             }
         }
+    }
+
+    /// Con prioridad sobre los botones de la tarjeta: si no, al soltar se abriría la lista.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: ExerciseSwipe.minimumDistance)
+            .onEnded { drag in
+                withAnimation(.snappy) {
+                    model.swipeExercise(horizontal: drag.translation.width, vertical: drag.translation.height)
+                }
+            }
     }
 
     @ViewBuilder
