@@ -175,6 +175,11 @@ final class WatchScreenshotTests: XCTestCase {
         capture(app, "83-reloj-saltado")
     }
 
+    /// "Serie 2, 10 repeticiones" → 10.
+    private func reps(_ label: String) -> Int {
+        label.split(whereSeparator: { !$0.isNumber }).last.flatMap { Int($0) } ?? -1
+    }
+
     /// Tocar una casilla abre el dial de su serie (#156); la corona cambia las reps, la flecha pasa de serie
     /// y ✓ las guarda. El resto de la tarjeta sigue abriendo la lista (`testListaDeEjercicios`).
     @MainActor
@@ -190,13 +195,16 @@ final class WatchScreenshotTests: XCTestCase {
         assertCentered(save, in: app)
         XCTAssertLessThanOrEqual(save.frame.maxY, app.windows.firstMatch.frame.maxY, "✓ no cabe: \(save.frame)")
         capture(app, "91-reloj-reps")
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
         capture(app, "92-reloj-reps-cambiadas")
-        app.buttons[AccessibilityID.watchNextSeries].tap()
+        let next = app.buttons[AccessibilityID.watchNextSeries]
+        XCTAssertTrue(next.isEnabled)
+        next.tap()
+        XCTAssertFalse(next.isEnabled, "En la última serie no hay siguiente")
         capture(app, "93-reloj-reps-siguiente")
         save.tap()
         XCTAssertTrue(second.appears(timeout: 5), "No vuelve al entreno")
-        XCTAssertNotEqual(second.label, before, "La corona no ha cambiado las reps")
+        XCTAssertGreaterThan(reps(second.label), reps(before), "La corona hacia arriba no suma")
         capture(app, "94-reloj-reps-guardadas")
     }
 

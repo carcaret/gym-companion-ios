@@ -27,11 +27,7 @@ struct ExerciseSessionRow: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if session.isRecord {
-                Image(systemName: "trophy.fill")
-                    .scaledFont(14, .semibold)
-                    .foregroundStyle(Color(look.color(day)))
-            }
+            if session.isRecord { RecordTrophy(day: day) }
             Image(systemName: "chevron.forward")
                 .scaledFont(12, .semibold)
                 .foregroundStyle(Color(look.secondaryText))

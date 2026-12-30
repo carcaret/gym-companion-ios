@@ -1,29 +1,31 @@
-import Domain
 import Presentation
 import SwiftUI
 import ViewModels
 
 /// Cambiar las reps de una serie (#156): el dial, que se mueve con la corona o con el dedo, y debajo pasar de
-/// serie y guardar. La ✕ de watchOS sale sin cambiar nada. Sin color de fondo ni a todo el ancho: con una
-/// rueda del ancho del número basta (decisión del usuario, 2026-12-29).
+/// serie (en la primera y en la última, la flecha que sobra queda en gris) y guardar. La ✕ de watchOS sale sin
+/// cambiar nada. Sin color de fondo ni a todo el ancho: con una rueda del ancho del número basta (decisión del
+/// usuario, 2026-12-29).
 struct RepsDialView: View {
     @Environment(\.look) private var look
-    @FocusState private var isDialFocused: Bool
     let model: WatchModel
     let dial: WatchModel.RepsDial
 
-    private static let dialWidth: CGFloat = 88
     private static let arrowWidth: CGFloat = 46
 
     var body: some View {
         VStack(spacing: 6) {
             title
-            wheel
+            RepsWheelView(reps: dial.reps, tint: Color(look.color(model.workoutTint))) { model.setReps($0) }
+                .accessibilityIdentifier(AccessibilityID.watchRepsDial)
             buttons
         }
         // El número tiene que caber en su rueda.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .onAppear { isDialFocused = true }
+        // La rueda se queda con el alto que dejan la fila de la ✕ y el borde de abajo.
+        .padding(.top, -8)
+        .padding(.bottom, 10)
+        .ignoresSafeArea(edges: .bottom)
     }
 
     private var title: some View {
@@ -38,26 +40,6 @@ struct RepsDialView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .accessibilityElement(children: .combine)
-    }
-
-    /// De más a menos: girar la corona hacia arriba suma.
-    private var wheel: some View {
-        Picker(WatchText.reps, selection: Binding(get: { dial.reps }, set: { model.setReps($0) })) {
-            ForEach(RepsDraft.range.reversed(), id: \.self) { reps in
-                Text("\(reps)")
-                    .scaledNumber(40)
-                    .foregroundStyle(Color(look.text))
-                    .tag(reps)
-            }
-        }
-        .pickerStyle(.wheel)
-        .labelsHidden()
-        .defaultWheelPickerItemHeight(46)
-        .tint(Color(look.color(model.workoutTint)))
-        .focused($isDialFocused)
-        .frame(width: Self.dialWidth)
-        .frame(maxHeight: .infinity)
-        .accessibilityIdentifier(AccessibilityID.watchRepsDial)
     }
 
     private var buttons: some View {
@@ -83,6 +65,7 @@ struct RepsDialView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .fontWeight(.semibold)
+                .opacity(isEnabled ? 1 : WatchOpacity.disabled)
                 .frame(maxWidth: .infinity)
         }
         .pillButton(look.secondaryButton(nil, in: .content))
