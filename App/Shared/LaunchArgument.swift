@@ -10,6 +10,7 @@ enum LaunchArgument: String {
     case watchRest = "-descanso"
     /// El reloj, con `demo`: como con la muñeca bajada, que el simulador no sabe hacer.
     case watchWristDown = "-muneca-bajada"
+    case watchSwipe = "-gesto"
     /// El reloj, con `demo`: con letra grande.
     case watchLargeText = "-letra-grande"
     /// Con `demo`, el fichero de los datos estropeado (la pantalla de error).

@@ -265,7 +265,17 @@ public final class WatchModel {
         publishExercise()
     }
 
-    /// La corona: cambia de ejercicio y, descansando, solo mira otro, sin cambiar el que se hace.
+    /// Deslizar en vertical durante la serie: el ejercicio siguiente o el anterior. Descansando no, que ahí
+    /// se mira otro con `turnCrown`.
+    public func swipeExercise(horizontal: Double, vertical: Double) {
+        let step = ExerciseSwipe.step(horizontal: horizontal, vertical: vertical)
+        guard step != 0, !rest.isRunning(at: recorder.elapsed()) else { return }
+        showExercise(at: exerciseIndex + step)
+    }
+
+    /// La lista de ejercicios se ha movido sola, con la corona o el dedo: descansando, solo mira otro, sin
+    /// cambiar el que se hace. Durante la serie está bloqueada (`swipeExercise`); si aún acaba de moverse
+    /// al terminar el descanso, el que queda a la vista es el que se hace.
     public func turnCrown(to index: Int) {
         let now = recorder.elapsed()
         guard rest.isRunning(at: now) else { return showExercise(at: index) }

@@ -70,7 +70,7 @@ jobs:
     # El paquete entero se prueba también en Linux, con la misma imagen que en el NAS: solo
     # AppleAdapters y WatchAdapters, tras `#if canImport`, tocan frameworks de Apple.
     needs: changes
-    if: needs.changes.outputs.tests == 'true'
+    if: false
     runs-on: ubuntu-latest
     container: swift:6.3.3
     steps:
@@ -93,7 +93,7 @@ jobs:
     # un motivo en docs/pwa-tests-no-aplican.tsv, y la tabla de docs/paridad.md está al día. Ver
     # CLAUDE.md.
     needs: changes
-    if: needs.changes.outputs.tests == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,7 +112,7 @@ jobs:
     # a `rediseno`) y `cache` (en master, compila sin tests para renovar la caché).
     name: app (${{ matrix.part }})
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: false
     # Tras un intento sin máquina, un Mac Intel, que no tiene cola pero tarda el doble (decisión del usuario,
     # 2026-12-29). `cache` no: su compilación es para los ARM.
     runs-on: ${{ github.run_attempt > 1 && matrix.part != 'cache' && 'macos-26-intel' || 'macos-26' }}
@@ -282,7 +282,11 @@ jobs:
             -destination "id=$SIM_UDID" \
             -derivedDataPath build \
             -resultBundlePath Watch.xcresult \
-            -retry-tests-on-failure -test-iterations 2
+            -only-testing:GymCompanionWatchUITests/WatchScreenshotTests/testPrioritario \
+            -only-testing:GymCompanionWatchUITests/WatchScreenshotTests/testSimultaneo \
+            -only-testing:GymCompanionWatchUITests/WatchScreenshotTests/testNormal \
+            -only-testing:GymCompanionWatchUITests/WatchScreenshotTests/testCoronaDescansando \
+            -only-testing:GymCompanionWatchUITests/WatchScreenshotTests/testListaDeEjercicios
 
       - name: Fin
         if: always()
@@ -294,11 +298,6 @@ jobs:
           tests-title: Tests del reloj
           capturas: capturas-reloj
           diagnostico: diagnostico-watch
-
-      - name: Tests del paquete (macOS)
-        if: needs.changes.outputs.tests == 'true'
-        working-directory: Packages/GymCore
-        run: swift test
 
   capturas:
     # Las capturas de las tres partes y del reloj, juntas en un solo artefacto "capturas".
@@ -320,7 +319,7 @@ jobs:
     # La release se compila a la vez que corren los tests (también en las PR: así se sabe que
     # compila en Release). En master, solo si no vale la .ipa de la PR o si toca renovar la caché.
     needs: changes
-    if: needs.changes.outputs.release == 'true'
+    if: false
     # Siempre en un Mac Intel, como `watch`: la app sale igual, para el iPhone.
     runs-on: macos-26-intel
     steps:

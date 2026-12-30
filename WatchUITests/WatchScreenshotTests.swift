@@ -7,7 +7,7 @@ final class WatchScreenshotTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// El entreno midiéndose: el tiempo y el primer ejercicio; con la corona, el segundo; el
+    /// El entreno midiéndose: el tiempo y el primer ejercicio; deslizando, el segundo; el
     /// descanso, que un toque empieza y otro para; la música, los controles y el resumen.
     @MainActor
     func testEntreno() {
@@ -28,8 +28,7 @@ final class WatchScreenshotTests: XCTestCase {
         capture(app, "70-reloj-entreno")
 
         // Los ejercicios son páginas de un `ScrollView`: todos están en la jerarquía y, recortados,
-        // siguen siendo «hittable», así que se mira cuál cae dentro de la lista. Deslizar es lo
-        // mismo que la corona, que mueve el `ScrollView` sola.
+        // siguen siendo «hittable», así que se mira cuál cae dentro de la lista.
         let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
         let first = app.staticTexts["Press Banca"], second = app.staticTexts["Curl Bíceps"]
         func frames() -> String { "lista \(exercises.frame), primero \(first.frame), segundo \(second.frame)" }
@@ -173,6 +172,59 @@ final class WatchScreenshotTests: XCTestCase {
         exercises.swipeUp()
         XCTAssertTrue(app.staticTexts["Saltado"].firstMatch.becomesShown(in: exercises, timeout: 5))
         capture(app, "83-reloj-saltado")
+    }
+
+    /// Durante la serie, la corona no hace nada (se giraba sin querer; decisión del usuario, 2026-12-30): ni
+    /// cambia de ejercicio ni de página. Con el dedo, arriba y abajo pasan de ejercicio sin abrir la lista, y a
+    /// los lados, también encima de la tarjeta, de página. Descansando, la corona sigue mirando otro.
+    @MainActor
+    func testPrioritario() { probe("prioritario") }
+    @MainActor
+    func testSimultaneo() { probe("simultaneo") }
+    @MainActor
+    func testNormal() { probe("normal") }
+
+    @MainActor
+    private func probe(_ variant: String) {
+        continueAfterFailure = true
+        let app = launchDemo(LaunchArgument.watchSwipe.rawValue, variant)
+        let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
+        let first = app.staticTexts["Press Banca"], second = app.staticTexts["Curl Bíceps"]
+        let rest = app.buttons[AccessibilityID.watchRest]
+        XCTAssertTrue(first.appears(timeout: 20))
+        for delta in [1.0, -1.0] {
+            XCUIDevice.shared.rotateDigitalCrown(delta: delta)
+            XCTAssertFalse(second.becomesShown(in: exercises, timeout: 2), "La corona cambia de ejercicio")
+            XCTAssertTrue(first.isShown(in: exercises))
+            XCTAssertTrue(rest.isHittable, "La corona cambia de página")
+        }
+
+        let list = app.buttons[AccessibilityID.watchExerciseRow(0)]
+        exercises.swipeUp()
+        XCTAssertTrue(second.becomesShown(in: exercises, timeout: 5), "Deslizar no pasa al siguiente")
+        XCTAssertFalse(list.exists, "Deslizar abre la lista")
+        exercises.swipeDown()
+        XCTAssertTrue(first.becomesShown(in: exercises, timeout: 5), "Deslizar no vuelve al anterior")
+        XCTAssertFalse(list.exists, "Deslizar abre la lista")
+
+        exercises.swipeRight()
+        XCTAssertTrue(app.buttons[AccessibilityID.watchFinish].appears(timeout: 5), "Deslizar a un lado no cambia de página")
+        app.swipeLeft()
+        XCTAssertTrue(rest.appears(timeout: 5))
+    }
+
+    /// Descansando, la corona sí mueve los ejercicios, también después de haber estado bloqueada en la serie.
+    @MainActor
+    func testCoronaDescansando() {
+        let app = launchDemo(LaunchArgument.watchRest.rawValue, "30")
+        XCTAssertTrue(app.staticTexts["Descanso"].appears(timeout: 20))
+        let exercises = app.descendants(matching: .any)[AccessibilityID.watchExercises].firstMatch
+        let mine = app.staticTexts["Press Banca"]
+        XCTAssertTrue(mine.isShown(in: exercises))
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1)
+        let deadline = Date().addingTimeInterval(5)
+        while mine.isShown(in: exercises), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+        XCTAssertFalse(mine.isShown(in: exercises), "La corona no mira otro ejercicio descansando")
     }
 
     /// "Serie 2, 10 repeticiones" → 10.
