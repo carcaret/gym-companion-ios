@@ -69,12 +69,17 @@ Falta lo que necesita el iPhone o el NAS:
 - [ ] En el iPhone: arrastrar por la gráfica y por las barras las recorre sin volver atrás, y la pantalla
       se sigue desplazando al empezar el gesto encima de ellas.
 - [ ] Entrenando con el reloj y el iPhone bloqueado: la pantalla de bloqueo enseña el ejercicio del reloj
-      y cambia al pasar a otro con la corona. En el reloj, el aro del descanso se corta sin tocar el pulso ni la hora.
+      y cambia al pasar a otro deslizando. En el reloj, el aro del descanso se corta sin tocar el pulso ni la hora.
 
 ### #156 Cambiar las reps en el reloj
 
 - [ ] Con el reloj en la mano: se acierta en las casillas, la corona suma hacia arriba y el dial va con el
       dedo; lo guardado sale en el iPhone, también con él bloqueado, y no vuelve atrás en el reloj.
+
+### La corona, bloqueada durante la serie
+
+- [ ] Con el reloj en la mano: girar la corona no cambia de ejercicio ni de página; deslizar arriba o abajo lo
+      cambia a la primera, sin abrir la lista; a los lados sigue pasando de página; descansando, la corona mira otro.
 
 ### #12 Progreso
 

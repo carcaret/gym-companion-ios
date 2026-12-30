@@ -5,7 +5,7 @@ import Presentation
 
 /// La app del reloj: la app de entreno. Con el entreno en curso que llega del iPhone (`receive`),
 /// mide la sesión en Salud (`WorkoutRecorder`) y enseña el tiempo, el descanso y el ejercicio que
-/// se elige con la corona o en la lista. Descansando, la corona solo mira otro ejercicio
+/// se elige deslizando el dedo o en la lista. Descansando, la corona solo mira otro ejercicio
 /// (`ExercisePeek`). El reloj no hace nada por su cuenta: ni avanza de ejercicio ni sigue lo
 /// que se apunta en el iPhone; las reps, sí, se pueden cambiar aquí (`WatchModel+Reps`). Al iPhone le dice en cuál está, para la pantalla de bloqueo. Un entreno de otro día ya no está en curso. Sin entreno, enseña las
 /// rutinas: elegir una y «Empezar» mide en seguida y pide al iPhone que la empiece. Empezar o
@@ -265,7 +265,17 @@ public final class WatchModel {
         publishExercise()
     }
 
-    /// La corona: cambia de ejercicio y, descansando, solo mira otro, sin cambiar el que se hace.
+    /// Deslizar en vertical durante la serie: el ejercicio siguiente o el anterior. Descansando no, que ahí
+    /// se mira otro con `turnCrown`.
+    public func swipeExercise(horizontal: Double, vertical: Double) {
+        let step = ExerciseSwipe.step(horizontal: horizontal, vertical: vertical)
+        guard step != 0, !rest.isRunning(at: recorder.elapsed()) else { return }
+        showExercise(at: exerciseIndex + step)
+    }
+
+    /// La lista de ejercicios se ha movido sola, con la corona o el dedo: descansando, solo mira otro, sin
+    /// cambiar el que se hace. Durante la serie está bloqueada (`swipeExercise`); si aún acaba de moverse
+    /// al terminar el descanso, el que queda a la vista es el que se hace.
     public func turnCrown(to index: Int) {
         let now = recorder.elapsed()
         guard rest.isRunning(at: now) else { return showExercise(at: index) }

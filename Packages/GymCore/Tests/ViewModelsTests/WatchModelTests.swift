@@ -395,13 +395,37 @@ struct WatchModelTests {
         #expect(watch.model.visibleExerciseIndex == 1)
     }
 
-    @Test("fuera del descanso, la corona cambia de ejercicio, como siempre")
+    @Test("si la lista se queda en otro al acabar el descanso, es el que se hace")
     func crownWithoutRest() async {
         let watch = await WatchHarness.recording(threeExercises, today: today)
         watch.model.turnCrown(to: 2)
         #expect(watch.model.exerciseIndex == 2)
         watch.recorder.elapsedTime = .seconds(10)
         #expect(watch.model.visibleExerciseIndex == 2)
+    }
+
+    // MARK: - Deslizar entre ejercicios
+
+    @Test("durante la serie, deslizar pasa al siguiente o al anterior, sin salirse de los que hay")
+    func swipeExercise() async {
+        let watch = await WatchHarness.recording(threeExercises, today: today)
+        watch.model.swipeExercise(horizontal: 0, vertical: 60)
+        #expect(watch.model.exerciseIndex == 0)
+        watch.model.swipeExercise(horizontal: 0, vertical: -60)
+        #expect(watch.model.exerciseIndex == 1)
+        watch.model.swipeExercise(horizontal: 60, vertical: 0)
+        #expect(watch.model.exerciseIndex == 1)
+        watch.model.swipeExercise(horizontal: 0, vertical: -60)
+        watch.model.swipeExercise(horizontal: 0, vertical: -60)
+        #expect(watch.model.exerciseIndex == 2)
+    }
+
+    @Test("descansando, deslizar no cambia el que se está haciendo")
+    func swipeWhileResting() async {
+        let watch = await resting()
+        watch.model.swipeExercise(horizontal: 0, vertical: -60)
+        #expect(watch.model.exerciseIndex == 1)
+        #expect(watch.model.visibleExerciseIndex == 1)
     }
 
     // MARK: - La lista de ejercicios (#132)
