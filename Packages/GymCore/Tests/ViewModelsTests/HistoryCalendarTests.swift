@@ -200,7 +200,7 @@ struct HistoryRowRecordsTests {
         #expect(history.model.sections.map(\.workouts) == ["2 entrenos", "1 entreno"])
     }
 
-    @Test("el detalle lleva el día, el color y los récords de su fila")
+    @Test("el detalle lleva el día y el color de su fila")
     func detail() async {
         let history = await HistoryHarness.make(TrainingData(history: [
             Self.session("2026-10-05", ["press": 60]), Self.session("2026-10-22", ["press": 65]),
@@ -208,7 +208,22 @@ struct HistoryRowRecordsTests {
         #expect(history.model.detailRow == nil)
         history.model.open(SyncFixtures.day("2026-10-22"))
         #expect(history.model.detailRow == history.model.rows[0])
-        #expect(history.model.detailRow?.records == "1 récord")
         #expect(history.model.detailSubtitle == "jue, 22 oct 2026 · Hace 3 días")
+    }
+
+    @Test("en el detalle, cada ejercicio dice si fue récord, y al editarlo no")
+    func detailRecords() async {
+        let history = await HistoryHarness.make(TrainingData(history: [
+            Self.session("2026-10-05", ["press": 60, "curl": 12]), Self.session("2026-10-07", ["press": 62.5, "curl": 12]),
+            // Lo que se bate después no le quita el suyo.
+            Self.session("2026-10-09", ["press": 65, "curl": 14]),
+        ]))
+        history.model.open(SyncFixtures.day("2026-10-07"))
+        #expect(history.model.cards.map(\.exerciseID) == ["curl", "press"])
+        #expect(history.model.cards.map(\.hasRecord) == [false, true])
+        history.model.startEditing()
+        #expect(history.model.editorCards.map(\.hasRecord) == [false, false])
+        history.model.open(SyncFixtures.day("2026-10-05"))
+        #expect(history.model.cards.map(\.hasRecord) == [false, false], "La primera vez no es un récord")
     }
 }
