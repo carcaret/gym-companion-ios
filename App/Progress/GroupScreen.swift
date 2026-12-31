@@ -6,6 +6,7 @@ import ViewModels
 /// Un grupo muscular (`AppRoute.group`): sus series en cada una de las últimas semanas y lo que pone cada
 /// ejercicio, que abre su ficha. Como el resumen del mes, no es de ningún día. Solo pinta `GroupModel`.
 struct GroupScreen: View {
+    @Environment(\.look) private var look
     @State private var model: GroupModel
 
     /// El modelo es de esta pantalla: se queda el primero, aunque la pila la vuelva a construir.
