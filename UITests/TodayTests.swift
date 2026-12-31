@@ -34,13 +34,15 @@ final class TodayTests: XCTestCase {
     }
 
     /// Los días van en la barra, a la altura de la nube, y ahí siguen al desplazar: se cambia con un solo
-    /// toque (2026-12-31). Con letra grande, para que haya qué desplazar.
+    /// toque (2026-12-31). Con letra grande, que es cuando menos caben.
     @MainActor
     func testConLaListaDesplazadaSeCambiaDeDiaDeUnToque() {
-        let app = XCUIApplication.launchDemo(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"])
-        let title = app.header("Día 2")
-        XCTAssertTrue(title.appears(timeout: 20))
+        let app = XCUIApplication.launchDemo(.longWorkout, arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"])
         let day = app.buttons[AccessibilityID.routine("DIA1")]
+        XCTAssertTrue(day.appears(timeout: 20))
+        day.tap()
+        let title = app.header("Día 1")
+        XCTAssertTrue(title.appears(timeout: 10))
         let place = day.frame
         let cloud = app.buttons[AccessibilityID.syncIndicator].firstMatch.frame
         XCTAssertEqual(place.midY, cloud.midY, accuracy: 1, "A la altura de la nube")
@@ -53,9 +55,9 @@ final class TodayTests: XCTestCase {
         app.swipeUp()
         XCTAssertLessThan(title.frame.minY, titleTop, "La pantalla no se ha desplazado")
         XCTAssertEqual(day.frame, place, "Los días no se mueven")
-        day.tap()
-        XCTAssertTrue(app.header("Día 1").appears(timeout: 5))
-        XCTAssertTrue(day.isSelected)
+        last.tap()
+        XCTAssertTrue(app.header("Día 3").appears(timeout: 5))
+        XCTAssertTrue(last.isSelected)
     }
 
     /// Tocar la pestaña con el entreno en curso vuelve a Entrenar sin terminarlo, y «Seguir» lleva a él
