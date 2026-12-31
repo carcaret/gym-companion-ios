@@ -33,10 +33,18 @@ struct TodayScreen: View {
             }
         }
         .dayHeaderNavigation(TodayText.tab)
+        // En la barra, a la altura de la nube. En la cabecera, al desplazarla quedaban debajo de la barra, que
+        // es transparente pero se lleva el toque: había que tocar dos veces (vídeo del usuario, 2026-12-31).
+        .toolbar {
+            if let day = model.day {
+                ToolbarItem(placement: .topBarLeading) { dayPicker(day) }
+                    .sharedBackgroundVisibility(.hidden)
+            }
+        }
     }
 
     private func header(_ day: TodayModel.Day) -> some View {
-        DayHeader(day.name, overline: day.overline, subtitle: day.contents, day: day.tint, top: { dayPicker(day) }, action: { startButton(day) })
+        DayHeader(day.name, overline: day.overline, subtitle: day.contents, day: day.tint, action: { startButton(day) })
     }
 
     private func dayPicker(_ day: TodayModel.Day) -> some View {
@@ -46,6 +54,8 @@ struct TodayScreen: View {
                     .accessibilityIdentifier(AccessibilityID.routine(option.id.rawValue))
             }
         }
+        // Tienen debajo la cabecera, pero no están dentro de ella.
+        .environment(\.lookPlace, .header)
     }
 
     /// «Empezar» o, con un entreno en curso, «Seguir con el entreno», también si es de otro día.

@@ -77,6 +77,8 @@ public struct Look: Hashable, Sendable {
     public let smallButtonHeight = 38.0
     /// El lado de la miniatura de un ejercicio.
     public let thumbnailSide = 46.0
+    /// El de la cabecera de una pantalla, algo mayor: lo que miden el nombre y su línea de debajo.
+    public let headerThumbnailSide = 56.0
 
     private var days: DayColors
     private let header: HeaderStyle

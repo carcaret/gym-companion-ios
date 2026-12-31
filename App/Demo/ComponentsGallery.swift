@@ -3,7 +3,7 @@ import Presentation
 import SwiftUI
 
 /// Las piezas del rediseño (#130) en una pantalla de muestra, para sus capturas: solo sale con `-demo
-/// -piezas`. El día se cambia con los chips de la cabecera.
+/// -piezas`. El día se cambia con los chips de debajo de la cabecera.
 struct ComponentsGallery: View {
     @Environment(\.look) private var look
     @State private var day: RoutineTint? = .day1
@@ -31,6 +31,7 @@ struct ComponentsGallery: View {
                 VStack(spacing: 16) {
                     header
                     VStack(spacing: 16) {
+                        chips
                         thumbnails
                         figures
                         buttons
@@ -50,7 +51,7 @@ struct ComponentsGallery: View {
     /// Con un día, la grande de Entrenar; sin día, la de una fila, con volver.
     @ViewBuilder private var header: some View {
         if let day, let name = Self.days.first(where: { $0.day == day })?.name {
-            DayHeader(name, overline: "Aspecto", subtitle: look.name, day: day, top: { chips }, trailing: {
+            DayHeader(name, overline: "Aspecto", subtitle: look.name, day: day, trailing: {
                 BodyFigure(side: .front, levels: [.pecho: 1], day: day, label: "Pecho")
                     .frame(height: 110)
             }, action: {
@@ -58,7 +59,7 @@ struct ComponentsGallery: View {
                     .buttonStyle(.dayPill(.primary, day))
             })
         } else {
-            DayHeader("Sin día", subtitle: look.name, day: nil, size: .small, top: { chips }, trailing: {
+            DayHeader("Sin día", subtitle: look.name, day: nil, size: .small, trailing: {
                 Button {} label: { Text(verbatim: "Terminar") }
                     .buttonStyle(.dayPill(.small(isProminent: true), nil))
             })

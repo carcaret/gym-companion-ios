@@ -17,7 +17,7 @@ struct GroupScreen: View {
         let page = model.page
         ScrollView {
             VStack(spacing: 14) {
-                DayHeader(model.name, subtitle: page.perWeek, day: nil, size: .medium, trailing: { figure })
+                DayHeader(model.name, subtitle: page.perWeek, day: nil, size: .medium, trailing: { thumbnail })
                 VStack(alignment: .leading, spacing: 18) {
                     GroupWeeksChart(weeks: page.weeks).card()
                     ForEach(page.sections, id: \.title) { section($0) }
@@ -29,13 +29,11 @@ struct GroupScreen: View {
         .dayHeaderNavigation(model.name)
     }
 
-    /// El grupo, por el lado del cuerpo que lo enseña y con los colores de Progreso, como en el resumen del
-    /// mes; los ejercicios sin grupo no están en el dibujo.
-    @ViewBuilder private var figure: some View {
-        if let group = model.group, BodyMap.draws(group) {
-            BodyFigure(side: BodyMap.side(for: group), levels: [group: 1], day: .day1, label: model.name)
-                .environment(\.lookPlace, .content)
-                .frame(height: 110)
+    /// El grupo, como en la ficha de un ejercicio y con el color de Progreso; los ejercicios sin grupo no
+    /// están en el dibujo.
+    @ViewBuilder private var thumbnail: some View {
+        if BodyMap.draws(model.group) {
+            ExerciseThumbnail(group: model.group, day: .day1, side: CGFloat(look.headerThumbnailSide))
         }
     }
 

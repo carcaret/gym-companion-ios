@@ -20,7 +20,7 @@ struct ExerciseScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                DayHeader(model.name, subtitle: model.groupName, day: model.day, size: .medium, trailing: { figure })
+                DayHeader(model.name, subtitle: model.groupName, day: model.day, size: .medium, trailing: { thumbnail })
                 if model.isEmpty {
                     ContentUnavailableView(ExerciseText.emptyTitle, systemImage: "chart.xyaxis.line",
                                            description: Text(ExerciseText.emptyMessage))
@@ -41,10 +41,9 @@ struct ExerciseScreen: View {
         .dayHeaderNavigation(model.name)
     }
 
-    /// Dónde trabaja, por el lado del cuerpo que lo enseña.
-    private var figure: some View {
-        BodyFigure(side: BodyMap.side(for: model.group), levels: model.group.map { [$0: 1] } ?? [:], day: model.day, label: model.groupName)
-            .frame(height: 110)
+    /// Dónde trabaja: el mismo dibujo que en la fila desde la que se abre.
+    private var thumbnail: some View {
+        ExerciseThumbnail(group: model.group, day: model.day, side: CGFloat(look.headerThumbnailSide))
     }
 
     // MARK: - Las barras y la gráfica
