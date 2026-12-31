@@ -21,7 +21,8 @@ enum DayHeaderSize {
 
 /// La cabecera propia de una pantalla, con los colores del aspecto y del día: a sangre, también bajo
 /// la barra de estado, y con las esquinas de abajo redondeadas. Va la primera de la pantalla, sin
-/// márgenes a los lados. Los huecos (`trailing`, a la derecha del título; `action`, debajo) son para lo que lleve cada pantalla, y crece con la letra.
+/// márgenes a los lados. Los huecos (`trailing`, a la derecha del título; `action`, debajo) son para lo
+/// que lleve cada pantalla, y crece con la letra.
 ///
 /// La barra de iOS sigue ahí, transparente, con la nube y la flecha de volver: esconderla quita el gesto
 /// de deslizar para volver. La pantalla le quita solo el título (`dayHeaderNavigation`).

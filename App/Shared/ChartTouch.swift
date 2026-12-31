@@ -13,8 +13,9 @@ extension View {
 
 /// Arrastrar de lado. Es de UIKit porque con `DragGesture` ganaba volver deslizando, que en iOS 26 empieza en
 /// cualquier sitio de la pantalla, o se dejaba de poder desplazar: los demás gestos de arrastrar esperan a
-/// este, que falla en cuanto el dedo no va de lado o si sale del borde izquierdo: desde ahí siempre se
-/// vuelve, también a la altura de la gráfica.
+/// este, que falla en cuanto el dedo no va de lado. Lo que empieza en el borde izquierdo ni lo recibe: desde
+/// ahí siempre se vuelve, también a la altura de la gráfica, y si volver tuviera que esperarlo empezaría tarde
+/// y, con un gesto rápido, se quedaba en la pantalla.
 private struct SidewaysPan: UIGestureRecognizerRepresentable {
     let onChange: (CGPoint) -> Void
 
@@ -36,11 +37,14 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
         /// Hasta dónde llega el borde, en puntos: las gráficas empiezan más adentro.
         private static let edge: CGFloat = 20
 
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            touch.location(in: nil).x > Self.edge
+        }
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
             let moved = pan.translation(in: pan.view)
-            let start = pan.location(in: nil).x - moved.x
-            return start > Self.edge && abs(moved.x) > abs(moved.y)
+            return abs(moved.x) > abs(moved.y)
         }
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
