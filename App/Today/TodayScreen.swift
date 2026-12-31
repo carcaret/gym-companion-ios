@@ -48,12 +48,16 @@ struct TodayScreen: View {
     }
 
     private func dayPicker(_ day: TodayModel.Day) -> some View {
-        PillRow {
+        // Sin desplazarse (`PillRow`): en la barra, un `ScrollView` se encoge y solo se ve media píldora.
+        HStack(spacing: 6) {
             ForEach(model.dayOptions) { option in
                 ChoicePill(title: option.name, isSelected: option.isSelected, day: day.tint) { model.select(option.id) }
                     .accessibilityIdentifier(AccessibilityID.routine(option.id.rawValue))
             }
         }
+        .fixedSize()
+        // La barra las mete 24 pt; así quedan en el margen de la pantalla, encima del nombre.
+        .padding(.leading, -8)
         // Tienen debajo la cabecera, pero no están dentro de ella.
         .environment(\.lookPlace, .header)
     }

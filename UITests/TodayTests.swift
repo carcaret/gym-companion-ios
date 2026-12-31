@@ -42,7 +42,12 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(title.appears(timeout: 20))
         let day = app.buttons[AccessibilityID.routine("DIA1")]
         let place = day.frame
-        XCTAssertEqual(place.midY, app.buttons[AccessibilityID.syncIndicator].firstMatch.frame.midY, accuracy: 1, "A la altura de la nube")
+        let cloud = app.buttons[AccessibilityID.syncIndicator].firstMatch.frame
+        XCTAssertEqual(place.midY, cloud.midY, accuracy: 1, "A la altura de la nube")
+        XCTAssertEqual(place.minX, title.frame.minX, accuracy: 1, "En el margen, encima del nombre")
+        let last = app.buttons[AccessibilityID.routine("DIA3")]
+        XCTAssertTrue(last.isHittable)
+        XCTAssertLessThan(last.frame.maxX, cloud.minX, "Los tres caben al lado de la nube")
 
         let titleTop = title.frame.minY
         app.swipeUp()
