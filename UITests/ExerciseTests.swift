@@ -55,6 +55,20 @@ final class ExerciseTests: XCTestCase {
         XCTAssertLessThan(chart.frame.minY, before, "La pantalla se sigue desplazando")
     }
 
+    /// Desde el borde izquierdo se vuelve también a la altura de las barras, aunque arrastrar por ellas las
+    /// recorra (2026-12-31).
+    @MainActor
+    func testDesdeElBordeSeVuelveALaAlturaDeLasBarras() {
+        let app = XCUIApplication.launchDemo(screen: RoutinesDemoScreen.day1)
+        let row = app.buttons[AccessibilityID.plannedExercise("press_banca")]
+        XCTAssertTrue(row.appears(timeout: 20))
+        row.tap()
+        let bar = app.descendants(matching: .any)[AccessibilityID.stripBar(0)].firstMatch
+        XCTAssertTrue(bar.appears(timeout: 10))
+        app.swipeBack(at: bar.frame.midY / app.frame.height)
+        XCTAssertTrue(app.header("Día 1").appears(timeout: 10), "Se vuelve al día")
+    }
+
     /// Se entra en lo que falta (`DemoData`: 60 kg · 10·10·8), y tocar otra barra enseña la suya.
     @MainActor
     func testSeAbreEnLasUltimasYSeTocaUnaBarra() {

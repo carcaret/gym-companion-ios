@@ -1,7 +1,7 @@
 import Presentation
 import SwiftUI
 
-/// Una fila de opciones en píldoras (`ChoicePill`): el día en Entrenar, los filtros de Todos los ejercicios
+/// Una fila de opciones en píldoras (`ChoicePill`): los filtros de Todos los ejercicios
 /// y las medidas de la ficha. En una línea que se desplaza: con letra grande no caben a lo ancho.
 struct PillRow<Pills: View>: View {
     var spacing: CGFloat = 6

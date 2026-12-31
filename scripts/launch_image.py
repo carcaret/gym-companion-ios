@@ -25,7 +25,9 @@ OUTPUT = ROOT / "App/Assets.xcassets/LaunchImage.imageset/LaunchImage.png"
 
 SCALE = 3           # la captura va a @3x
 MARGIN = 16         # pt: el margen de la pantalla
-BAR_BOTTOM = 118    # pt: dónde acaban la barra de estado y la de la nube
+STATUS_BAR = 60     # pt: lo que ocupa la barra de estado, con la Dynamic Island
+BAR_BOTTOM = 118    # pt: dónde acaba la barra de los días y la nube
+CLOUD = 72          # pt: lo que ocupa la nube, desde la derecha
 TAB_BAR = 100       # pt: lo que ocupa la barra de pestañas, desde abajo
 THUMBNAIL = 46      # pt: la miniatura de cada ejercicio
 TEXT_X = 74         # pt: dónde empieza el texto de cada ejercicio
@@ -86,9 +88,10 @@ def main():
     def band(left, top, right, bottom):
         draw.rounded_rectangle((left, top, right - 1, bottom - 1), (bottom - top) / 2, fill=BAND)
 
-    # La cabecera: los días, el rótulo, el nombre, el resumen y el botón.
-    draw.rectangle((0, 0, image.width, px(BAR_BOTTOM)), fill=header)
-    parts = lines(image, px(BAR_BOTTOM), header_bottom, header, px(4))
+    # Los días, en la barra, y la cabecera: el rótulo, el nombre, el resumen y el botón.
+    draw.rectangle((0, 0, image.width, px(STATUS_BAR)), fill=header)
+    draw.rectangle((image.width - px(CLOUD), 0, image.width, px(BAR_BOTTOM)), fill=header)
+    parts = lines(image, px(STATUS_BAR), header_bottom, header, px(4))
     if len(parts) != 5:
         sys.exit(f"La cabecera tiene {len(parts)} líneas y deberían ser 5: ¿es una captura de Entrenar?")
     for index, (top, bottom) in enumerate(parts):

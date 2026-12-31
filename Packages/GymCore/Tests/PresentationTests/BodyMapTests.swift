@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 import Presentation
 import Testing
 
@@ -18,11 +19,11 @@ struct BodyMapTests {
         #expect(BodyMap.side(for: "cuello") == .front)
     }
 
-    @Test("el recorte de la miniatura: abajo para la pierna, arriba para lo demás; los gemelos y el core, el suyo")
+    @Test("el recorte de la miniatura: abajo para la pierna, arriba para lo demás; los brazos, los gemelos y el core, el suyo")
     func crops() {
         let crops: [MuscleGroup: BodyMap.Frame] = [
             .cuadriceps: BodyMap.lowerBody, .femoralGluteo: BodyMap.lowerBody, .piernas: BodyMap.lowerBody,
-            .gemelos: BodyMap.calves, .core: BodyMap.core,
+            .biceps: BodyMap.arms, .triceps: BodyMap.arms, .gemelos: BodyMap.calves, .core: BodyMap.core,
         ]
         for group in MuscleGroup.all + [.piernas] {
             #expect(BodyMap.crop(for: group) == crops[group] ?? BodyMap.upperBody, "\(group)")
@@ -33,14 +34,17 @@ struct BodyMapTests {
     }
 
     // La miniatura de los gemelos casi no los enseñaba: el recorte de la pierna acaba donde empiezan
-    // (captura de las piezas, 2026-12-27).
-    @Test("el trazado de cada grupo cae entero dentro de su recorte, por los dos lados del cuerpo", arguments: MuscleGroup.all)
+    // (captura de las piezas, 2026-12-27). Y al bíceps y al tríceps el círculo les cortaba la punta de
+    // abajo, aunque cabían en el cuadrado (2026-12-31).
+    @Test("el trazado de cada grupo cae entero dentro del círculo de su miniatura, por los dos lados del cuerpo", arguments: MuscleGroup.all)
     func outlineInsideItsCrop(group: MuscleGroup) throws {
         let crop = BodyMap.crop(for: group)
         let muscle = try #require(BodyMap.muscles(on: BodyMap.side(for: group)).first { $0.group == group })
-        for point in muscle.outline.points {
+        let center = Outline.Point(x: crop.x + crop.width / 2, y: crop.y + crop.height / 2)
+        // Con los de control dentro, la curva también lo está: un círculo es convexo.
+        for point in muscle.outline.controlPolygon {
             for x in [point.x, -point.x] {
-                #expect((crop.x...(crop.x + crop.width)).contains(x) && (crop.y...(crop.y + crop.height)).contains(point.y), "\(point)")
+                #expect(hypot(x - center.x, point.y - center.y) <= min(crop.width, crop.height) / 2, "\(point)")
             }
         }
     }
@@ -126,6 +130,17 @@ private extension Outline {
             switch command {
             case .move(let point), .line(let point), .curve(let point, _, _): point
             case .close: nil
+            }
+        }
+    }
+
+    /// Todos los puntos, también los de control.
+    var controlPolygon: [Point] {
+        commands.flatMap { command -> [Point] in
+            switch command {
+            case .move(let point), .line(let point): [point]
+            case .curve(let point, let control1, let control2): [control1, control2, point]
+            case .close: []
             }
         }
     }

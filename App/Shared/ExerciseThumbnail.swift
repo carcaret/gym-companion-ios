@@ -8,7 +8,7 @@ struct ExerciseThumbnail: View {
     @Environment(\.look) private var look
     let group: MuscleGroup?
     let day: RoutineTint?
-    /// Otro tamaño que el del aspecto (en el reloj).
+    /// Otro tamaño que el del aspecto (en una cabecera).
     var side: CGFloat?
 
     var body: some View {

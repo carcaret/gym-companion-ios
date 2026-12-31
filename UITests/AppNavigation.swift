@@ -114,11 +114,11 @@ extension XCUIApplication {
         staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@", AccessibilityID.headerTitle, title)).firstMatch
     }
 
-    /// Volver deslizando desde el borde izquierdo, hasta el final.
+    /// Volver deslizando desde el borde izquierdo, hasta el final. `height`, a qué altura (de 0 a 1).
     @MainActor
-    func swipeBack() {
-        let edge = coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-        edge.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    func swipeBack(at height: CGFloat = 0.5) {
+        let edge = coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: height))
+        edge.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: height)))
     }
 
     /// Abre los ajustes de sincronización como lo haría el usuario: el menú del indicador y, con

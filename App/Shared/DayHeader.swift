@@ -21,25 +21,23 @@ enum DayHeaderSize {
 
 /// La cabecera propia de una pantalla, con los colores del aspecto y del día: a sangre, también bajo
 /// la barra de estado, y con las esquinas de abajo redondeadas. Va la primera de la pantalla, sin
-/// márgenes a los lados. Los huecos (`top`, encima del título; `trailing`, a su derecha; `action`,
-/// debajo) son para lo que lleve cada pantalla, y crece con la letra.
+/// márgenes a los lados. Los huecos (`trailing`, a la derecha del título; `action`, debajo) son para lo
+/// que lleve cada pantalla, y crece con la letra.
 ///
 /// La barra de iOS sigue ahí, transparente, con la nube y la flecha de volver: esconderla quita el gesto
 /// de deslizar para volver. La pantalla le quita solo el título (`dayHeaderNavigation`).
-struct DayHeader<Top: View, Trailing: View, Action: View>: View {
+struct DayHeader<Trailing: View, Action: View>: View {
     @Environment(\.look) private var look
     private let title: String
     private let overline: String?
     private let subtitle: String?
     private let day: RoutineTint?
     private let size: DayHeaderSize
-    private let top: Top
     private let trailing: Trailing
     private let action: Action
 
     /// `overline`: la línea de encima del título («Te toca hoy»).
     init(_ title: String, overline: String? = nil, subtitle: String? = nil, day: RoutineTint?, size: DayHeaderSize = .large,
-         @ViewBuilder top: () -> Top = { EmptyView() },
          @ViewBuilder trailing: () -> Trailing = { EmptyView() },
          @ViewBuilder action: () -> Action = { EmptyView() }) {
         self.title = title
@@ -47,14 +45,12 @@ struct DayHeader<Top: View, Trailing: View, Action: View>: View {
         self.subtitle = subtitle
         self.day = day
         self.size = size
-        self.top = top()
         self.trailing = trailing()
         self.action = action()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            top
             HStack(alignment: size == .small ? .center : .bottom, spacing: 8) {
                 titles
                 trailing
